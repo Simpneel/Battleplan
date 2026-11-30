@@ -8,7 +8,10 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Platform: PC only.
 
 ## Camera
-- Mouse wheel zooms toward the cursor. Hold right mouse button to pan. Subject to change.
+- Mouse wheel zooms toward the cursor. Hold right mouse button and drag to pan. Subject to change.
+- A right click without dragging is a move order, so panning and ordering share the button.
+- Group move: soldiers spread into a square block 1.5 m apart around the clicked point.
+- Pathfinding grid: 1 m cells (100 × 100 on the test map).
 
 ## Units and selection
 - Groups are temporary drag-selections. Fixed squads come later.

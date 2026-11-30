@@ -1,13 +1,18 @@
 using Godot;
 
-// Mouse wheel zooms toward the cursor; holding right mouse button drags the view.
+// Mouse wheel zooms toward the cursor; right-drag pans; a right click without dragging raises RightClicked.
 // The camera's Limit* values define the map bounds.
 public partial class CameraController : Camera2D
 {
+    private const float DragThresholdPx = 4;
+
     [Export] public float MaxZoom = 4f;
     [Export] public float ZoomStep = 1.1f;
 
-    private bool _panning;
+    public event System.Action<Vector2>? RightClicked;
+
+    private bool _rightDown, _panning;
+    private Vector2 _pressScreen;
 
     public override void _Ready() => ClampToMap();
 
@@ -15,13 +20,22 @@ public partial class CameraController : Camera2D
     {
         if (e is InputEventMouseButton mb)
         {
-            // shortcut: any right-press pans; when right-click move orders arrive, treat a press without drag as an order.
-            if (mb.ButtonIndex == MouseButton.Right) _panning = mb.Pressed;
+            if (mb.ButtonIndex == MouseButton.Right)
+            {
+                if (mb.Pressed) { _rightDown = true; _panning = false; _pressScreen = mb.Position; }
+                else
+                {
+                    if (_rightDown && !_panning) RightClicked?.Invoke(GetGlobalMousePosition());
+                    _rightDown = _panning = false;
+                }
+            }
             else if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomAtCursor(ZoomStep);
             else if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomAtCursor(1 / ZoomStep);
         }
-        else if (e is InputEventMouseMotion mm && _panning)
+        else if (e is InputEventMouseMotion mm && _rightDown)
         {
+            _panning |= mm.Position.DistanceTo(_pressScreen) > DragThresholdPx;
+            if (!_panning) return;
             Position -= mm.Relative / Zoom;
             ClampToMap();
         }
