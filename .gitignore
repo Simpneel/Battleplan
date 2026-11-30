@@ -1,0 +1,7 @@
+.godot/
+/android/
+.vs/
+.vscode/
+*.user
+bin/
+obj/
