@@ -93,6 +93,8 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Win: enemy wiped out, or the hold timer completes. Lose: own pool reaches 0, or Retreat.
 
 ## Starting stats (guesses, tune in playtests)
+The live values are in `data/units/rifleman.tres`, `machine_gunner.tres` and `medic.tres`: open one in
+Godot and edit it in the Inspector (no code changes needed). The table below is the starting point.
 Per side: 10 riflemen, 3 machine gunners, 2 medics.
 
 | | Rifleman | Machine gunner | Medic |

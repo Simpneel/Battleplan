@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UnitClassStats" format=3]
+
+[ext_resource type="Script" path="res://scripts/UnitClassStats.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+SpeedMetersPerSecond = 2.4
+VisionMeters = 20.0
+RangeMeters = 45.0
+Accuracy = 0.4
+MaxDrainPercentPerSecond = 0.4
+ShotIntervalSeconds = 1.5
+BurstShots = 5
+BurstGapSeconds = 0.1
+BulletSize = 2

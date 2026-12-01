@@ -40,9 +40,15 @@ public partial class Hud : CanvasLayer
         while (_log.GetParagraphCount() > MaxLogLines) _log.RemoveParagraph(0);
     }
 
+    private const double RefreshEvery = 0.25; // text 4x a second is plenty and avoids rebuilding strings every frame
+    private double _refreshTimer;
+
     public override void _Process(double delta)
     {
         _elapsed += delta;
+        _refreshTimer -= delta;
+        if (_refreshTimer > 0) return;
+        _refreshTimer = RefreshEvery;
         int s = (int)_elapsed;
         _time.Text = $"Time {s / 60:00}:{s % 60:00}";
         _friendly.Text = $"Friendly HP {_main.FriendlyPool:0.0}%";

@@ -113,7 +113,7 @@ public partial class Soldier : Node2D
     public override void _Process(double delta)
     {
         if (HealFlash > 0) HealFlash = Mathf.Max(0, HealFlash - (float)delta);
-        if (DebugView || HealFlash > 0 || _selected) QueueRedraw(); // animated or tracking a target
+        if (DebugView || HealFlash > 0) QueueRedraw(); // heal pulse animates; debug view tracks a moving target
         // Writing Position is an engine call; skip it for soldiers that haven't moved since the last tick.
         if (_prevSimPos == SimPos)
         {
