@@ -9,7 +9,7 @@ public partial class Objective : Node2D
 {
     public const float CaptureSeconds = 30f, NeutralDecayPerSecond = 0.01f, HoldSeconds = 60f;
 
-    [Export] public float RadiusPx = 521f; // one third of the 1600 x 1600 map's area
+    [Export] public float RadiusPx = 451f; // a quarter of the 1600 x 1600 map's area: sqrt(1600^2 / 4 / pi)
 
     public Side Dominant { get; private set; }   // side currently building progress
     public float Progress { get; private set; }  // 0..1

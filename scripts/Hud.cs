@@ -47,11 +47,7 @@ public partial class Hud : CanvasLayer
         GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += () => GetTree().Quit();
     }
 
-    private void Start()
-    {
-        _main.StartBattle();
-        _startPanel.Hide();
-    }
+    private void Start() => _main.StartBattle(); // the panels follow the battle state in _Process
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -72,7 +68,7 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         _refreshTimer -= delta;
-        if (_refreshTimer > 0) return;
+        if (_refreshTimer > 0 && _startPanel.Visible == !_main.Started) return; // refresh at once when the battle starts
         _refreshTimer = RefreshEvery;
         int s = (int)_main.BattleTime;
         _time.Text = $"Time {s / 60:00}:{s % 60:00}";
@@ -85,6 +81,7 @@ public partial class Hud : CanvasLayer
         _objectiveText.Text = Status(_main, o);
         _selectionText.Text = SelectionInfo(_selection.Selected);
 
+        _startPanel.Visible = !_main.Started;
         _retreatButton.Visible = _main.Started && _main.BattleWinner == Side.None;
         if (_main.BattleWinner != Side.None && !_resultsPanel.Visible) ShowResults();
     }

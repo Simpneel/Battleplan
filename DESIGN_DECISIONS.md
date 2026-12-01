@@ -10,6 +10,9 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   All tuning values per second are therefore frame-rate independent.
 - Each tick, `Main` snapshots all soldiers into `UnitIndex` (plain arrays + 4 m grid). Systems that need
   "who is near X" (spacing now; targeting, vision, capture later) query it instead of looping over everyone.
+- Fog of war views are cast from the centre of a soldier's 1 m cell and cached per (cell, vision range):
+  soldiers sharing a cell share a view, stationary soldiers cost nothing, and at most 24 new views are cast
+  per fog update (5 per second). At 300 friendlies this cut the fog update from ~30 ms to ~4 ms.
 
 ## Camera
 - Mouse wheel zooms toward the cursor. Hold right mouse button and drag to pan. Subject to change.
@@ -79,7 +82,7 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   block, so soldiers standing right in front of cover are not treated as inside or behind it.
 
 ## Objective and victory
-- One circular zone, one third of the map area (radius ≈ 32.6 m / 521 px), centred on the crossroads
+- One circular zone, a quarter of the map area (radius ≈ 28.2 m / 451 px), centred on the crossroads
   (864, 800). Drawn on the map in the colour of the side capturing/owning it; a HUD bar shows progress.
 - All troops are eligible. The side currently building progress is the "dominant" side.
   - Only the dominant side inside: progress fills (30 s from 0 to 100%).
