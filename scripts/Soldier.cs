@@ -33,6 +33,8 @@ public partial class Soldier : Node2D
 
     // Combat state
     public float DamageTaken;      // pool damage dealt while this soldier was the target (picks casualties)
+    public float DamageDealt;      // pool damage this soldier has drained from the other side
+    public float HealFlash;        // seconds left of the medic heal pulse
     public float FireCooldown;
     public int BurstLeft;
     public bool Dead;
@@ -110,7 +112,8 @@ public partial class Soldier : Node2D
 
     public override void _Process(double delta)
     {
-        if (DebugView) QueueRedraw();
+        if (HealFlash > 0) HealFlash = Mathf.Max(0, HealFlash - (float)delta);
+        if (DebugView || HealFlash > 0 || _selected) QueueRedraw(); // animated or tracking a target
         // Writing Position is an engine call; skip it for soldiers that haven't moved since the last tick.
         if (_prevSimPos == SimPos)
         {
@@ -171,7 +174,18 @@ public partial class Soldier : Node2D
             DrawRect(new Rect2(-1, -5, 2, 10), Colors.White);
             DrawRect(new Rect2(-5, -1, 10, 2), Colors.White);
         }
-        if (_selected) DrawArc(Vector2.Zero, Radius + 3, 0, Mathf.Tau, 24, Colors.White, 1);
+        if (_selected)
+        {
+            DrawArc(Vector2.Zero, Radius + 3, 0, Mathf.Tau, 24, Colors.White, 1);
+            DrawArc(Vector2.Zero, Stats.RangePx, 0, Mathf.Tau, 96, new Color(1, 1, 1, 0.22f), 1); // weapon range
+        }
+        if (HealFlash > 0) // medic heal: expanding ring and a rising "+0.25%"
+        {
+            float t = 1 - HealFlash / Combat.HealFlashSeconds;
+            var green = new Color(0.5f, 1f, 0.5f, 1 - t);
+            DrawArc(Vector2.Zero, Radius + 4 + t * 24, 0, Mathf.Tau, 32, green, 2);
+            DrawString(ThemeDB.FallbackFont, new Vector2(-16, -14 - t * 16), $"+{Combat.HealPerMedic:0.##}%", HorizontalAlignment.Left, -1, 11, green);
+        }
         if (!DebugView || Dead) return;
         if (Target is { Dead: false })
             DrawLine(Vector2.Zero, ToLocal(Target.Position), TargetClearShot ? new Color(1, 1, 1, 0.6f) : new Color(1, 1, 1, 0.2f), 1);

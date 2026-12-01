@@ -2,15 +2,19 @@ using Godot;
 using System.Collections.Generic;
 
 // Soldier behaviour and combat for both sides, run once per simulation tick by Main.
-//   Sense (each soldier 5 times a second, spread over ticks): fog visibility, target choice, movement decisions.
+//   Sense (each soldier 5 times a second, spread over ticks): spotting, target choice, movement decisions.
+// Spotting is shared: a soldier is "spotted" while any opponent within its own vision range has line of sight
+// to it, and every soldier of that side may then fire at it if it is in weapon range.
 //   Act (every tick): fire at the sensed target - drain the target side's pool and spawn visual bullets.
 // Damage model (DESIGN_DECISIONS.md, option 1a): the GDD drain formula alone decides damage; a shot whose
 // line of fire is blocked by blocks_bullets cover drains nothing. Bullets are visual only.
 public static class Combat
 {
     public const int SenseEveryTicks = 6;          // 30 Hz / 6 = 5 Hz
-    private const float HealIntervalSeconds = 10f, HealPerMedic = 0.25f, HoldModifier = 0.8f;
-    private const float MaxVisionPx = 45 * 16f;
+    public const float HealPerMedic = 0.25f, HealFlashSeconds = 1.5f;
+    private const float HealIntervalSeconds = 10f, HoldModifier = 0.8f;
+    private const float MaxVisionPx = 20 * 16f;
+    private const float SeekRangePx = 60 * 16f; // Attack behaviour looks this far for spotted enemies
 
     private static readonly List<int> _near = new();
     private static readonly List<(float D2, int J)> _candidates = new();
@@ -39,32 +43,30 @@ public static class Combat
         var u = main.Units;
         var map = main.Map;
         if (s.AttackTarget is { Dead: true }) s.AttackTarget = null;
-        if (s.IsEnemy && SeenByFriendly(s, u, map)) s.LastSeenTick = _tick;
+        if (SeenByOpponents(s, u, map)) s.LastSeenTick = _tick;
 
-        // Target: a right-clicked enemy, else the nearest visible enemy, preferring one in range with a clear shot.
+        // Target: a right-clicked enemy, else the nearest spotted enemy, preferring one in range with a clear shot.
         Soldier? best = null;
         bool inRange = false, clear = false;
         float range2 = s.Stats.RangePx * s.Stats.RangePx;
         if (s.AttackTarget is { } forced)
         {
             float d2 = s.SimPos.DistanceSquaredTo(forced.SimPos);
-            bool visible = d2 <= s.Stats.VisionPx * s.Stats.VisionPx && map.HasLineOfSight(s.SimPos, forced.SimPos);
             best = forced;
-            inRange = visible && d2 <= range2;
+            inRange = Spotted(forced) && d2 <= range2;
             clear = inRange && !map.Raycast(s.SimPos, forced.SimPos, Blocks.Bullets, out _);
         }
         else
         {
-            u.Near(s.SimPos, s.Stats.VisionPx, _near);
+            u.Near(s.SimPos, s.Behavior == Behavior.Attack ? Mathf.Max(SeekRangePx, s.Stats.RangePx) : s.Stats.RangePx, _near);
             _candidates.Clear();
             foreach (int j in _near)
-                if (u.Enemy[j] != s.IsEnemy) _candidates.Add((u.Pos[j].DistanceSquaredTo(s.SimPos), j));
+                if (u.Enemy[j] != s.IsEnemy && Spotted(u.Units[j])) _candidates.Add((u.Pos[j].DistanceSquaredTo(s.SimPos), j));
             _candidates.Sort();
             foreach (var (d2, j) in _candidates)
             {
                 if (best != null && d2 > range2) break; // have a fallback, and nothing further away is in range
                 var o = u.Units[j];
-                if (!map.HasLineOfSight(s.SimPos, o.SimPos)) continue;
                 bool r = d2 <= range2;
                 bool c = r && !map.Raycast(s.SimPos, o.SimPos, Blocks.Bullets, out _);
                 if (best == null || c) { best = o; inRange = r; clear = c; }
@@ -99,23 +101,26 @@ public static class Combat
         }
     }
 
-    // Fog of war: an enemy is shown while some friendly within its own vision range has line of sight to it.
-    private static bool SeenByFriendly(Soldier enemy, UnitIndex u, Map map)
+    // True while some opponent within its own vision range has line of sight to x.
+    private static bool SeenByOpponents(Soldier x, UnitIndex u, Map map)
     {
-        u.Near(enemy.SimPos, MaxVisionPx, _near);
+        u.Near(x.SimPos, MaxVisionPx, _near);
         foreach (int j in _near)
         {
-            if (u.Enemy[j]) continue;
-            var f = u.Units[j];
-            if (f.SimPos.DistanceSquaredTo(enemy.SimPos) <= f.Stats.VisionPx * f.Stats.VisionPx && map.HasLineOfSight(f.SimPos, enemy.SimPos))
+            if (u.Enemy[j] == x.IsEnemy) continue;
+            var o = u.Units[j];
+            if (o.SimPos.DistanceSquaredTo(x.SimPos) <= o.Stats.VisionPx * o.Stats.VisionPx && map.HasLineOfSight(o.SimPos, x.SimPos))
                 return true;
         }
         return false;
     }
 
+    // Spotted by the other side within the last two sensing rounds (a little slack so spotting doesn't flicker).
+    public static bool Spotted(Soldier x) => _tick - x.LastSeenTick <= 2 * SenseEveryTicks;
+
     private static void ShowIfSeen(Soldier enemy)
     {
-        bool seen = _tick - enemy.LastSeenTick <= SenseEveryTicks;
+        bool seen = Spotted(enemy);
         if (seen == enemy.ShownToPlayer) return;
         enemy.ShownToPlayer = seen;
         enemy.Visible = seen;
@@ -132,6 +137,7 @@ public static class Combat
             if (t.IsEnemy) main.EnemyPool = Mathf.Max(0, main.EnemyPool - dmg);
             else main.FriendlyPool = Mathf.Max(0, main.FriendlyPool - dmg);
             t.DamageTaken += dmg;
+            s.DamageDealt += dmg;
         }
 
         s.FireCooldown -= dt;
@@ -153,11 +159,20 @@ public static class Combat
         _healTimer += dt;
         if (_healTimer < HealIntervalSeconds) return;
         _healTimer -= HealIntervalSeconds;
-        int friendlyMedics = 0, enemyMedics = 0;
-        foreach (var s in Soldier.All)
-            if (s.Class == UnitClass.Medic) { if (s.IsEnemy) enemyMedics++; else friendlyMedics++; }
-        if (main.FriendlyPool > 0) main.FriendlyPool = Mathf.Min(100, main.FriendlyPool + HealPerMedic * friendlyMedics);
-        if (main.EnemyPool > 0) main.EnemyPool = Mathf.Min(100, main.EnemyPool + HealPerMedic * enemyMedics);
+        main.FriendlyPool = HealPool(main.FriendlyPool, enemy: false);
+        main.EnemyPool = HealPool(main.EnemyPool, enemy: true);
+    }
+
+    // Medics only pulse and log when their side's pool actually goes up.
+    private static float HealPool(float pool, bool enemy)
+    {
+        int medics = 0;
+        foreach (var s in Soldier.All) if (s.Class == UnitClass.Medic && s.IsEnemy == enemy) medics++;
+        if (medics == 0 || pool <= 0 || pool >= 100) return pool;
+        float healed = Mathf.Min(100, pool + HealPerMedic * medics);
+        foreach (var s in Soldier.All) if (s.Class == UnitClass.Medic && s.IsEnemy == enemy) s.HealFlash = HealFlashSeconds;
+        GameLog.Add($"{GameLog.SideName(enemy)} medics ({medics}) healed +{healed - pool:0.00}% -> {healed:0.0}%");
+        return healed;
     }
 
     // Soldiers alive = ceil(pool% x starting count). Extra soldiers die, most-shot-at first.

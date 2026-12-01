@@ -11,6 +11,7 @@ public partial class SelectionManager : Node2D
     private const float SlotSpacing = 24; // 1.5 m between soldiers in a group move
 
     private readonly List<Soldier> _selected = new();
+    public IReadOnlyList<Soldier> Selected => _selected;
     private Map _map = null!;
     private bool _leftDown, _dragging;
     private Vector2 _pressScreen, _pressWorld;

@@ -84,13 +84,24 @@ public partial class Map : Node2D
         return best;
     }
 
+    // Marks in 'visible' (one bool per cell) every cell a soldier at 'origin' can see within radiusPx:
+    // rays fan out to the circle's edge and stop at the first vision-blocking cell, so buildings, walls and
+    // trees cast shadows. The blocking cell itself is marked, so its near face stays visible.
+    public void MarkVisibleCells(Vector2 origin, float radiusPx, bool[] visible)
+    {
+        int rays = Mathf.CeilToInt(Mathf.Tau * radiusPx / CellPx * 1.5f); // ~1.5 rays per edge cell: no gaps
+        for (int i = 0; i < rays; i++)
+            Raycast(origin, origin + Vector2.FromAngle(Mathf.Tau * i / rays) * radiusPx, Blocks.Vision, out _, visible);
+    }
+
     // True if no vision-blocking cell lies on the straight line between a and b.
     public bool HasLineOfSight(Vector2 a, Vector2 b) => !Raycast(a, b, Blocks.Vision, out _);
 
     // Walks every grid cell the segment a -> b passes through, in order (Amanatides-Woo grid traversal).
     // Returns true and the entry point into the first cell that has any of 'mask', or false and hit = b.
     // Use Blocks.Bullets for "where does this shot stop", Blocks.Vision for line of sight.
-    public bool Raycast(Vector2 a, Vector2 b, Blocks mask, out Vector2 hit)
+    // If 'visited' is given, every cell the ray reaches (including the blocking one) is marked true in it.
+    public bool Raycast(Vector2 a, Vector2 b, Blocks mask, out Vector2 hit, bool[]? visited = null)
     {
         var dir = b - a;
         var cell = (Vector2I)(a / CellPx).Floor();
@@ -104,10 +115,15 @@ public partial class Map : Node2D
         float t = 0;
         while (true)
         {
-            if (_grid.IsInBoundsv(cell) && (_blocks[cell.Y * SizeCells.X + cell.X] & mask) != 0)
+            if (_grid.IsInBoundsv(cell))
             {
-                hit = a + dir * t;
-                return true;
+                int idx = cell.Y * SizeCells.X + cell.X;
+                if (visited != null) visited[idx] = true;
+                if ((_blocks[idx] & mask) != 0)
+                {
+                    hit = a + dir * t;
+                    return true;
+                }
             }
             if (cell == end) break;
             if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDeltaX; cell.X += stepX; }

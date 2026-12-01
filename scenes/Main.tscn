@@ -357,6 +357,20 @@ Behaviour for selected soldiers:
 
 F3  -  debug view (behaviour, target lines)"
 
+[node name="SelectionSeparator" type="HSeparator" parent="HUD/SidePanel/Box"]
+
+[node name="SelectionTitle" type="Label" parent="HUD/SidePanel/Box"]
+theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_font_sizes/font_size = 16
+text = "SELECTION"
+
+[node name="Selection" type="Label" parent="HUD/SidePanel/Box"]
+custom_minimum_size = Vector2(0, 112)
+theme_override_colors/font_color = Color(0.88, 0.88, 0.88, 1)
+theme_override_font_sizes/font_size = 13
+text = "Nothing selected"
+autowrap_mode = 3
+
 [node name="Separator" type="HSeparator" parent="HUD/SidePanel/Box"]
 
 [node name="LogTitle" type="Label" parent="HUD/SidePanel/Box"]

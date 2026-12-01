@@ -38,7 +38,11 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   Provisional: changes when bullets start doing the damage.
 - Casualties: soldiers alive = ceil(pool% × starting count). When the count drops, the soldier
   with the most pool damage dealt while it was targeted dies. Dead soldiers stay dead.
-- Medics heal the pool by 0.25% per medic every 10 s.
+- Medics heal the pool by 0.25% per medic every 10 s. Each heal shows a green pulse and "+0.25%" on every
+  medic, and a log line with the amount healed.
+- Class feedback (no stat changes): selected soldiers show their weapon-range ring; the side panel's
+  SELECTION section lists class counts, or for one soldier its class, behaviour, range/vision/speed,
+  drain per second, current target (distance, clear or blocked, cover) and damage dealt/taken.
 
 ## Firing and behaviour (first playable)
 - Soldiers fire automatically at the nearest visible enemy in range, preferring one with a clear line of fire.
@@ -58,8 +62,12 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Enemy AI: advance to the objective, fight what it sees, defend once it owns the zone.
 
 ## Fog of war
-- Vision ranges and fog of war are in. First playable: circular vision, enemy visible only with
-  clear line of sight within range, simple circle-cut overlay, AI sees everything.
+- Vision ranges and fog of war are in. Vision is 20 m (medics 16 m), shorter than weapon range.
+- Shared spotting: a soldier is spotted while any opponent within that opponent's vision range has line of
+  sight to it; every soldier of that side may then fire at it if it is within weapon range with a clear shot.
+  Applies to both sides (the AI commander still ignores fog for its own decisions).
+- The fog overlay shows exactly what friendlies see: vision circles minus the shadows (cones) cast by
+  vision-blocking objects. Enemies are shown only while spotted.
 - Walls block line of sight. No enterable buildings yet.
 - Every map object under `Map/Obstacles` blocks movement (including trees and bushes; water tiles too).
   Objects in the `blocks_vision` group also block sight: buildings, walls, trees and bushes do;
@@ -87,7 +95,7 @@ Per side: 10 riflemen, 3 machine gunners, 2 medics.
 | | Rifleman | Machine gunner | Medic |
 |---|---|---|---|
 | Speed | 3.0 m/s | 2.4 m/s | 3.0 m/s |
-| Vision | 45 m | 45 m | 40 m |
+| Vision | 20 m | 20 m | 16 m |
 | Range | 35 m | 45 m | 20 m |
 | Base accuracy | 0.5 | 0.4 | 0.3 |
 | Max drain (pool %/s) | 0.15 | 0.40 | 0.05 |

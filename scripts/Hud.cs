@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 // Placeholder HUD: elapsed time (top left), objective bar (top centre), enemy pool (top right),
 // friendly pool (bottom left), and the right side panel with the controls list and the GameLog.
@@ -10,6 +11,8 @@ public partial class Hud : CanvasLayer
     private ProgressBar _objectiveBar = null!;
     private StyleBoxFlat _objectiveFill = null!;
     private RichTextLabel _log = null!;
+    private Label _selectionText = null!;
+    private SelectionManager _selection = null!;
     private const int MaxLogLines = 300;
     private double _elapsed;
 
@@ -24,6 +27,8 @@ public partial class Hud : CanvasLayer
         _objectiveBar = GetNode<ProgressBar>("ObjectiveBox/Bar");
         _objectiveFill = (StyleBoxFlat)_objectiveBar.GetThemeStylebox("fill");
         _log = GetNode<RichTextLabel>("SidePanel/Box/Log");
+        _selectionText = GetNode<Label>("SidePanel/Box/Selection");
+        _selection = _main.GetNode<SelectionManager>("Selection");
         GameLog.Added += OnLog;
     }
 
@@ -47,6 +52,39 @@ public partial class Hud : CanvasLayer
         _objectiveBar.Value = o.Progress * 100;
         _objectiveFill.BgColor = Objective.SideColor(o.Dominant);
         _objectiveText.Text = Status(_main, o);
+        _selectionText.Text = SelectionInfo(_selection.Selected);
+    }
+
+    // What the selected soldiers are and do, so class differences are visible.
+    private static string SelectionInfo(IReadOnlyList<Soldier> selected)
+    {
+        int n = 0, rifle = 0, mg = 0, medic = 0;
+        Soldier? one = null;
+        foreach (var s in selected)
+        {
+            if (s.Dead) continue;
+            n++; one = s;
+            if (s.Class == UnitClass.MachineGunner) mg++; else if (s.Class == UnitClass.Medic) medic++; else rifle++;
+        }
+        if (n == 0) return "Nothing selected (click or drag over your soldiers)";
+        if (n > 1)
+        {
+            float dealt = 0;
+            foreach (var s in selected) if (!s.Dead) dealt += s.DamageDealt;
+            return $"{n} soldiers: {rifle} riflemen, {mg} machine gunners, {medic} medics\n" +
+                   $"Damage dealt together: {dealt:0.0}% of the enemy pool\nSelect one soldier for details.";
+        }
+        var u = one!;
+        var st = u.Stats;
+        string target = u.Target is { Dead: false } t
+            ? $"{GameLog.ClassName(t.Class)} at {u.SimPos.DistanceTo(t.SimPos) / Map.CellPx:0} m, " +
+              (!u.TargetInRange ? "out of range" : u.TargetClearShot ? $"clear shot (cover x{u.TargetCover:0.##})" : "blocked by cover")
+            : "none spotted in range";
+        string role = u.Class == UnitClass.Medic ? $"\nHeals the pool +{Combat.HealPerMedic}% every 10 s" : "";
+        return $"{GameLog.ClassName(u.Class)}  -  {GameLog.BehaviorName(u.Behavior)}{(u.IsMoving ? ", moving" : "")}\n" +
+               $"Range {st.RangePx / Map.CellPx:0} m · vision {st.VisionPx / Map.CellPx:0} m · speed {st.SpeedPx / Map.CellPx:0.0} m/s\n" +
+               $"Drain {Combat.DrainPerSecond(st, 1, 1):0.000}%/s on a target in the open{role}\n" +
+               $"Target: {target}\nDealt {u.DamageDealt:0.00}% · taken {u.DamageTaken:0.00}%";
     }
 
     private static string Status(Main main, Objective o)
