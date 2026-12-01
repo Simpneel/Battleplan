@@ -4,6 +4,7 @@ using Godot;
 // is its vision circle minus the shadows cast by vision-blocking objects (buildings, walls, trees).
 // A 1-pixel-per-metre texture, stretched over the map with smooth filtering for soft edges.
 // Which enemies are shown is decided in Combat with the same line-of-sight rule.
+// Keeps updating while the battle is paused (process_mode Always), so planning shows what your soldiers see.
 public partial class Fog : Sprite2D
 {
     private const float UpdateEvery = 0.2f;

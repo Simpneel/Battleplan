@@ -92,6 +92,15 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   owner and drain the progress below 100%, ownership is lost and the timer resets (assumed).
 - Win: enemy wiped out, or the hold timer completes. Lose: own pool reaches 0, or Retreat.
 
+## Battle flow (milestone 4)
+- Planning: the battle opens paused with a start panel. The camera, selection, behaviour keys 1-4 and
+  move orders work; soldiers start moving when the battle starts. Start with the button or Enter.
+- Retreat: a button above the friendly HP box, with a confirmation dialog ("Retreat" / "Keep fighting").
+  Confirming ends the battle as a defeat.
+- Results: the battle freezes and a panel shows VICTORY or DEFEAT, the reason (zone held, enemy wiped out,
+  forces wiped out, retreated), battle time, soldiers left and HP per side, enemy casualties inflicted,
+  and "Play again" / "Quit". The HUD timer and log times count battle time only (not planning).
+
 ## Starting stats (guesses, tune in playtests)
 The live values are in `data/units/rifleman.tres`, `machine_gunner.tres` and `medic.tres`: open one in
 Godot and edit it in the Inspector (no code changes needed). The table below is the starting point.

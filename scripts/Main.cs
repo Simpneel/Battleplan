@@ -1,6 +1,8 @@
 using Godot;
 using System.Linq;
 
+// The battle: spawns both sides, runs the 30 Hz simulation tick, and tracks the battle's phases:
+// planning (paused until Start), running, and over (zone held, a side wiped out, or the player retreated).
 public partial class Main : Node2D
 {
     public const int SoldiersPerSide = 15;
@@ -14,20 +16,33 @@ public partial class Main : Node2D
     public Objective Objective = null!;
     public Bullets Bullets = null!;
 
-    // Holding the zone for 60 s wins; so does wiping out the other side (its pool reaching 0).
-    private bool _battleOverLogged;
+    public bool Started { get; private set; }
+    public bool Retreated { get; private set; }
+    public double BattleTime { get; private set; } // seconds of simulated battle (excludes planning)
 
+    // Holding the zone for 60 s wins; so does wiping out the other side (its pool reaching 0). Retreat loses.
     public Side BattleWinner =>
-        Objective.Winner != Side.None ? Objective.Winner
+        Retreated ? Side.Enemy
+        : Objective.Winner != Side.None ? Objective.Winner
         : EnemyPool <= 0 ? Side.Friendly
         : FriendlyPool <= 0 ? Side.Enemy
         : Side.None;
 
-    // Snapshot of all soldiers, rebuilt every simulation tick; combat, vision and capture will query it too.
+    public string EndReason =>
+        Retreated ? "You retreated"
+        : Objective.Winner == Side.Friendly ? "You held the zone for 60 s"
+        : Objective.Winner == Side.Enemy ? "The enemy held the zone for 60 s"
+        : EnemyPool <= 0 ? "Enemy wiped out"
+        : FriendlyPool <= 0 ? "Your forces were wiped out"
+        : "";
+
+    // Snapshot of all soldiers, rebuilt every simulation tick; combat, vision and capture query it.
     public UnitIndex Units = null!;
 
     public override void _Ready()
     {
+        Combat.Reset();
+        GameLog.Time = 0;
         var map = Map = GetNode<Map>("Map");
         Objective = GetNode<Objective>("Objective");
         Bullets = GetNode<Bullets>("Bullets");
@@ -50,12 +65,30 @@ public partial class Main : Node2D
         FriendlyStart = EnemyStart = perSide;
         Objective.FriendlySideDir = (ownSpawn - Objective.Position).Normalized();
 
-        if (stress != null) AddChild(new StressTest { Mode = stress });
-        if (OS.IsDebugBuild())
+        if (OS.IsDebugBuild() && SelfCheck.Run(map)) GameLog.Add("Self-check passed");
+        GameLog.Add($"Planning: {perSide} vs {perSide}. Set behaviours and orders, then press Start.");
+        // Planning phase: the simulation is paused; camera, selection and HUD keep working (process_mode Always).
+        GetTree().Paused = true;
+        if (stress != null)
         {
-            if (SelfCheck.Run(map)) GameLog.Add("Self-check passed");
+            AddChild(new StressTest { Mode = stress });
+            StartBattle();
         }
-        GameLog.Add($"Battle start: {perSide} vs {perSide}");
+    }
+
+    public void StartBattle()
+    {
+        if (Started) return;
+        Started = true;
+        GetTree().Paused = false;
+        GameLog.Add("[b]Battle started[/b]");
+    }
+
+    public void Retreat()
+    {
+        if (!Started || BattleWinner != Side.None) return;
+        Retreated = true;
+        GameLog.Add("Retreat ordered");
     }
 
     // Simulation tick (physics_ticks_per_second in project.godot). Runs before the soldiers' own ticks.
@@ -65,11 +98,16 @@ public partial class Main : Node2D
         foreach (var s in Soldier.All) s.BeginTick();
         Units.Snapshot(Soldier.All);
         Soldier.SeparateAll(Units, Map, (float)delta);
-        if (BattleWinner == Side.None) Combat.Tick(this, (float)delta);
-        else if (!_battleOverLogged)
+        if (BattleWinner == Side.None)
         {
-            _battleOverLogged = true;
-            GameLog.Add($"[b]Battle over: {GameLog.SideName(BattleWinner == Side.Enemy)} wins[/b]");
+            BattleTime += delta;
+            GameLog.Time = BattleTime;
+            Combat.Tick(this, (float)delta);
+        }
+        else
+        {
+            GameLog.Add($"[b]Battle over: {(BattleWinner == Side.Friendly ? "VICTORY" : "DEFEAT")} - {EndReason}[/b]");
+            GetTree().Paused = true; // freeze the battlefield behind the results screen
         }
         LastTickMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }

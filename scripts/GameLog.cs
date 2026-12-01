@@ -1,14 +1,15 @@
 using Godot;
 
 // Debug event log shown in the side panel (and printed to Godot's output). Lines are prefixed with
-// game time; BBCode such as [color=red]...[/color] is allowed.
+// battle time (set by Main each tick); BBCode such as [color=red]...[/color] is allowed.
 public static class GameLog
 {
     public static event System.Action<string>? Added;
+    public static double Time;
 
     public static void Add(string message)
     {
-        int s = (int)(Engine.GetPhysicsFrames() / (ulong)Engine.PhysicsTicksPerSecond);
+        int s = (int)Time;
         string line = $"[color=#8a8a8a]{s / 60:00}:{s % 60:00}[/color] {message}";
         GD.PrintRich(line);
         Added?.Invoke(line);

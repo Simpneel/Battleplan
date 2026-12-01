@@ -1,8 +1,9 @@
 using Godot;
 using System.Collections.Generic;
 
-// Placeholder HUD: elapsed time (top left), objective bar (top centre), enemy pool (top right),
-// friendly pool (bottom left), and the right side panel with the controls list and the GameLog.
+// Placeholder HUD: battle time (top left), objective bar (top centre), enemy pool (top right), friendly pool and
+// Retreat (bottom left), the right side panel (controls, selection, GameLog), and the start and results panels.
+// Runs while the battle is paused (process_mode Always), so it works during planning and on the results screen.
 public partial class Hud : CanvasLayer
 {
     private Main _main = null!;
@@ -14,7 +15,9 @@ public partial class Hud : CanvasLayer
     private Label _selectionText = null!;
     private SelectionManager _selection = null!;
     private const int MaxLogLines = 300;
-    private double _elapsed;
+    private Control _startPanel = null!, _resultsPanel = null!;
+    private Label _resultTitle = null!, _resultDetails = null!;
+    private Button _retreatButton = null!;
 
     public override void _Ready()
     {
@@ -30,6 +33,29 @@ public partial class Hud : CanvasLayer
         _selectionText = GetNode<Label>("SidePanel/Box/Selection");
         _selection = _main.GetNode<SelectionManager>("Selection");
         GameLog.Added += OnLog;
+
+        _startPanel = GetNode<Control>("StartPanel");
+        _resultsPanel = GetNode<Control>("ResultsPanel");
+        _resultTitle = GetNode<Label>("ResultsPanel/Box/Title");
+        _resultDetails = GetNode<Label>("ResultsPanel/Box/Details");
+        _retreatButton = GetNode<Button>("RetreatButton");
+        var confirm = GetNode<ConfirmationDialog>("RetreatConfirm");
+        GetNode<Button>("StartPanel/Box/StartButton").Pressed += Start;
+        _retreatButton.Pressed += () => confirm.PopupCentered();
+        confirm.Confirmed += () => _main.Retreat();
+        GetNode<Button>("ResultsPanel/Box/Buttons/RestartButton").Pressed += () => { GetTree().Paused = false; GetTree().ReloadCurrentScene(); };
+        GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += () => GetTree().Quit();
+    }
+
+    private void Start()
+    {
+        _main.StartBattle();
+        _startPanel.Hide();
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (!_main.Started && e.IsActionPressed("ui_accept")) Start(); // Enter / Space
     }
 
     public override void _ExitTree() => GameLog.Added -= OnLog;
@@ -45,11 +71,10 @@ public partial class Hud : CanvasLayer
 
     public override void _Process(double delta)
     {
-        _elapsed += delta;
         _refreshTimer -= delta;
         if (_refreshTimer > 0) return;
         _refreshTimer = RefreshEvery;
-        int s = (int)_elapsed;
+        int s = (int)_main.BattleTime;
         _time.Text = $"Time {s / 60:00}:{s % 60:00}";
         _friendly.Text = $"Friendly HP {_main.FriendlyPool:0.0}%";
         _enemy.Text = $"Enemy HP {_main.EnemyPool:0.0}%";
@@ -59,6 +84,25 @@ public partial class Hud : CanvasLayer
         _objectiveFill.BgColor = Objective.SideColor(o.Dominant);
         _objectiveText.Text = Status(_main, o);
         _selectionText.Text = SelectionInfo(_selection.Selected);
+
+        _retreatButton.Visible = _main.Started && _main.BattleWinner == Side.None;
+        if (_main.BattleWinner != Side.None && !_resultsPanel.Visible) ShowResults();
+    }
+
+    private void ShowResults()
+    {
+        bool won = _main.BattleWinner == Side.Friendly;
+        int friendlyAlive = 0, enemyAlive = 0;
+        foreach (var s in Soldier.All) if (s.IsEnemy) enemyAlive++; else friendlyAlive++;
+        int t = (int)_main.BattleTime;
+        _resultTitle.Text = won ? "VICTORY" : "DEFEAT";
+        _resultTitle.AddThemeColorOverride("font_color", won ? Objective.SideColor(Side.Friendly) : Objective.SideColor(Side.Enemy));
+        _resultDetails.Text =
+            $"{_main.EndReason}\n\nBattle time {t / 60:00}:{t % 60:00}\n" +
+            $"Your soldiers: {friendlyAlive} / {_main.FriendlyStart} left  (HP {_main.FriendlyPool:0.0}%)\n" +
+            $"Enemy soldiers: {enemyAlive} / {_main.EnemyStart} left  (HP {_main.EnemyPool:0.0}%)\n" +
+            $"Enemy casualties inflicted: {_main.EnemyStart - enemyAlive}";
+        _resultsPanel.Show();
     }
 
     // What the selected soldiers are and do, so class differences are visible.
@@ -96,9 +140,8 @@ public partial class Hud : CanvasLayer
     private static string Status(Main main, Objective o)
     {
         static string Name(Side side) => side == Side.Friendly ? "Friendly" : "Enemy";
-        if (o.Winner != Side.None) return o.Winner == Side.Friendly ? "VICTORY: zone held" : "DEFEAT: enemy held the zone";
-        if (main.BattleWinner != Side.None)
-            return main.BattleWinner == Side.Friendly ? "VICTORY: enemy wiped out" : "DEFEAT: your forces were wiped out";
+        if (main.BattleWinner != Side.None) return $"{(main.BattleWinner == Side.Friendly ? "VICTORY" : "DEFEAT")}: {main.EndReason}";
+        if (!main.Started) return "Planning - press Start";
         if (o.Dominant == Side.None) return o.FriendlyInside > 0 ? "Objective: contested" : "Objective: neutral";
 
         int mine = o.Dominant == Side.Friendly ? o.FriendlyInside : o.EnemyInside;

@@ -55,6 +55,22 @@ bg_color = Color(0.16, 0.16, 0.17, 1)
 border_width_left = 2
 border_color = Color(0.3, 0.3, 0.32, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.1, 0.1, 0.11, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.8, 0.35, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Main" type="Node2D" unique_id=636515756]
 script = ExtResource("1")
 
@@ -249,19 +265,23 @@ texture = ExtResource("12")
 script = ExtResource("15")
 
 [node name="Fog" type="Sprite2D" parent="."]
+process_mode = 3
 script = ExtResource("16")
 
 [node name="EnemyCommander" type="Node" parent="."]
 script = ExtResource("17")
 
 [node name="Selection" type="Node2D" parent="." unique_id=1718288407]
+process_mode = 3
 script = ExtResource("3")
 
 [node name="Camera" type="Camera2D" parent="." unique_id=623301556]
+process_mode = 3
 position = Vector2(200, 1400)
 script = ExtResource("4")
 
 [node name="HUD" type="CanvasLayer" parent="."]
+process_mode = 3
 script = ExtResource("13")
 
 [node name="Time" type="Label" parent="HUD"]
@@ -385,3 +405,105 @@ theme_override_font_sizes/bold_font_size = 12
 bbcode_enabled = true
 scroll_following = true
 selection_enabled = true
+
+[node name="RetreatButton" type="Button" parent="HUD"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -104.0
+offset_right = 136.0
+offset_bottom = -66.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.55, 0.5, 1)
+theme_override_font_sizes/font_size = 16
+text = "Retreat"
+
+[node name="RetreatConfirm" type="ConfirmationDialog" parent="HUD"]
+title = "Retreat?"
+initial_position = 2
+size = Vector2i(420, 140)
+ok_button_text = "Retreat"
+cancel_button_text = "Keep fighting"
+dialog_text = "Retreating ends the battle immediately and counts as a defeat.
+Retreat now?"
+
+[node name="StartPanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -130.0
+offset_right = 100.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialog")
+
+[node name="Box" type="VBoxContainer" parent="HUD/StartPanel"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/StartPanel/Box"]
+theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_font_sizes/font_size = 26
+text = "BATTLEPLAN"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="HUD/StartPanel/Box"]
+theme_override_font_sizes/font_size = 15
+text = "Plan before the fight: the battle is paused.
+
+Select soldiers and press 1-4 to set their behaviour,
+or right-click to give move orders - they start moving when the battle starts.
+
+Win by holding the zone for 60 s or wiping out the enemy."
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="HUD/StartPanel/Box"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Start battle  (Enter)"
+
+[node name="ResultsPanel" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -420.0
+offset_top = -150.0
+offset_right = 60.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialog")
+
+[node name="Box" type="VBoxContainer" parent="HUD/ResultsPanel"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/ResultsPanel/Box"]
+theme_override_font_sizes/font_size = 34
+text = "VICTORY"
+horizontal_alignment = 1
+
+[node name="Details" type="Label" parent="HUD/ResultsPanel/Box"]
+theme_override_font_sizes/font_size = 15
+text = ""
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/ResultsPanel/Box"]
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RestartButton" type="Button" parent="HUD/ResultsPanel/Box/Buttons"]
+custom_minimum_size = Vector2(150, 40)
+theme_override_font_sizes/font_size = 16
+text = "Play again"
+
+[node name="QuitButton" type="Button" parent="HUD/ResultsPanel/Box/Buttons"]
+custom_minimum_size = Vector2(150, 40)
+theme_override_font_sizes/font_size = 16
+text = "Quit"

@@ -21,6 +21,13 @@ public static class Combat
     private static long _tick;
     private static float _healTimer;
 
+    // Static state belongs to one battle; Main calls this when a battle (re)starts.
+    public static void Reset()
+    {
+        _tick = 0;
+        _healTimer = 0;
+    }
+
     public static void Tick(Main main, float dt)
     {
         _tick++;
