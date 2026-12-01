@@ -13,6 +13,8 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Fog of war views are cast from the centre of a soldier's 1 m cell and cached per (cell, vision range):
   soldiers sharing a cell share a view, stationary soldiers cost nothing, and at most 24 new views are cast
   per fog update (5 per second). At 300 friendlies this cut the fog update from ~30 ms to ~4 ms.
+- The game log lives in the side panel only. Echoing it to the console/Output costs ~13 ms per line and
+  stalled big battles on every casualty, so it's opt-in: launch with `-- --log-console` to get it.
 
 ## Camera
 - Mouse wheel zooms toward the cursor. Hold right mouse button and drag to pan. Subject to change.
