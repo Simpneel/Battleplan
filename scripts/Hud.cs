@@ -1,151 +1,291 @@
 using Godot;
 using System.Collections.Generic;
 
-// Placeholder HUD: battle time (top left), objective bar (top centre), enemy pool (top right), friendly pool and
-// Retreat (bottom left), the right side panel (controls, selection, GameLog), and the start and results panels.
-// Runs while the battle is paused (process_mode Always), so it works during planning and on the results screen.
+// =====================================================================================================
+// Hud — everything drawn on top of the battle: text, buttons and panels. (HUD = heads-up display.)
+//
+//   Top left ...... battle time            Top centre .. capture zone status and progress bar
+//   Top right ..... enemy HP               Bottom left . friendly HP and the Retreat button
+//   Right side .... panel with CONTROLS, SELECTION (info on selected soldiers) and LOG
+//   Centre ........ the start panel (before the battle) and the results panel (after it)
+//
+// The layout, colours and fonts are set in the editor (scenes/Main.tscn → HUD); this script only fills
+// in the text and shows/hides panels. The HUD keeps working while the battle is paused (its process_mode
+// is "Always"), so it works during planning and on the results screen.
+// =====================================================================================================
 public partial class Hud : CanvasLayer
 {
-    private Main _main = null!;
-    private Objective _objective = null!;
-    private Label _time = null!, _friendly = null!, _enemy = null!, _objectiveText = null!;
-    private ProgressBar _objectiveBar = null!;
-    private StyleBoxFlat _objectiveFill = null!;
-    private RichTextLabel _log = null!;
-    private Label _selectionText = null!;
-    private SelectionManager _selection = null!;
-    private const int MaxLogLines = 300;
-    private Control _startPanel = null!, _resultsPanel = null!;
-    private Label _resultTitle = null!, _resultDetails = null!;
-    private Button _retreatButton = null!;
+    private const int MaxLogLines = 300;           // older log lines are removed
+    private const double RefreshEverySeconds = 0.25; // text updates 4 times a second (every frame is wasteful)
 
+    private Main _main;
+    private Objective _objective;
+    private SelectionManager _selection;
+
+    private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel;
+    private ProgressBar _objectiveBar;
+    private StyleBoxFlat _objectiveBarFill;   // the coloured part of the progress bar
+    private RichTextLabel _log;
+    private Control _startPanel, _resultsPanel;
+    private Label _resultTitle, _resultDetails;
+    private Button _retreatButton;
+    private ConfirmationDialog _retreatConfirm;
+
+    private double _timeUntilRefresh;
+
+    // Godot calls this once at the start: find all the HUD's nodes and connect the buttons.
     public override void _Ready()
     {
         _main = GetParent<Main>();
         _objective = _main.GetNode<Objective>("Objective");
-        _time = GetNode<Label>("Time");
-        _friendly = GetNode<Label>("FriendlyHp");
-        _enemy = GetNode<Label>("EnemyHp");
-        _objectiveText = GetNode<Label>("ObjectiveBox/Text");
-        _objectiveBar = GetNode<ProgressBar>("ObjectiveBox/Bar");
-        _objectiveFill = (StyleBoxFlat)_objectiveBar.GetThemeStylebox("fill");
-        _log = GetNode<RichTextLabel>("SidePanel/Box/Log");
-        _selectionText = GetNode<Label>("SidePanel/Box/Selection");
         _selection = _main.GetNode<SelectionManager>("Selection");
-        GameLog.Added += OnLog;
 
+        _timeLabel = GetNode<Label>("Time");
+        _friendlyHpLabel = GetNode<Label>("FriendlyHp");
+        _enemyHpLabel = GetNode<Label>("EnemyHp");
+        _objectiveLabel = GetNode<Label>("ObjectiveBox/Text");
+        _objectiveBar = GetNode<ProgressBar>("ObjectiveBox/Bar");
+        _objectiveBarFill = (StyleBoxFlat)_objectiveBar.GetThemeStylebox("fill");
+        _selectionLabel = GetNode<Label>("SidePanel/Box/Selection");
+        _log = GetNode<RichTextLabel>("SidePanel/Box/Log");
         _startPanel = GetNode<Control>("StartPanel");
         _resultsPanel = GetNode<Control>("ResultsPanel");
         _resultTitle = GetNode<Label>("ResultsPanel/Box/Title");
         _resultDetails = GetNode<Label>("ResultsPanel/Box/Details");
         _retreatButton = GetNode<Button>("RetreatButton");
-        var confirm = GetNode<ConfirmationDialog>("RetreatConfirm");
-        GetNode<Button>("StartPanel/Box/StartButton").Pressed += Start;
-        _retreatButton.Pressed += () => confirm.PopupCentered();
-        confirm.Confirmed += () => _main.Retreat();
-        GetNode<Button>("ResultsPanel/Box/Buttons/RestartButton").Pressed += () => { GetTree().Paused = false; GetTree().ReloadCurrentScene(); };
-        GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += () => GetTree().Quit();
+        _retreatConfirm = GetNode<ConfirmationDialog>("RetreatConfirm");
+
+        // Connect buttons to the methods below ("when this is pressed, run that").
+        GetNode<Button>("StartPanel/Box/StartButton").Pressed += OnStartPressed;
+        _retreatButton.Pressed += OnRetreatPressed;
+        _retreatConfirm.Confirmed += OnRetreatConfirmed;
+        GetNode<Button>("ResultsPanel/Box/Buttons/RestartButton").Pressed += OnPlayAgainPressed;
+        GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += OnQuitPressed;
+
+        GameLog.Added += OnLogLineAdded;
     }
 
-    private void Start() => _main.StartBattle(); // the panels follow the battle state in _Process
-
-    public override void _UnhandledInput(InputEvent e)
+    // Godot calls this when the HUD is removed (e.g. "Play again" reloads the scene).
+    public override void _ExitTree()
     {
-        if (!_main.Started && e.IsActionPressed("ui_accept")) Start(); // Enter / Space
+        GameLog.Added -= OnLogLineAdded; // stop listening, or the old HUD would keep receiving lines
     }
 
-    public override void _ExitTree() => GameLog.Added -= OnLog;
+    // ---- Buttons and keys ----
 
-    private void OnLog(string line)
+    private void OnStartPressed()
+    {
+        _main.StartBattle(); // the panels update themselves in _Process
+    }
+
+    private void OnRetreatPressed()
+    {
+        _retreatConfirm.PopupCentered(); // "Retreat?" — the battle only ends if the player confirms
+    }
+
+    private void OnRetreatConfirmed()
+    {
+        _main.Retreat();
+    }
+
+    private void OnPlayAgainPressed()
+    {
+        GetTree().Paused = false;
+        GetTree().ReloadCurrentScene(); // start a brand-new battle
+    }
+
+    private void OnQuitPressed()
+    {
+        GetTree().Quit();
+    }
+
+    // Enter or Space starts the battle during planning ("ui_accept" is Godot's name for those keys).
+    public override void _UnhandledInput(InputEvent inputEvent)
+    {
+        if (!_main.Started && inputEvent.IsActionPressed("ui_accept"))
+        {
+            OnStartPressed();
+        }
+    }
+
+    // ---- Log ----
+
+    private void OnLogLineAdded(string line)
     {
         _log.AppendText(line + "\n");
-        while (_log.GetParagraphCount() > MaxLogLines) _log.RemoveParagraph(0);
+        while (_log.GetParagraphCount() > MaxLogLines)
+        {
+            _log.RemoveParagraph(0); // drop the oldest line
+        }
     }
 
-    private const double RefreshEvery = 0.25; // text 4x a second is plenty and avoids rebuilding strings every frame
-    private double _refreshTimer;
+    // ---- Updating the text ----
 
+    // Godot calls this every drawn frame; we only refresh the text 4 times a second, except right when the
+    // battle starts (so the start panel disappears immediately).
     public override void _Process(double delta)
     {
-        _refreshTimer -= delta;
-        if (_refreshTimer > 0 && _startPanel.Visible == !_main.Started) return; // refresh at once when the battle starts
-        _refreshTimer = RefreshEvery;
-        int s = (int)_main.BattleTime;
-        _time.Text = $"Time {s / 60:00}:{s % 60:00}";
-        _friendly.Text = $"Friendly HP {_main.FriendlyPool:0.0}%";
-        _enemy.Text = $"Enemy HP {_main.EnemyPool:0.0}%";
+        _timeUntilRefresh -= delta;
+        bool startPanelIsOutOfDate = _startPanel.Visible == _main.Started;
+        if (_timeUntilRefresh > 0 && !startPanelIsOutOfDate) return;
+        _timeUntilRefresh = RefreshEverySeconds;
 
-        var o = _objective;
-        _objectiveBar.Value = o.Progress * 100;
-        _objectiveFill.BgColor = Objective.SideColor(o.Dominant);
-        _objectiveText.Text = Status(_main, o);
-        _selectionText.Text = SelectionInfo(_selection.Selected);
+        _timeLabel.Text = "Time " + FormatTime(_main.BattleTime);
+        _friendlyHpLabel.Text = "Friendly HP " + _main.FriendlyPool.ToString("0.0") + "%";
+        _enemyHpLabel.Text = "Enemy HP " + _main.EnemyPool.ToString("0.0") + "%";
+
+        _objectiveBar.Value = _objective.Progress * 100;
+        _objectiveBarFill.BgColor = Objective.SideColor(_objective.Dominant);
+        _objectiveLabel.Text = ObjectiveStatusText();
+        _selectionLabel.Text = SelectionInfoText(_selection.Selected);
 
         _startPanel.Visible = !_main.Started;
         _retreatButton.Visible = _main.Started && _main.BattleWinner == Side.None;
-        if (_main.BattleWinner != Side.None && !_resultsPanel.Visible) ShowResults();
+        if (_main.BattleWinner != Side.None && !_resultsPanel.Visible)
+        {
+            ShowResults();
+        }
+    }
+
+    // 75.3 seconds -> "01:15"
+    private static string FormatTime(double totalSeconds)
+    {
+        int seconds = (int)totalSeconds;
+        return (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
     }
 
     private void ShowResults()
     {
         bool won = _main.BattleWinner == Side.Friendly;
-        int friendlyAlive = 0, enemyAlive = 0;
-        foreach (var s in Soldier.All) if (s.IsEnemy) enemyAlive++; else friendlyAlive++;
-        int t = (int)_main.BattleTime;
-        _resultTitle.Text = won ? "VICTORY" : "DEFEAT";
-        _resultTitle.AddThemeColorOverride("font_color", won ? Objective.SideColor(Side.Friendly) : Objective.SideColor(Side.Enemy));
+
+        int friendlyAlive = 0;
+        int enemyAlive = 0;
+        foreach (Soldier soldier in Soldier.All)
+        {
+            if (soldier.IsEnemy) enemyAlive++;
+            else friendlyAlive++;
+        }
+
+        if (won)
+        {
+            _resultTitle.Text = "VICTORY";
+            _resultTitle.AddThemeColorOverride("font_color", Objective.SideColor(Side.Friendly));
+        }
+        else
+        {
+            _resultTitle.Text = "DEFEAT";
+            _resultTitle.AddThemeColorOverride("font_color", Objective.SideColor(Side.Enemy));
+        }
+
         _resultDetails.Text =
-            $"{_main.EndReason}\n\nBattle time {t / 60:00}:{t % 60:00}\n" +
-            $"Your soldiers: {friendlyAlive} / {_main.FriendlyStart} left  (HP {_main.FriendlyPool:0.0}%)\n" +
-            $"Enemy soldiers: {enemyAlive} / {_main.EnemyStart} left  (HP {_main.EnemyPool:0.0}%)\n" +
-            $"Enemy casualties inflicted: {_main.EnemyStart - enemyAlive}";
+            _main.EndReason + "\n\n" +
+            "Battle time " + FormatTime(_main.BattleTime) + "\n" +
+            "Your soldiers: " + friendlyAlive + " / " + _main.FriendlyStart + " left  (HP " + _main.FriendlyPool.ToString("0.0") + "%)\n" +
+            "Enemy soldiers: " + enemyAlive + " / " + _main.EnemyStart + " left  (HP " + _main.EnemyPool.ToString("0.0") + "%)\n" +
+            "Enemy casualties inflicted: " + (_main.EnemyStart - enemyAlive);
         _resultsPanel.Show();
     }
 
-    // What the selected soldiers are and do, so class differences are visible.
-    private static string SelectionInfo(IReadOnlyList<Soldier> selected)
+    // The text above the objective bar, e.g. "Friendly capturing 45% (contested, paused)".
+    private string ObjectiveStatusText()
     {
-        int n = 0, rifle = 0, mg = 0, medic = 0;
-        Soldier? one = null;
-        foreach (var s in selected)
+        Objective zone = _objective;
+
+        if (_main.BattleWinner != Side.None)
         {
-            if (s.Dead) continue;
-            n++; one = s;
-            if (s.Class == UnitClass.MachineGunner) mg++; else if (s.Class == UnitClass.Medic) medic++; else rifle++;
+            if (_main.BattleWinner == Side.Friendly) return "VICTORY: " + _main.EndReason;
+            return "DEFEAT: " + _main.EndReason;
         }
-        if (n == 0) return "Nothing selected (click or drag over your soldiers)";
-        if (n > 1)
+        if (!_main.Started) return "Planning - press Start";
+
+        if (zone.Dominant == Side.None)
         {
-            float dealt = 0;
-            foreach (var s in selected) if (!s.Dead) dealt += s.DamageDealt;
-            return $"{n} soldiers: {rifle} riflemen, {mg} machine gunners, {medic} medics\n" +
-                   $"Damage dealt together: {dealt:0.0}% of the enemy pool\nSelect one soldier for details.";
+            if (zone.FriendlyInside > 0) return "Objective: contested";
+            return "Objective: neutral";
         }
-        var u = one!;
-        var st = u.Stats;
-        string target = u.Target is { Dead: false } t
-            ? $"{GameLog.ClassName(t.Class)} at {u.SimPos.DistanceTo(t.SimPos) / Map.CellPx:0} m, " +
-              (!u.TargetInRange ? "out of range" : u.TargetClearShot ? $"clear shot (cover x{u.TargetCover:0.##})" : "blocked by cover")
-            : "none spotted in range";
-        string role = u.Class == UnitClass.Medic ? $"\nHeals the pool +{Combat.HealPerMedic}% every 10 s" : "";
-        return $"{GameLog.ClassName(u.Class)}  -  {GameLog.BehaviorName(u.Behavior)}{(u.IsMoving ? ", moving" : "")}\n" +
-               $"Range {st.RangePx / Map.CellPx:0} m · vision {st.VisionPx / Map.CellPx:0} m · speed {st.SpeedPx / Map.CellPx:0.0} m/s\n" +
-               $"Drain {Combat.DrainPerSecond(st, 1, 1):0.000}%/s on a target in the open{role}\n" +
-               $"Target: {target}\nDealt {u.DamageDealt:0.00}% · taken {u.DamageTaken:0.00}%";
+
+        // How many of the dominant side are inside ("mine") versus the other side ("theirs").
+        int mine = zone.EnemyInside;
+        int theirs = zone.FriendlyInside;
+        if (zone.Dominant == Side.Friendly)
+        {
+            mine = zone.FriendlyInside;
+            theirs = zone.EnemyInside;
+        }
+
+        string situation = "";
+        if (theirs > mine) situation = " (losing)";
+        else if (theirs > 0) situation = " (contested, paused)";
+
+        if (zone.HeldBy != Side.None)
+        {
+            return SideWord(zone.HeldBy) + " holds the zone: " + Mathf.CeilToInt(zone.HoldLeft) + " s left" + situation;
+        }
+        return SideWord(zone.Dominant) + " capturing " + (zone.Progress * 100).ToString("0") + "%" + situation;
     }
 
-    private static string Status(Main main, Objective o)
+    private static string SideWord(Side side)
     {
-        static string Name(Side side) => side == Side.Friendly ? "Friendly" : "Enemy";
-        if (main.BattleWinner != Side.None) return $"{(main.BattleWinner == Side.Friendly ? "VICTORY" : "DEFEAT")}: {main.EndReason}";
-        if (!main.Started) return "Planning - press Start";
-        if (o.Dominant == Side.None) return o.FriendlyInside > 0 ? "Objective: contested" : "Objective: neutral";
+        if (side == Side.Friendly) return "Friendly";
+        return "Enemy";
+    }
 
-        int mine = o.Dominant == Side.Friendly ? o.FriendlyInside : o.EnemyInside;
-        int theirs = o.Dominant == Side.Friendly ? o.EnemyInside : o.FriendlyInside;
-        string state = theirs > mine ? " (losing)" : theirs > 0 ? " (contested, paused)" : "";
-        return o.HeldBy != Side.None
-            ? $"{Name(o.HeldBy)} holds the zone: {Mathf.CeilToInt(o.HoldLeft)} s left{state}"
-            : $"{Name(o.Dominant)} capturing {o.Progress * 100:0}%{state}";
+    // The SELECTION section of the side panel: what the selected soldiers are and what they're doing.
+    private static string SelectionInfoText(List<Soldier> selected)
+    {
+        int count = 0, riflemen = 0, machineGunners = 0, medics = 0;
+        Soldier onlySoldier = null;
+        float damageDealtTogether = 0;
+        foreach (Soldier soldier in selected)
+        {
+            if (soldier.Dead) continue;
+            count++;
+            onlySoldier = soldier;
+            damageDealtTogether += soldier.DamageDealt;
+            if (soldier.Class == UnitClass.MachineGunner) machineGunners++;
+            else if (soldier.Class == UnitClass.Medic) medics++;
+            else riflemen++;
+        }
+
+        if (count == 0) return "Nothing selected (click or drag over your soldiers)";
+        if (count > 1)
+        {
+            return count + " soldiers: " + riflemen + " riflemen, " + machineGunners + " machine gunners, " + medics + " medics\n" +
+                   "Damage dealt together: " + damageDealtTogether.ToString("0.0") + "% of the enemy pool\n" +
+                   "Select one soldier for details.";
+        }
+        return OneSoldierText(onlySoldier);
+    }
+
+    private static string OneSoldierText(Soldier soldier)
+    {
+        UnitStats stats = soldier.Stats;
+
+        string title = GameLog.ClassName(soldier.Class) + "  -  " + GameLog.BehaviorName(soldier.Behavior);
+        if (soldier.IsMoving) title += ", moving";
+
+        string distances = "Range " + (stats.RangePx / Map.CellPx).ToString("0") + " m · vision "
+                           + (stats.VisionPx / Map.CellPx).ToString("0") + " m · speed "
+                           + (stats.SpeedPx / Map.CellPx).ToString("0.0") + " m/s";
+
+        string drain = "Drain " + Combat.DrainPerSecond(stats, 1, 1).ToString("0.000") + "%/s on a target in the open";
+        if (soldier.Class == UnitClass.Medic)
+        {
+            drain += "\nHeals the pool +" + Combat.HealPerMedic + "% every 10 s";
+        }
+
+        string target = "none spotted in range";
+        if (soldier.Target != null && !soldier.Target.Dead)
+        {
+            float metres = soldier.SimPos.DistanceTo(soldier.Target.SimPos) / Map.CellPx;
+            target = GameLog.ClassName(soldier.Target.Class) + " at " + metres.ToString("0") + " m, ";
+            if (!soldier.TargetInRange) target += "out of range";
+            else if (soldier.TargetClearShot) target += "clear shot (cover x" + soldier.TargetCover.ToString("0.##") + ")";
+            else target += "blocked by cover";
+        }
+
+        string damage = "Dealt " + soldier.DamageDealt.ToString("0.00") + "% · taken " + soldier.DamageTaken.ToString("0.00") + "%";
+
+        return title + "\n" + distances + "\n" + drain + "\nTarget: " + target + "\n" + damage;
     }
 }

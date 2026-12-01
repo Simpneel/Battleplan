@@ -1,37 +1,74 @@
 using Godot;
 
-// Enemy AI commander: twice a second it reads the zone and gives its soldiers the same behaviours the
-// player sets with keys 1-4. The soldiers' behaviours (Combat.cs) do the actual moving and shooting.
-//   Zone held by the enemy: soldiers inside Hold, the rest Capture (move in).
-//   Otherwise: machine gunners already inside Hold the zone; everyone else Captures.
-// The AI ignores fog of war (DESIGN_DECISIONS.md). Retreat/regroup when losing badly is not in yet.
+// =====================================================================================================
+// EnemyCommander — the enemy AI's "brain".
+//
+// Twice a second it looks at the capture zone and gives each enemy soldier a behaviour: the same
+// behaviours the player sets with keys 1-4. It never moves or shoots soldiers itself; Combat.cs does that
+// based on the behaviour. The rules (from DESIGN_DECISIONS.md):
+//
+//   - If the enemy holds the zone:  soldiers inside the zone Hold it, everyone else Captures (moves in).
+//   - Otherwise:                    machine gunners already inside Hold, everyone else Captures.
+//
+// The AI can see every soldier (it ignores fog of war). Retreating when losing is not built yet.
+// To change how the AI plays, change the rules in _PhysicsProcess below.
+// =====================================================================================================
 public partial class EnemyCommander : Node
 {
-    private const float ThinkEvery = 0.5f;
-    private float _timer;
-    private Main _main = null!;
+    private const float ThinkEverySeconds = 0.5f;
 
-    public override void _Ready() => _main = GetParent<Main>();
+    private float _timeUntilNextThink;
+    private Main _main;
 
+    public override void _Ready()
+    {
+        _main = GetParent<Main>();
+    }
+
+    // Godot calls this every game tick (30 times a second).
     public override void _PhysicsProcess(double delta)
     {
-        _timer -= (float)delta;
-        if (_timer > 0 || _main.BattleWinner != Side.None) return;
-        _timer = ThinkEvery;
+        // Only think every half second, and not after the battle is over.
+        _timeUntilNextThink -= (float)delta;
+        if (_timeUntilNextThink > 0) return;
+        if (_main.BattleWinner != Side.None) return;
+        _timeUntilNextThink = ThinkEverySeconds;
 
-        var zone = _main.Objective;
-        bool held = zone.HeldBy == Side.Enemy;
-        int toHold = 0, toCapture = 0;
-        foreach (var s in Soldier.All)
+        Objective zone = _main.Objective;
+        bool weHoldTheZone = zone.HeldBy == Side.Enemy;
+        int sentToHold = 0;
+        int sentToCapture = 0;
+
+        foreach (Soldier soldier in Soldier.All)
         {
-            if (!s.IsEnemy) continue;
-            bool inside = s.SimPos.DistanceTo(zone.Position) <= zone.RadiusPx * 0.9f;
-            var want = inside && (held || s.Class == UnitClass.MachineGunner) ? Behavior.Hold : Behavior.Capture;
-            if (s.Behavior == want) continue;
-            s.SetBehavior(want);
-            if (want == Behavior.Hold) toHold++; else toCapture++;
+            if (!soldier.IsEnemy) continue; // only command our own (enemy) soldiers
+
+            // "Inside" uses 90% of the zone radius, so soldiers right on the edge still count as outside.
+            bool isInsideZone = soldier.SimPos.DistanceTo(zone.Position) <= zone.RadiusPx * 0.9f;
+
+            Behavior wanted = Behavior.Capture;
+            if (isInsideZone && weHoldTheZone) wanted = Behavior.Hold;
+            if (isInsideZone && soldier.Class == UnitClass.MachineGunner) wanted = Behavior.Hold;
+
+            if (soldier.Behavior == wanted) continue; // already doing it
+            soldier.SetBehavior(wanted);
+            if (wanted == Behavior.Hold) sentToHold++;
+            else sentToCapture++;
         }
-        if (toHold + toCapture > 0)
-            GameLog.Add($"AI: {(toCapture > 0 ? $"{toCapture} to Capture" : "")}{(toCapture > 0 && toHold > 0 ? ", " : "")}{(toHold > 0 ? $"{toHold} to Hold" : "")}{(held ? " (defending the zone)" : "")}");
+
+        LogOrders(sentToCapture, sentToHold, weHoldTheZone);
+    }
+
+    // Writes one line like "AI: 3 to Capture, 2 to Hold (defending the zone)" if anything changed.
+    private void LogOrders(int sentToCapture, int sentToHold, bool weHoldTheZone)
+    {
+        if (sentToCapture == 0 && sentToHold == 0) return;
+
+        string line = "AI: ";
+        if (sentToCapture > 0) line += sentToCapture + " to Capture";
+        if (sentToCapture > 0 && sentToHold > 0) line += ", ";
+        if (sentToHold > 0) line += sentToHold + " to Hold";
+        if (weHoldTheZone) line += " (defending the zone)";
+        GameLog.Add(line);
     }
 }

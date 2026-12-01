@@ -1,115 +1,218 @@
 using Godot;
-using System.Linq;
+using System.Collections.Generic;
 
-// Startup self-check (debug builds): quick asserts on the map grid, raycasts, cover, combat maths, capture rules
-// and spacing. Failures go to Godot's error output and, in red, to the side panel's log.
+// =====================================================================================================
+// SelfCheck — the game tests itself every time it starts from the editor.
+//
+// Each check sets up a small situation and compares the result with what the rules say should happen.
+// If everything matches, the log says "Self-check passed". If not, the failure is shown in red in the log
+// and in Godot's Debugger/Errors panel, saying which check failed.
+//
+// If you change a rule ON PURPOSE (for example cover values), the matching check below needs the new
+// expected value too. Positions like (420, 900) refer to objects placed in scenes/Main.tscn.
+// =====================================================================================================
 public static class SelfCheck
 {
-    private static bool _failed;
+    private static bool _anyFailed;
+
+    // Runs every check. Returns true if all passed.
+    public static bool Run(Map map)
+    {
+        _anyFailed = false;
+        CheckFormation();
+        CheckMapBlocking(map);
+        CheckBullets(map);
+        CheckCover(map);
+        CheckDamageMaths();
+        CheckCaptureRules();
+        CheckRaycastAgainstSlowMethod(map);
+        CheckPathfinding(map);
+        CheckSpacingAndNearbySearch();
+        return !_anyFailed;
+    }
 
     private static void Fail(string message)
     {
-        _failed = true;
+        _anyFailed = true;
         GD.PushError(message);
-        GameLog.Add($"[color=red]{message}[/color]");
+        GameLog.Add("[color=red]" + message + "[/color]");
     }
 
-    // Returns true if every check passed.
-    public static bool Run(Map map)
+    // A group move of 15 soldiers needs 15 different spots.
+    private static void CheckFormation()
     {
-        _failed = false;
-        var slots = SelectionManager.FormationSlots(Vector2.Zero, Main.SoldiersPerSide);
-        if (slots.Count != Main.SoldiersPerSide || slots.Distinct().Count() != Main.SoldiersPerSide)
+        List<Vector2> slots = SelectionManager.FormationSlots(Vector2.Zero, Main.SoldiersPerSide);
+        HashSet<Vector2> different = new HashSet<Vector2>(slots);
+        if (slots.Count != Main.SoldiersPerSide || different.Count != Main.SoldiersPerSide)
+        {
             Fail("Self-check: formation slots are wrong");
+        }
+    }
 
-        var buildingCentre = new Vector2(620, 640); // inside the first obstacle in Main.tscn
-        if (map.IsWalkable(buildingCentre)) Fail("Self-check: obstacle not marked solid");
+    private static void CheckMapBlocking(Map map)
+    {
+        Vector2 insideBuildingA = new Vector2(620, 640);
+        if (map.IsWalkable(insideBuildingA)) Fail("Self-check: obstacle not marked solid");
         if (map.IsWalkable(new Vector2(1000, 160))) Fail("Self-check: pond water not marked solid");
         if (map.IsWalkable(new Vector2(200, 300))) Fail("Self-check: tree does not block movement");
+
         if (map.HasLineOfSight(new Vector2(400, 640), new Vector2(800, 640))) Fail("Self-check: building does not block vision");
         if (!map.HasLineOfSight(new Vector2(420, 1300), new Vector2(420, 1100))) Fail("Self-check: open ground blocks vision");
         if (!map.HasLineOfSight(new Vector2(420, 850), new Vector2(420, 950))) Fail("Self-check: boulder blocks vision");
-        // Bullets: a boulder (420, 900) stops them before its centre; a tree (200, 300) and open ground don't.
-        if (!map.Raycast(new Vector2(420, 800), new Vector2(420, 1000), Blocks.Bullets, out var stop) || stop.Y < 840 || stop.Y > 900)
-            Fail($"Self-check: boulder does not stop bullets where expected (stopped at {stop})");
-        if (map.Raycast(new Vector2(100, 300), new Vector2(300, 300), Blocks.Bullets, out _)) Fail("Self-check: tree stops bullets");
-        if (map.Raycast(new Vector2(420, 1300), new Vector2(420, 1100), Blocks.Bullets, out _)) Fail("Self-check: open ground stops bullets");
-        if (map.Raycast(new Vector2(1000, 500), new Vector2(1000, 500), Blocks.Bullets, out _)) Fail("Self-check: zero-length ray hit something");
-        // Cover: beside a boulder facing the shooter = full cover, beside a tree = light cover, open = none.
-        if (!Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 500)), 0.25f) ||
-            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(200, 352), new Vector2(200, 100)), 0.5f) ||
-            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 1400)), 1f) ||
-            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 1300), new Vector2(420, 1100)), 1f))
-            Fail("Self-check: cover modifiers are wrong");
-        // Drain and casualties: rifleman in the open 0.15 x 0.5 = 0.075 %/s; pool 50% of 15 keeps 8 alive.
-        if (!Mathf.IsEqualApprox(Combat.DrainPerSecond(UnitStats.For(UnitClass.Rifleman), 1, 1), 0.075f) ||
-            Combat.CasualtiesDue(50, 15, 15) != 7 || Combat.CasualtiesDue(100, 15, 15) != 0 || Combat.CasualtiesDue(0, 15, 3) != 3)
-            Fail("Self-check: drain or casualty maths is wrong");
+    }
 
-        // Capture rules (one simulated tick = 1/30 s).
-        var zone = new Objective();
-        void Run(int friendly, int enemy, float seconds) { for (int t = 0; t < seconds * 30; t++) zone.Step(friendly, enemy, 1f / 30); }
-        Run(2, 0, 15);
-        bool ok = zone.Dominant == Side.Friendly && Mathf.IsEqualApprox(zone.Progress, 0.5f, 0.01f);
-        Run(2, 2, 10); // contested, not outnumbered: paused
+    // A boulder at (420, 900) stops bullets just before it; a tree and open ground don't.
+    private static void CheckBullets(Map map)
+    {
+        Vector2 stopPoint;
+        bool stopped = map.Raycast(new Vector2(420, 800), new Vector2(420, 1000), Blocks.Bullets, out stopPoint);
+        if (!stopped || stopPoint.Y < 840 || stopPoint.Y > 900)
+        {
+            Fail("Self-check: boulder does not stop bullets where expected (stopped at " + stopPoint + ")");
+        }
+
+        Vector2 unused;
+        if (map.Raycast(new Vector2(100, 300), new Vector2(300, 300), Blocks.Bullets, out unused)) Fail("Self-check: tree stops bullets");
+        if (map.Raycast(new Vector2(420, 1300), new Vector2(420, 1100), Blocks.Bullets, out unused)) Fail("Self-check: open ground stops bullets");
+        if (map.Raycast(new Vector2(1000, 500), new Vector2(1000, 500), Blocks.Bullets, out unused)) Fail("Self-check: zero-length ray hit something");
+    }
+
+    // Beside a boulder facing the shooter = full cover (0.25); beside a tree = light cover (0.5);
+    // boulder behind you, or open ground = no cover (1).
+    private static void CheckCover(Map map)
+    {
+        bool ok = true;
+        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 500)), 0.25f);
+        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(200, 352), new Vector2(200, 100)), 0.5f);
+        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 1400)), 1f);
+        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 1300), new Vector2(420, 1100)), 1f);
+        if (!ok) Fail("Self-check: cover modifiers are wrong");
+    }
+
+    // A rifleman in the open drains 0.15 x 0.5 = 0.075 % per second. A pool of 50% keeps 8 of 15 soldiers alive.
+    private static void CheckDamageMaths()
+    {
+        bool ok = true;
+        ok &= Mathf.IsEqualApprox(Combat.DrainPerSecond(UnitStats.For(UnitClass.Rifleman), 1, 1), 0.075f);
+        ok &= Combat.CasualtiesDue(50, 15, 15) == 7;
+        ok &= Combat.CasualtiesDue(100, 15, 15) == 0;
+        ok &= Combat.CasualtiesDue(0, 15, 3) == 3;
+        if (!ok) Fail("Self-check: drain or casualty maths is wrong");
+    }
+
+    // Plays the capture rules through a made-up sequence of who is in the zone.
+    private static void CheckCaptureRules()
+    {
+        Objective zone = new Objective();
+        bool ok = true;
+
+        RunZone(zone, 2, 0, 15);  // 2 friendlies alone for 15 s -> half captured
+        ok &= zone.Dominant == Side.Friendly && Mathf.IsEqualApprox(zone.Progress, 0.5f, 0.01f);
+        RunZone(zone, 2, 2, 10);  // equal numbers: paused
         ok &= Mathf.IsEqualApprox(zone.Progress, 0.5f, 0.01f);
-        Run(2, 3, 20); // outnumbered: drains to 0 in 15 s, then enemy becomes dominant but is paused by 2 friendlies
+        RunZone(zone, 2, 3, 20);  // outnumbered: drains to 0 in 15 s, then the enemy takes over (paused by 2 friendlies)
         ok &= zone.Dominant == Side.Enemy && zone.Progress == 0;
-        Run(0, 3, 30); // enemy alone captures
+        RunZone(zone, 0, 3, 30);  // enemy alone captures
         ok &= zone.HeldBy == Side.Enemy && zone.Progress == 1 && zone.Winner == Side.None;
-        Run(1, 3, 30); // friendly inside but outnumbered by the holder: hold timer paused
+        RunZone(zone, 1, 3, 30);  // a friendly inside (outnumbered) pauses the hold timer
         ok &= zone.Winner == Side.None && zone.HoldLeft > Objective.HoldSeconds - 0.1f;
-        Run(0, 0, 61); // empty held zone: no decay, timer finishes
+        RunZone(zone, 0, 0, 61);  // empty held zone: no decay, the timer finishes
         ok &= zone.Winner == Side.Enemy && zone.Progress == 1;
-        var decay = new Objective();
-        for (int t = 0; t < 150; t++) decay.Step(1, 0, 1f / 30); // 5 s -> ~16.7%
-        for (int t = 0; t < 300; t++) decay.Step(0, 0, 1f / 30); // 10 s empty -> -10%
-        ok &= Mathf.IsEqualApprox(decay.Progress, 5f / 30 - 0.1f, 0.01f);
-        zone.Free(); decay.Free();
-        if (!ok) Fail("Self-check: capture zone rules are wrong");
 
-        // Random rays in all directions: the exact raycast must agree with stepping along the line 0.25 px at a time.
-        // A ray that only grazes the corner of a blocked cell may legitimately differ, so a ray shifted 1 px to
-        // either side agreeing is accepted too.
-        var rng = new RandomNumberGenerator { Seed = 7 };
+        Objective decay = new Objective();
+        RunZone(decay, 1, 0, 5);   // 5 s alone -> about 16.7%
+        RunZone(decay, 0, 0, 10);  // 10 s empty -> loses 10%
+        ok &= Mathf.IsEqualApprox(decay.Progress, 5f / 30 - 0.1f, 0.01f);
+
+        zone.Free();
+        decay.Free();
+        if (!ok) Fail("Self-check: capture zone rules are wrong");
+    }
+
+    // Runs the zone rules for 'seconds' of game time with the given numbers of soldiers inside.
+    private static void RunZone(Objective zone, int friendlyInside, int enemyInside, float seconds)
+    {
+        for (int tick = 0; tick < seconds * 30; tick++)
+        {
+            zone.Step(friendlyInside, enemyInside, 1f / 30);
+        }
+    }
+
+    // The fast raycast must give the same answer as a slow, obviously-correct method: stepping along the line
+    // a quarter of a pixel at a time. We try 300 random lines. A line that only grazes the very corner of a
+    // blocked cell may legitimately differ, so a line shifted 1 px to either side agreeing is accepted too.
+    private static void CheckRaycastAgainstSlowMethod(Map map)
+    {
+        RandomNumberGenerator random = new RandomNumberGenerator();
+        random.Seed = 7; // same "random" lines every time
         for (int i = 0; i < 300; i++)
         {
-            var from = new Vector2(rng.RandfRange(0, 1600), rng.RandfRange(0, 1600));
-            var to = new Vector2(rng.RandfRange(0, 1600), rng.RandfRange(0, 1600));
-            bool hit = map.Raycast(from, to, Blocks.Bullets, out var at);
-            int steps = Mathf.CeilToInt(from.DistanceTo(to) * 4);
-            bool Agrees(Vector2 a, Vector2 b)
-            {
-                int first = Enumerable.Range(0, steps + 1).FirstOrDefault(k => map.CellBlocks(a.Lerp(b, (float)k / steps), Blocks.Bullets), -1);
-                return hit == (first >= 0) && (!hit || at.DistanceTo(a.Lerp(b, (float)first / steps)) <= 1.5f);
-            }
-            var side = (to - from).Orthogonal().Normalized();
-            if (!Agrees(from, to) && !Agrees(from + side, to + side) && !Agrees(from - side, to - side) && !(hit && at.DistanceTo(to) < 1))
-            { Fail($"Self-check: raycast {from}->{to} (hit={hit} at {at}) disagrees with stepping"); break; }
-        }
-        var path = map.FindPath(new Vector2(200, 1400), buildingCentre);
-        if (path.Length == 0 || !path.All(map.IsWalkable))
-            Fail("Self-check: path into an obstacle is empty or crosses a solid cell");
+            Vector2 from = new Vector2(random.RandfRange(0, 1600), random.RandfRange(0, 1600));
+            Vector2 to = new Vector2(random.RandfRange(0, 1600), random.RandfRange(0, 1600));
+            Vector2 hitPoint;
+            bool hit = map.Raycast(from, to, Blocks.Bullets, out hitPoint);
 
-        // Spacing: two stopped soldiers on one spot get opposite-ish pushes; far, moving or lone ones get none.
-        var test = new UnitIndex(new Vector2(1600, 1600))
+            Vector2 sideways = (to - from).Orthogonal().Normalized();
+            bool agrees = SlowMethodAgrees(map, from, to, hit, hitPoint)
+                          || SlowMethodAgrees(map, from + sideways, to + sideways, hit, hitPoint)
+                          || SlowMethodAgrees(map, from - sideways, to - sideways, hit, hitPoint)
+                          || (hit && hitPoint.DistanceTo(to) < 1);
+            if (!agrees)
+            {
+                Fail("Self-check: raycast " + from + "->" + to + " (hit=" + hit + " at " + hitPoint + ") disagrees with stepping");
+                break;
+            }
+        }
+    }
+
+    private static bool SlowMethodAgrees(Map map, Vector2 from, Vector2 to, bool fastHit, Vector2 fastHitPoint)
+    {
+        int steps = Mathf.CeilToInt(from.DistanceTo(to) * 4);
+        for (int step = 0; step <= steps; step++)
         {
-            Pos = [new(100, 100), new(100, 100), new(500, 500), new(505, 500), new(900, 900), new(940, 900)],
-            Moving = [false, false, true, false, false, false],
-            Count = 6,
-        };
+            Vector2 point = from.Lerp(to, (float)step / steps);
+            if (map.CellBlocks(point, Blocks.Bullets))
+            {
+                return fastHit && fastHitPoint.DistanceTo(point) <= 1.5f; // both hit, at about the same place
+            }
+        }
+        return !fastHit; // the slow method found nothing: the fast one must not have either
+    }
+
+    // A path into a building must still exist (it ends beside it) and never cross a blocked cell.
+    private static void CheckPathfinding(Map map)
+    {
+        Vector2[] path = map.FindPath(new Vector2(200, 1400), new Vector2(620, 640));
+        bool ok = path.Length > 0;
+        foreach (Vector2 point in path)
+        {
+            if (!map.IsWalkable(point)) ok = false;
+        }
+        if (!ok) Fail("Self-check: path into an obstacle is empty or crosses a solid cell");
+    }
+
+    // Spacing: two standing soldiers on the same spot get pushed in opposite directions; walking, distant or
+    // lone soldiers get no push. Also checks UnitIndex.Near across the edge of one of its 64 px squares.
+    private static void CheckSpacingAndNearbySearch()
+    {
+        UnitIndex test = new UnitIndex(new Vector2(1600, 1600));
+        test.Pos = new Vector2[] { new Vector2(100, 100), new Vector2(100, 100), new Vector2(500, 500),
+                                   new Vector2(505, 500), new Vector2(900, 900), new Vector2(940, 900) };
+        test.Moving = new bool[] { false, false, true, false, false, false };
+        test.Count = 6;
         test.Build();
-        var push = new Vector2[test.Count];
-        Soldier.ComputePushes(test, push);
-        if (push[0] == Vector2.Zero || push[1] == Vector2.Zero || push[0].Dot(push[1]) >= 0 ||
-            push[2] != Vector2.Zero || push[3] != Vector2.Zero || push[4] != Vector2.Zero)
-            Fail("Self-check: spacing pushes are wrong");
-        // Radius query across a cell border (cells are 64 px): 900 -> 940 is 40 px apart.
-        var near = new System.Collections.Generic.List<int>();
-        test.Near(new Vector2(900, 900), 50, near);
-        if (!near.Contains(4) || !near.Contains(5) || near.Count != 2) Fail("Self-check: Near() missed or added units");
-        test.Near(new Vector2(900, 900), 30, near);
-        if (near.Count != 1 || near[0] != 4) Fail("Self-check: Near() radius is wrong");
-        return !_failed;
+
+        Vector2[] pushes = new Vector2[test.Count];
+        Soldier.ComputePushes(test, pushes);
+        bool ok = pushes[0] != Vector2.Zero && pushes[1] != Vector2.Zero && pushes[0].Dot(pushes[1]) < 0;
+        ok &= pushes[2] == Vector2.Zero && pushes[3] == Vector2.Zero && pushes[4] == Vector2.Zero;
+        if (!ok) Fail("Self-check: spacing pushes are wrong");
+
+        // Soldiers 4 and 5 are 40 px apart, in different 64 px squares.
+        List<int> nearby = new List<int>();
+        test.Near(new Vector2(900, 900), 50, nearby);
+        if (!nearby.Contains(4) || !nearby.Contains(5) || nearby.Count != 2) Fail("Self-check: Near() missed or added units");
+        test.Near(new Vector2(900, 900), 30, nearby);
+        if (nearby.Count != 1 || nearby[0] != 4) Fail("Self-check: Near() radius is wrong");
     }
 }

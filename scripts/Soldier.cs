@@ -1,195 +1,355 @@
 using Godot;
 using System.Collections.Generic;
 
-// One soldier marker: friendly = green dot, enemy = red square, 16 x 16 px (1 m).
-// Machine gunners carry a dark centre, medics a white cross. Combat.cs decides what soldiers do;
-// this class holds their state, walks their path and draws them.
+// =====================================================================================================
+// Soldier — one soldier on the map.
+//
+// This script STORES a soldier's information, WALKS it along its path and DRAWS it.
+// It does NOT decide what the soldier does — Combat.cs does that (targets, shooting, when to walk).
+//
+// Looks: friendly = green dot, enemy = red square, 16 x 16 pixels (1 metre).
+//        Machine gunners have a dark centre, medics a white cross.
+//
+// Two positions (see ARCHITECTURE.md, section 4):
+//   SimPos   = where the soldier really is. All game rules use this. Changes 30 times a second.
+//   Position = where it's drawn this frame (Godot's own field). Slides smoothly between ticks.
+// =====================================================================================================
 public partial class Soldier : Node2D
 {
-    public const float Radius = 8f;
-    private const float MinGap = 18f; // idle soldiers are pushed apart until this far from each other (> 16 px marker)
+    public const float Radius = 8f; // half of the 16 px marker
 
-    public static readonly List<Soldier> All = new(); // living soldiers only
-    public static bool DebugView;                      // F3: draw behaviour letters and target lines
-    private static int _serial;
+    // Standing soldiers are pushed apart until they are at least this far apart (a bit more than 16 px).
+    private const float MinGap = 18f;
+
+    // ---- Shared by all soldiers ("static") ----
+
+    // Every soldier that is alive and in the battle. Soldiers add themselves when they enter the scene
+    // and remove themselves when they die or leave.
+    public static readonly List<Soldier> All = new List<Soldier>();
+
+    // F3 toggles this: draw each soldier's behaviour letter and a line to its target.
+    public static bool DebugView;
+
+    private static int _nextSerial; // used to give every soldier its own number
+
+    // ---- Who this soldier is ----
 
     public bool IsEnemy;
     public UnitClass Class;
-    public UnitStats Stats;
-    public int Serial; // stable per-soldier number (spreads capture spots)
+    public UnitStats Stats;   // speed, range, etc. — loaded from the class's .tres file
+    public int Serial;        // this soldier's own number (used to spread soldiers over capture spots)
 
-    // Behaviour and orders
+    // ---- Orders ----
+
     public Behavior Behavior = Behavior.FireAtWill;
-    public Soldier? AttackTarget;  // set by right-clicking an enemy
-    public bool ManualMove;        // walking a player's move order: no firing until it arrives
+    public Soldier AttackTarget;  // a specific enemy to attack (set by right-clicking an enemy), or null
+    public bool ManualMove;       // walking to a spot the player right-clicked: no shooting until it arrives
+    public Vector2 MoveGoal;      // where the soldier was last told to walk
 
-    // Filled by Combat's sensing step (5 times a second)
-    public Soldier? Target;
-    public bool TargetInRange, TargetClearShot;
-    public float TargetCover = 1f;  // cover modifier of the target as seen from this soldier
-    public long LastSeenTick = -1000; // enemies: last tick a friendly saw them (fog of war)
-    public bool ShownToPlayer = true; // mirrors Visible without an engine call per check
-    public Vector2 MoveGoal;
+    // ---- Filled in by Combat.cs when the soldier "looks around" (5 times a second) ----
 
-    // Combat state
-    public float DamageTaken;      // pool damage dealt while this soldier was the target (picks casualties)
-    public float DamageDealt;      // pool damage this soldier has drained from the other side
-    public float HealFlash;        // seconds left of the medic heal pulse
-    public float FireCooldown;
-    public int BurstLeft;
+    public Soldier Target;            // who this soldier is aiming at, or null
+    public bool TargetInRange;        // is the target within weapon range?
+    public bool TargetClearShot;      // is there no bullet-stopping cover in the way?
+    public float TargetCover = 1f;    // damage multiplier from the target's cover (1 = open ground)
+    public long LastSeenTick = -1000; // the last tick an opponent could see this soldier ("spotted")
+    public bool ShownToPlayer = true; // enemies only: is it currently visible to the player? (fog of war)
+
+    // ---- Combat bookkeeping ----
+
+    public float DamageTaken;    // pool damage done while this soldier was the target — decides who dies first
+    public float DamageDealt;    // pool damage this soldier has done to the other side
+    public float HealFlash;      // medics: seconds left of the green "healing" animation
+    public float FireCooldown;   // seconds until the next bullet sprite
+    public int BurstLeft;        // bullets left in the current burst (machine guns)
     public bool Dead;
 
-    private bool _selected;
-    private Vector2[] _path = System.Array.Empty<Vector2>();
-    private int _next;
+    // ---- Private walking and drawing state ----
 
+    private bool _selected;
+    private Vector2[] _path = new Vector2[0];  // the points to walk through, in order
+    private int _nextPathPoint;               // index of the next point in _path
+    private Vector2 _previousSimPos;          // SimPos at the start of this tick (for smooth drawing)
+    private bool _drawnAtRest;                // already drew the soldier at its final standing spot
+
+    // SimPos: where the soldier really is (see the top of this file).
+    public Vector2 SimPos;
+
+    // Selecting or unselecting redraws the soldier (to show or hide the white ring).
     public bool Selected
     {
-        get => _selected;
-        set { _selected = value; QueueRedraw(); }
+        get { return _selected; }
+        set
+        {
+            _selected = value;
+            QueueRedraw();
+        }
     }
 
-    public bool IsMoving => _next < _path.Length;
+    // True while the soldier still has path points left to walk to.
+    public bool IsMoving
+    {
+        get { return _nextPathPoint < _path.Length; }
+    }
 
-    public override void _EnterTree() => All.Add(this);
-    public override void _ExitTree() => All.Remove(this);
+    // Godot calls this when the soldier is added to the scene...
+    public override void _EnterTree()
+    {
+        All.Add(this);
+    }
 
-    // Simulation position, updated on the 30 Hz tick. Position (what is drawn) slides from the previous
-    // tick's value to this one every rendered frame, so movement looks smooth at any frame rate.
-    public Vector2 SimPos;
-    private Vector2 _prevSimPos;
+    // ...and this when it's removed.
+    public override void _ExitTree()
+    {
+        All.Remove(this);
+    }
 
+    // Godot calls this once, right after the soldier is added. Main.cs has already set Position and Class.
     public override void _Ready()
     {
-        SimPos = _prevSimPos = Position;
+        SimPos = Position;
+        _previousSimPos = Position;
         Stats = UnitStats.For(Class);
-        Serial = _serial++;
+        Serial = _nextSerial;
+        _nextSerial++;
     }
 
+    // ---- Orders ----
+
+    // Finds a path to 'point' (around obstacles) and starts walking it.
     public void MoveTo(Map map, Vector2 point)
     {
         MoveGoal = point;
         _path = map.FindPath(SimPos, point);
-        _next = 0;
+        _nextPathPoint = 0;
     }
 
-    public void Stop() => _next = _path.Length;
-
-    public void SetBehavior(Behavior b, Soldier? attackTarget = null)
+    public void Stop()
     {
-        Behavior = b;
-        AttackTarget = b == Behavior.Attack ? attackTarget : null;
-        if (b is Behavior.FireAtWill or Behavior.Hold && !ManualMove) Stop();
+        _nextPathPoint = _path.Length; // no points left = not moving
     }
 
-    // Leaves a faded casualty marker behind; the soldier stops taking part in anything.
+    // Gives the soldier a new behaviour. 'attackTarget' is only used with Behavior.Attack.
+    public void SetBehavior(Behavior newBehavior, Soldier attackTarget = null)
+    {
+        Behavior = newBehavior;
+
+        if (newBehavior == Behavior.Attack) AttackTarget = attackTarget;
+        else AttackTarget = null;
+
+        // Fire at will and Hold mean "stay here" — stop walking, unless the player sent the soldier somewhere.
+        bool staysInPlace = newBehavior == Behavior.FireAtWill || newBehavior == Behavior.Hold;
+        if (staysInPlace && !ManualMove) Stop();
+    }
+
+    // The soldier dies: it leaves a faded marker behind and stops taking part in anything.
     public void Kill()
     {
         Dead = true;
         All.Remove(this);
         Selected = false;
         Position = SimPos;
-        Modulate = new Color(1, 1, 1, 0.3f);
+        Modulate = new Color(1, 1, 1, 0.3f); // 30% visible
         SetPhysicsProcess(false);
         SetProcess(false);
         QueueRedraw();
     }
 
-    // Called by Main at the start of every tick, before anything moves this soldier.
-    public void BeginTick() => _prevSimPos = SimPos;
+    // ---- Every tick / frame ----
 
+    // Main.cs calls this at the very start of each tick, before anything moves the soldier.
+    public void BeginTick()
+    {
+        _previousSimPos = SimPos;
+    }
+
+    // Godot calls this every tick: walk along the path.
     public override void _PhysicsProcess(double delta)
     {
-        float step = Stats.SpeedPx * (float)delta;
-        while (step > 0 && IsMoving)
+        float distanceLeftThisTick = Stats.SpeedPx * (float)delta;
+
+        // Keep walking until we've used up this tick's distance or reached the end of the path.
+        while (distanceLeftThisTick > 0 && IsMoving)
         {
-            var to = _path[_next];
-            float d = SimPos.DistanceTo(to);
-            if (d <= step) { SimPos = to; _next++; step -= d; }
-            else { SimPos += (to - SimPos) / d * step; step = 0; }
+            Vector2 nextPoint = _path[_nextPathPoint];
+            float distanceToNextPoint = SimPos.DistanceTo(nextPoint);
+
+            if (distanceToNextPoint <= distanceLeftThisTick)
+            {
+                // We reach this point this tick: jump to it and carry on toward the following one.
+                SimPos = nextPoint;
+                _nextPathPoint++;
+                distanceLeftThisTick -= distanceToNextPoint;
+            }
+            else
+            {
+                // We can't reach it yet: move part of the way.
+                SimPos += (nextPoint - SimPos) / distanceToNextPoint * distanceLeftThisTick;
+                distanceLeftThisTick = 0;
+            }
         }
     }
 
+    // Godot calls this every drawn frame: animations and smooth drawing.
     public override void _Process(double delta)
     {
-        if (HealFlash > 0) HealFlash = Mathf.Max(0, HealFlash - (float)delta);
-        if (DebugView || HealFlash > 0) QueueRedraw(); // heal pulse animates; debug view tracks a moving target
-        // Writing Position is an engine call; skip it for soldiers that haven't moved since the last tick.
-        if (_prevSimPos == SimPos)
+        if (HealFlash > 0)
+        {
+            HealFlash = Mathf.Max(0, HealFlash - (float)delta);
+        }
+        if (DebugView || HealFlash > 0)
+        {
+            QueueRedraw(); // the heal ring animates; the debug line follows a moving target
+        }
+
+        // Performance: setting Position is a call into the Godot engine, so skip it for soldiers that
+        // haven't moved since the last tick (most of them, most of the time).
+        if (_previousSimPos == SimPos)
         {
             if (!_drawnAtRest) Position = SimPos;
             _drawnAtRest = true;
             return;
         }
         _drawnAtRest = false;
-        Position = _prevSimPos.Lerp(SimPos, (float)Engine.GetPhysicsInterpolationFraction());
+
+        // Draw the soldier part of the way between last tick's spot and this tick's spot.
+        // GetPhysicsInterpolationFraction() says how far we are between two ticks (0 to 1).
+        float fractionBetweenTicks = (float)Engine.GetPhysicsInterpolationFraction();
+        Position = _previousSimPos.Lerp(SimPos, fractionBetweenTicks);
     }
 
-    private bool _drawnAtRest;
+    // ---- Keeping standing soldiers apart ----
+    // Performance: this runs for every soldier every tick. It uses UnitIndex (a grid of who stands where)
+    // so each soldier only checks soldiers right next to it, instead of every soldier on the map.
 
-    private static Vector2[] _push = [];
-    private static readonly List<int> _near = new();
+    private static Vector2[] _pushes = new Vector2[0];          // reused every tick (no new memory)
+    private static readonly List<int> _neighbours = new List<int>();
 
-    // Soldiers may pass through each other while moving, but stopped soldiers are pushed apart. Call once per tick.
+    // Main.cs calls this once per tick. Soldiers may walk through each other, but soldiers that are standing
+    // still are gently pushed apart so two never stand on the same spot.
     public static void SeparateAll(UnitIndex units, Map map, float delta)
     {
-        if (_push.Length < units.Count) _push = new Vector2[units.Count * 2];
-        ComputePushes(units, _push);
-        float k = Mathf.Min(1f, 5f * delta);
-        for (int i = 0; i < units.Count; i++)
+        if (_pushes.Length < units.Count)
         {
-            if (_push[i] == Vector2.Zero) continue;
-            var next = units.Pos[i] + _push[i] * k;
-            if (map.IsWalkable(next)) units.Units[i].SimPos = next;
+            _pushes = new Vector2[units.Count * 2]; // room to grow
         }
-    }
+        ComputePushes(units, _pushes);
 
-    // Fills push[i] for every stopped soldier closer than MinGap to another stopped soldier.
-    public static void ComputePushes(UnitIndex units, Vector2[] push)
-    {
+        // Only move a fraction of the full push each tick, so soldiers slide apart instead of jumping.
+        float pushStrength = Mathf.Min(1f, 5f * delta);
+
         for (int i = 0; i < units.Count; i++)
         {
-            push[i] = Vector2.Zero;
-            if (units.Moving[i]) continue;
-            units.Near(units.Pos[i], MinGap, _near);
-            foreach (int j in _near)
+            if (_pushes[i] == Vector2.Zero) continue;
+            Vector2 newPosition = units.Pos[i] + _pushes[i] * pushStrength;
+            if (map.IsWalkable(newPosition)) // never push a soldier into a wall or tree
             {
-                if (j == i || units.Moving[j]) continue;
-                var away = units.Pos[i] - units.Pos[j];
-                float d = away.Length();
-                // Exactly stacked: push the pair in opposite directions along an angle picked from their indices.
-                var dir = d > 0.01f ? away / d : Vector2.FromAngle(Mathf.Min(i, j)) * (i < j ? 1 : -1);
-                push[i] += dir * (MinGap - d);
+                units.Units[i].SimPos = newPosition;
             }
         }
     }
 
+    // Works out how hard each standing soldier should be pushed away from the standing soldiers around it.
+    // pushes[i] is for the soldier at index i in 'units'. Public so SelfCheck.cs can test it.
+    public static void ComputePushes(UnitIndex units, Vector2[] pushes)
+    {
+        for (int i = 0; i < units.Count; i++)
+        {
+            pushes[i] = Vector2.Zero;
+            if (units.Moving[i]) continue; // walking soldiers aren't pushed
+
+            units.Near(units.Pos[i], MinGap, _neighbours);
+            foreach (int j in _neighbours)
+            {
+                if (j == i) continue;              // that's me
+                if (units.Moving[j]) continue;     // walking soldiers don't push
+
+                Vector2 awayFromOther = units.Pos[i] - units.Pos[j];
+                float distance = awayFromOther.Length();
+
+                Vector2 pushDirection;
+                if (distance > 0.01f)
+                {
+                    pushDirection = awayFromOther / distance;
+                }
+                else
+                {
+                    // Standing exactly on top of each other there is no "away" direction, so pick one from the
+                    // pair's numbers: the lower-numbered soldier goes one way, the other the opposite way.
+                    int lower = Mathf.Min(i, j);
+                    pushDirection = Vector2.FromAngle(lower);
+                    if (i > j) pushDirection = -pushDirection;
+                }
+
+                // The closer they are, the harder the push.
+                pushes[i] += pushDirection * (MinGap - distance);
+            }
+        }
+    }
+
+    // ---- Drawing ----
+
     public override void _Draw()
     {
-        if (IsEnemy) DrawRect(new Rect2(-Radius, -Radius, 2 * Radius, 2 * Radius), new Color(0.85f, 0.15f, 0.15f));
-        else DrawCircle(Vector2.Zero, Radius, new Color(0.55f, 0.85f, 0.25f));
-        if (Class == UnitClass.MachineGunner) DrawRect(new Rect2(-3, -3, 6, 6), new Color(0.1f, 0.1f, 0.1f));
+        // Body
+        if (IsEnemy)
+        {
+            DrawRect(new Rect2(-Radius, -Radius, 2 * Radius, 2 * Radius), new Color(0.85f, 0.15f, 0.15f));
+        }
+        else
+        {
+            DrawCircle(Vector2.Zero, Radius, new Color(0.55f, 0.85f, 0.25f));
+        }
+
+        // Class mark
+        if (Class == UnitClass.MachineGunner)
+        {
+            DrawRect(new Rect2(-3, -3, 6, 6), new Color(0.1f, 0.1f, 0.1f));
+        }
         if (Class == UnitClass.Medic)
         {
             DrawRect(new Rect2(-1, -5, 2, 10), Colors.White);
             DrawRect(new Rect2(-5, -1, 10, 2), Colors.White);
         }
+
+        // Selected: white ring, plus a faint circle showing weapon range
         if (_selected)
         {
             DrawArc(Vector2.Zero, Radius + 3, 0, Mathf.Tau, 24, Colors.White, 1);
-            DrawArc(Vector2.Zero, Stats.RangePx, 0, Mathf.Tau, 96, new Color(1, 1, 1, 0.22f), 1); // weapon range
+            DrawArc(Vector2.Zero, Stats.RangePx, 0, Mathf.Tau, 96, new Color(1, 1, 1, 0.22f), 1);
         }
-        if (HealFlash > 0) // medic heal: expanding ring and a rising "+0.25%"
+
+        // Medic healing: a growing green ring and a rising "+0.25%" that fade out
+        if (HealFlash > 0)
         {
-            float t = 1 - HealFlash / Combat.HealFlashSeconds;
-            var green = new Color(0.5f, 1f, 0.5f, 1 - t);
-            DrawArc(Vector2.Zero, Radius + 4 + t * 24, 0, Mathf.Tau, 32, green, 2);
-            DrawString(ThemeDB.FallbackFont, new Vector2(-16, -14 - t * 16), $"+{Combat.HealPerMedic:0.##}%", HorizontalAlignment.Left, -1, 11, green);
+            float progress = 1 - HealFlash / Combat.HealFlashSeconds; // 0 at the start, 1 at the end
+            Color green = new Color(0.5f, 1f, 0.5f, 1 - progress);
+            DrawArc(Vector2.Zero, Radius + 4 + progress * 24, 0, Mathf.Tau, 32, green, 2);
+            string healText = "+" + Combat.HealPerMedic.ToString("0.##") + "%";
+            DrawString(ThemeDB.FallbackFont, new Vector2(-16, -14 - progress * 16), healText, HorizontalAlignment.Left, -1, 11, green);
         }
-        if (!DebugView || Dead) return;
-        if (Target is { Dead: false })
-            DrawLine(Vector2.Zero, ToLocal(Target.Position), TargetClearShot ? new Color(1, 1, 1, 0.6f) : new Color(1, 1, 1, 0.2f), 1);
-        string letter = ManualMove ? "M" : Behavior switch { Behavior.Hold => "H", Behavior.Attack => "A", Behavior.Capture => "C", _ => "F" };
+
+        if (DebugView && !Dead)
+        {
+            DrawDebugInfo();
+        }
+    }
+
+    // F3 debug view: a line to the target and a letter for what the soldier is doing.
+    private void DrawDebugInfo()
+    {
+        if (Target != null && !Target.Dead)
+        {
+            Color lineColour = new Color(1, 1, 1, 0.2f); // faint: shot blocked by cover
+            if (TargetClearShot) lineColour = new Color(1, 1, 1, 0.6f);
+            DrawLine(Vector2.Zero, ToLocal(Target.Position), lineColour, 1);
+        }
+
+        string letter = "F"; // Fire at will
+        if (Behavior == Behavior.Hold) letter = "H";
+        if (Behavior == Behavior.Attack) letter = "A";
+        if (Behavior == Behavior.Capture) letter = "C";
+        if (ManualMove) letter = "M"; // walking to a clicked spot
         DrawString(ThemeDB.FallbackFont, new Vector2(-4, -11), letter, HorizontalAlignment.Left, -1, 10);
     }
 }

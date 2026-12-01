@@ -1,118 +1,236 @@
 using Godot;
 using System.Collections.Generic;
 
-public enum Side { None, Friendly, Enemy }
+// Which side something belongs to. "None" means nobody (for example a neutral zone, or no winner yet).
+public enum Side
+{
+    None,
+    Friendly,
+    Enemy,
+}
 
-// The capture zone: counts soldiers inside every tick, applies the capture/hold rules
-// (DESIGN_DECISIONS.md, "Objective and victory") and draws itself on the map.
+// =====================================================================================================
+// Objective — the circular capture zone in the middle of the map.
+//
+// Every tick it counts the soldiers of each side inside the circle and applies the capture rules
+// (DESIGN_DECISIONS.md, "Objective and victory"):
+//   - The side currently building progress is the "dominant" side.
+//   - Only the dominant side inside ............ progress goes up (0% to 100% in 30 s).
+//   - Other side inside but not outnumbering .... paused.
+//   - Other side outnumbers the dominant side ... progress drains to 0, then the other side becomes dominant.
+//   - Nobody inside and not captured yet ........ progress slowly drops (1% per second).
+//   - At 100% the dominant side holds the zone. Holding it for 60 s with no enemy inside wins the battle.
+// It also draws the circle, the progress ring and the centre dot.
+// =====================================================================================================
 public partial class Objective : Node2D
 {
-    public const float CaptureSeconds = 30f, NeutralDecayPerSecond = 0.01f, HoldSeconds = 60f;
+    public const float CaptureSeconds = 30f;          // time to go from 0% to 100%
+    public const float NeutralDecayPerSecond = 0.01f; // 1% per second when nobody is inside
+    public const float HoldSeconds = 60f;             // hold this long to win
 
-    [Export] public float RadiusPx = 451f; // a quarter of the 1600 x 1600 map's area: sqrt(1600^2 / 4 / pi)
+    // A quarter of the 1600 x 1600 map's area: radius = square root of (1600 x 1600 / 4 / pi) = 451 px.
+    [Export] public float RadiusPx = 451f;
 
-    public Side Dominant { get; private set; }   // side currently building progress
-    public float Progress { get; private set; }  // 0..1
-    public Side HeldBy { get; private set; }     // set at 100%
-    public float HoldLeft { get; private set; } = HoldSeconds;
-    public Side Winner { get; private set; }
+    // Direction from the zone centre toward the friendly spawn (Main.cs sets it). Enemy soldiers stand on
+    // the opposite half of the zone.
+    public Vector2 FriendlySideDir = new Vector2(-1, 1);
+
+    // The zone's state. Other scripts can read these, but only this script changes them ("private set").
+    public Side Dominant { get; private set; }               // side building progress right now
+    public float Progress { get; private set; }              // 0 to 1 (0% to 100%)
+    public Side HeldBy { get; private set; }                 // set when progress reaches 100%
+    public float HoldLeft { get; private set; } = HoldSeconds; // seconds of holding still needed to win
+    public Side Winner { get; private set; }                 // set when the hold timer runs out
     public int FriendlyInside { get; private set; }
     public int EnemyInside { get; private set; }
 
-    private readonly List<int> _inside = new();
-    private Main _main = null!;
+    private readonly List<int> _soldiersInside = new List<int>(); // reused every tick
+    private Main _main;
 
-    public override void _Ready() => _main = GetParent<Main>();
-
-    public override void _PhysicsProcess(double delta)
+    public override void _Ready()
     {
-        var units = _main.Units;
-        units.Near(Position, RadiusPx, _inside);
-        int enemy = 0;
-        foreach (int i in _inside) if (units.Enemy[i]) enemy++;
-        FriendlyInside = _inside.Count - enemy;
-        EnemyInside = enemy;
-        if (_main.BattleWinner == Side.None)
-        {
-            var (dominant, heldBy, winner) = (Dominant, HeldBy, Winner);
-            Step(FriendlyInside, EnemyInside, (float)delta);
-            if (Dominant != dominant && Dominant != Side.None) GameLog.Add($"Zone: {SideLabel(Dominant)} now capturing");
-            if (HeldBy != heldBy) GameLog.Add(HeldBy != Side.None ? $"Zone: captured by {SideLabel(HeldBy)}, 60 s hold timer started" : $"Zone: {SideLabel(heldBy)} lost the zone");
-            if (Winner != winner) GameLog.Add($"Zone: held for 60 s by {SideLabel(Winner)}");
-        }
-        QueueRedraw();
+        _main = GetParent<Main>();
     }
 
-    // One tick of the rules, given how many soldiers of each side are inside.
-    public void Step(int friendly, int enemy, float dt)
+    // Godot calls this every tick (after Main.cs has updated the soldier snapshot).
+    public override void _PhysicsProcess(double delta)
     {
+        CountSoldiersInside();
+
+        if (_main.BattleWinner == Side.None)
+        {
+            // Remember the old state so we can log what changed.
+            Side oldDominant = Dominant;
+            Side oldHeldBy = HeldBy;
+            Side oldWinner = Winner;
+
+            Step(FriendlyInside, EnemyInside, (float)delta);
+
+            LogChanges(oldDominant, oldHeldBy, oldWinner);
+        }
+
+        QueueRedraw(); // the drawing changes with the progress
+    }
+
+    private void CountSoldiersInside()
+    {
+        UnitIndex units = _main.Units;
+        units.Near(Position, RadiusPx, _soldiersInside);
+
+        int enemies = 0;
+        foreach (int index in _soldiersInside)
+        {
+            if (units.Enemy[index]) enemies++;
+        }
+        FriendlyInside = _soldiersInside.Count - enemies;
+        EnemyInside = enemies;
+    }
+
+    // Applies the capture rules for one tick. 'seconds' is how long the tick lasts (1/30 s).
+    // Public so SelfCheck.cs can test the rules without a running battle.
+    public void Step(int friendlyInside, int enemyInside, float seconds)
+    {
+        // Neutral zone: the side with more soldiers inside becomes dominant. A tie (or empty zone) does nothing.
         if (Dominant == Side.None)
         {
-            if (friendly == enemy) return; // empty, or equal numbers on a neutral zone
-            Dominant = friendly > enemy ? Side.Friendly : Side.Enemy;
+            if (friendlyInside == enemyInside) return;
+            if (friendlyInside > enemyInside) Dominant = Side.Friendly;
+            else Dominant = Side.Enemy;
         }
-        int mine = Dominant == Side.Friendly ? friendly : enemy;
-        int theirs = Dominant == Side.Friendly ? enemy : friendly;
+
+        // "mine" = soldiers of the dominant side inside, "theirs" = the other side's.
+        int mine;
+        int theirs;
+        if (Dominant == Side.Friendly)
+        {
+            mine = friendlyInside;
+            theirs = enemyInside;
+        }
+        else
+        {
+            mine = enemyInside;
+            theirs = friendlyInside;
+        }
 
         if (mine == 0 && theirs == 0)
         {
-            if (HeldBy == Side.None) // partial progress slowly returns to neutral; an owned zone stays owned
+            // Nobody inside. Unfinished progress slowly drops back; a captured zone stays captured.
+            if (HeldBy == Side.None)
             {
-                Progress = Mathf.Max(0, Progress - NeutralDecayPerSecond * dt);
+                Progress = Mathf.Max(0, Progress - NeutralDecayPerSecond * seconds);
                 if (Progress == 0) Dominant = Side.None;
             }
         }
-        else if (theirs > mine) // outnumbered: drain back to 0, then the other side takes over
+        else if (theirs > mine)
         {
-            Progress -= dt / CaptureSeconds;
-            if (HeldBy != Side.None) { HeldBy = Side.None; HoldLeft = HoldSeconds; }
-            if (Progress <= 0) { Progress = 0; Dominant = Dominant == Side.Friendly ? Side.Enemy : Side.Friendly; }
+            // Outnumbered: progress drains. If the zone was held, it's lost and the hold timer resets.
+            Progress -= seconds / CaptureSeconds;
+            if (HeldBy != Side.None)
+            {
+                HeldBy = Side.None;
+                HoldLeft = HoldSeconds;
+            }
+            // Drained to 0: the other side takes over and starts building its own progress.
+            if (Progress <= 0)
+            {
+                Progress = 0;
+                if (Dominant == Side.Friendly) Dominant = Side.Enemy;
+                else Dominant = Side.Friendly;
+            }
         }
-        else if (theirs == 0) // only the dominant side inside: build progress
+        else if (theirs == 0)
         {
-            Progress = Mathf.Min(1, Progress + dt / CaptureSeconds);
-            if (Progress >= 0.9999f) { Progress = 1; HeldBy = Dominant; }
+            // Only the dominant side is inside: build progress. (0.9999 instead of 1 because adding small
+            // numbers many times can end up at 0.99999 instead of exactly 1.)
+            Progress = Mathf.Min(1, Progress + seconds / CaptureSeconds);
+            if (Progress >= 0.9999f)
+            {
+                Progress = 1;
+                HeldBy = Dominant;
+            }
         }
-        // else: the other side is inside but not outnumbering -> paused
+        // Otherwise both sides are inside and the dominant side isn't outnumbered: progress is paused.
 
+        // Holding the zone: count down while no enemy of the holder is inside.
         if (HeldBy != Side.None && theirs == 0)
         {
-            HoldLeft = Mathf.Max(0, HoldLeft - dt);
+            HoldLeft = Mathf.Max(0, HoldLeft - seconds);
             if (HoldLeft == 0) Winner = HeldBy;
         }
     }
 
-    // Direction from the zone centre toward the friendly spawn (set by Main); the enemy side is opposite.
-    public Vector2 FriendlySideDir = new(-1, 1);
-
-    // A stable spot inside the zone for soldier number 'serial', on its own side's half: a golden-angle
-    // spiral of radius 0.3 R centred 0.3 R from the middle toward that side's spawn. Keeps the two sides
-    // facing each other across the zone instead of standing mixed together.
-    public Vector2 SpotFor(int serial, bool enemy)
+    private void LogChanges(Side oldDominant, Side oldHeldBy, Side oldWinner)
     {
-        int k = serial % 40;
-        var centre = Position + (enemy ? -FriendlySideDir : FriendlySideDir) * (RadiusPx * 0.3f);
-        return centre + Vector2.FromAngle(k * 2.39996f) * (RadiusPx * 0.3f * Mathf.Sqrt((k + 1) / 40f));
+        if (Dominant != oldDominant && Dominant != Side.None)
+        {
+            GameLog.Add("Zone: " + SideLabel(Dominant) + " now capturing");
+        }
+        if (HeldBy != oldHeldBy)
+        {
+            if (HeldBy != Side.None) GameLog.Add("Zone: captured by " + SideLabel(HeldBy) + ", 60 s hold timer started");
+            else GameLog.Add("Zone: " + SideLabel(oldHeldBy) + " lost the zone");
+        }
+        if (Winner != oldWinner)
+        {
+            GameLog.Add("Zone: held for 60 s by " + SideLabel(Winner));
+        }
     }
 
-    private static string SideLabel(Side s) => GameLog.SideName(s == Side.Enemy);
-
-    public static Color SideColor(Side s) => s switch
+    // A fixed spot inside the zone for soldier number 'serial', on its own side's half of the zone, so the
+    // two sides face each other instead of standing mixed together.
+    // How: the spots are laid out in a spiral (the "golden angle" pattern sunflowers use, which spreads points
+    // evenly) of radius 0.3 x zone radius, centred 0.3 x zone radius from the middle toward that side's spawn.
+    public Vector2 SpotFor(int serial, bool isEnemy)
     {
-        Side.Friendly => new Color(0.45f, 0.9f, 0.3f),
-        Side.Enemy => new Color(1f, 0.3f, 0.3f),
-        _ => new Color(0.9f, 0.9f, 0.9f),
-    };
+        int spotNumber = serial % 40; // 40 spots per side, reused if there are more soldiers
+
+        Vector2 towardOwnSide = FriendlySideDir;
+        if (isEnemy) towardOwnSide = -FriendlySideDir;
+        Vector2 spiralCentre = Position + towardOwnSide * (RadiusPx * 0.3f);
+
+        const float goldenAngle = 2.39996f; // radians (about 137.5 degrees)
+        float distanceFromCentre = RadiusPx * 0.3f * Mathf.Sqrt((spotNumber + 1) / 40f);
+        return spiralCentre + Vector2.FromAngle(spotNumber * goldenAngle) * distanceFromCentre;
+    }
+
+    private static string SideLabel(Side side)
+    {
+        return GameLog.SideName(side == Side.Enemy);
+    }
+
+    // The colour used for a side: green for friendly, red for enemy, light grey for nobody.
+    public static Color SideColor(Side side)
+    {
+        if (side == Side.Friendly) return new Color(0.45f, 0.9f, 0.3f);
+        if (side == Side.Enemy) return new Color(1f, 0.3f, 0.3f);
+        return new Color(0.9f, 0.9f, 0.9f);
+    }
 
     public override void _Draw()
     {
-        var color = SideColor(Dominant);
-        DrawCircle(Vector2.Zero, RadiusPx, color with { A = HeldBy != Side.None ? 0.22f : 0.12f });
-        // Outline turns amber while both sides are inside.
-        var outline = FriendlyInside > 0 && EnemyInside > 0 ? new Color(1f, 0.75f, 0.2f) : color;
-        DrawArc(Vector2.Zero, RadiusPx, 0, Mathf.Tau, 128, outline with { A = 0.8f }, 4);
-        if (Progress > 0) // progress ring, clockwise from the top
-            DrawArc(Vector2.Zero, RadiusPx - 8, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * Progress, 128, color, 10);
+        Color sideColour = SideColor(Dominant);
+
+        // Filled circle, a bit stronger once the zone is held.
+        Color fill = sideColour;
+        fill.A = 0.12f;
+        if (HeldBy != Side.None) fill.A = 0.22f;
+        DrawCircle(Vector2.Zero, RadiusPx, fill);
+
+        // Outline: amber while both sides are inside (contested), otherwise the side's colour.
+        Color outline = sideColour;
+        if (FriendlyInside > 0 && EnemyInside > 0) outline = new Color(1f, 0.75f, 0.2f);
+        Color outlineFaded = outline;
+        outlineFaded.A = 0.8f;
+        DrawArc(Vector2.Zero, RadiusPx, 0, Mathf.Tau, 128, outlineFaded, 4);
+
+        // Progress ring, drawn clockwise starting at the top.
+        if (Progress > 0)
+        {
+            float start = -Mathf.Pi / 2; // top of the circle
+            float end = start + Mathf.Tau * Progress;
+            DrawArc(Vector2.Zero, RadiusPx - 8, start, end, 128, sideColour, 10);
+        }
+
         DrawCircle(Vector2.Zero, 10, outline); // centre marker
     }
 }

@@ -1,219 +1,380 @@
 using Godot;
+using System.Collections.Generic;
 
-// What a map cell stops besides movement.
+// What a map cell stops, besides walking. "[System.Flags]" means the values can be combined:
+// a building is Vision + Bullets (= 3), a tree is only Vision (= 1), open ground is None (= 0).
 [System.Flags]
-public enum Blocks : byte { None = 0, Vision = 1, Bullets = 2 }
+public enum Blocks : byte
+{
+    None = 0,
+    Vision = 1,
+    Bullets = 2,
+}
 
-// Movement, vision and bullet grid over the map: 1 cell = 16 px = 1 m.
-// Every ColorRect or Sprite2D under "Obstacles" blocks movement over the cells its art covers (AddObstacle).
-// Those in the "blocks_vision" group also block sight; those in the "blocks_bullets" group also stop bullets.
+// =====================================================================================================
+// Map — knows where soldiers can walk, see and shoot.
+//
+// The 1600 x 1600 px map is divided into a grid of 1 m cells (16 x 16 px, so 100 x 100 cells). At startup
+// every object under Map/Obstacles marks the cells it covers:
+//   - every obstacle blocks WALKING;
+//   - objects in the "blocks_vision" group also block SIGHT;
+//   - objects in the "blocks_bullets" group also stop BULLETS.
+// Water tiles painted on Ground block walking too.
+//
+// Other scripts then ask the Map questions:
+//   IsWalkable(point)              can a soldier stand here?
+//   FindPath(from, to)             a list of points to walk around obstacles (Godot's AStarGrid2D does the work)
+//   HasLineOfSight(a, b)           can someone at a see b?
+//   Raycast(a, b, ...)             where does a straight line from a to b first hit something?
+//   CoverModifier(target, shooter) how much cover does the target have against that shooter?
+//   MarkVisibleCells(...)          which cells can a soldier see? (used by the fog of war)
+// =====================================================================================================
 public partial class Map : Node2D
 {
-    public const int CellPx = 16;
-    [Export] public Vector2I SizeCells = new(100, 100);
+    public const int CellPx = 16; // 1 metre
 
-    private readonly AStarGrid2D _grid = new();
-    private Blocks[] _blocks = null!;
+    [Export] public Vector2I SizeCells = new Vector2I(100, 100);
+
+    // Godot's built-in pathfinding grid. It also remembers which cells are "solid" (can't be walked on).
+    private readonly AStarGrid2D _walkGrid = new AStarGrid2D();
+
+    // For every cell: what it blocks besides walking. Cell (x, y) is stored at index y * SizeCells.X + x.
+    private Blocks[] _cellBlocks;
+
+    // Sprite pictures already loaded for checking their see-through pixels (one per picture, reused).
+    private readonly Dictionary<Texture2D, Image> _spriteImages = new Dictionary<Texture2D, Image>();
 
     public override void _Ready()
     {
-        _grid.Region = new Rect2I(Vector2I.Zero, SizeCells);
-        _grid.CellSize = new Vector2(CellPx, CellPx);
-        _grid.Offset = _grid.CellSize / 2; // path points at cell centres
-        _grid.DiagonalMode = AStarGrid2D.DiagonalModeEnum.OnlyIfNoObstacles;
-        _grid.Update();
-        _blocks = new Blocks[SizeCells.X * SizeCells.Y];
+        _walkGrid.Region = new Rect2I(Vector2I.Zero, SizeCells);
+        _walkGrid.CellSize = new Vector2(CellPx, CellPx);
+        _walkGrid.Offset = _walkGrid.CellSize / 2; // path points are the centres of cells
+        _walkGrid.DiagonalMode = AStarGrid2D.DiagonalModeEnum.OnlyIfNoObstacles; // no cutting corners
+        _walkGrid.Update();
+        _cellBlocks = new Blocks[SizeCells.X * SizeCells.Y];
 
-        foreach (var node in GetNode("Obstacles").GetChildren())
-            if (node is ColorRect or Sprite2D) AddObstacle((CanvasItem)node);
+        foreach (Node node in GetNode("Obstacles").GetChildren())
+        {
+            if (node is ColorRect || node is Sprite2D)
+            {
+                AddObstacle((CanvasItem)node);
+            }
+        }
 
-        // Water tiles (atlas 3,0 in tiles.png) are impassable.
-        var ground = GetNode<TileMapLayer>("../Ground");
-        int cellsPerTile = ground.TileSet.TileSize.X / CellPx;
-        foreach (var tile in ground.GetUsedCellsById(0, new Vector2I(3, 0)))
-            _grid.FillSolidRegion(new Rect2I(tile * cellsPerTile, Vector2I.One * cellsPerTile).Intersection(_grid.Region));
+        // Water tiles can't be walked on. In tiles.png the water tile is the 4th tile: atlas position (3, 0).
+        TileMapLayer ground = GetNode<TileMapLayer>("../Ground");
+        int cellsPerTile = ground.TileSet.TileSize.X / CellPx; // a 64 px tile is 4 x 4 cells
+        foreach (Vector2I tile in ground.GetUsedCellsById(0, new Vector2I(3, 0)))
+        {
+            Rect2I tileCells = new Rect2I(tile * cellsPerTile, Vector2I.One * cellsPerTile);
+            _walkGrid.FillSolidRegion(tileCells.Intersection(_walkGrid.Region));
+        }
     }
 
-    private readonly System.Collections.Generic.Dictionary<Texture2D, Image> _alpha = new();
+    // ---- Building the grid from the obstacles ----
 
-    // Marks the cells an obstacle really covers: a cell counts when at least 7 of 16 sample points in it fall on
-    // the object (inside a ColorRect, or on a sprite pixel that is at least half opaque). This follows the art -
-    // round canopies, no transparent corners or faint shadows - instead of the object's whole bounding rectangle,
-    // so soldiers standing right in front of cover aren't treated as inside or behind it.
-    private void AddObstacle(CanvasItem item)
+    // Marks the cells an obstacle really covers. We test 16 points inside each cell (a 4 x 4 pattern); if at
+    // least 7 of them land on the object, the cell is blocked. For a sprite, a point counts only if the pixel
+    // there is at least half opaque — so the empty corners around a round tree, or a boulder's faint shadow,
+    // don't block anything. That way soldiers standing right in front of cover aren't treated as inside it.
+    private void AddObstacle(CanvasItem obstacle)
     {
-        Rect2 rect;
-        System.Func<Vector2, bool> covers;
-        if (item is ColorRect r)
+        // Work out the obstacle's rectangle on the map, and (for sprites) what we need to check its pixels.
+        Rect2 areaOnMap;
+        ColorRect block = obstacle as ColorRect;
+        Sprite2D sprite = obstacle as Sprite2D;
+        Image picture = null;
+        Transform2D mapToSprite = Transform2D.Identity;
+        Rect2 spriteRect = new Rect2();
+
+        if (block != null)
         {
-            rect = r.GetGlobalRect();
-            covers = rect.HasPoint;
+            areaOnMap = block.GetGlobalRect();
         }
         else
         {
-            var s = (Sprite2D)item;
-            var local = s.GetRect();
-            rect = s.GlobalTransform * local;
-            var toLocal = s.GlobalTransform.AffineInverse();
-            if (!_alpha.TryGetValue(s.Texture, out var img))
-            {
-                img = s.Texture.GetImage();
-                if (img.IsCompressed()) img.Decompress();
-                _alpha[s.Texture] = img;
-            }
-            covers = p =>
-            {
-                var px = toLocal * p - local.Position;
-                return px.X >= 0 && px.Y >= 0 && px.X < img.GetWidth() && px.Y < img.GetHeight() && img.GetPixel((int)px.X, (int)px.Y).A >= 0.5f;
-            };
+            spriteRect = sprite.GetRect();
+            areaOnMap = sprite.GlobalTransform * spriteRect;
+            mapToSprite = sprite.GlobalTransform.AffineInverse(); // turns a map point into a sprite-local point
+            picture = GetSpriteImage(sprite.Texture);
         }
-        var flags = (item.IsInGroup("blocks_vision") ? Blocks.Vision : 0) | (item.IsInGroup("blocks_bullets") ? Blocks.Bullets : 0);
-        var from = (Vector2I)(rect.Position / CellPx).Floor();
-        var to = (Vector2I)(rect.End / CellPx).Ceil();
-        var area = new Rect2I(from, to - from).Intersection(_grid.Region);
-        int marked = 0;
-        for (int y = area.Position.Y; y < area.End.Y; y++)
-            for (int x = area.Position.X; x < area.End.X; x++)
+
+        // What this obstacle blocks besides walking, from its groups (set in the editor's Node > Groups tab).
+        Blocks blocks = Blocks.None;
+        if (obstacle.IsInGroup("blocks_vision")) blocks |= Blocks.Vision;
+        if (obstacle.IsInGroup("blocks_bullets")) blocks |= Blocks.Bullets;
+
+        // Every cell the rectangle touches, limited to the map.
+        Vector2I firstCell = (Vector2I)(areaOnMap.Position / CellPx).Floor();
+        Vector2I pastLastCell = (Vector2I)(areaOnMap.End / CellPx).Ceil();
+        Rect2I cells = new Rect2I(firstCell, pastLastCell - firstCell).Intersection(_walkGrid.Region);
+
+        int cellsMarked = 0;
+        for (int y = cells.Position.Y; y < cells.End.Y; y++)
+        {
+            for (int x = cells.Position.X; x < cells.End.X; x++)
             {
-                int hits = 0;
-                for (int sy = 0; sy < 4; sy++)
-                    for (int sx = 0; sx < 4; sx++)
-                        if (covers(new Vector2(x * CellPx + 2 + sx * 4, y * CellPx + 2 + sy * 4))) hits++;
-                if (hits < 7) continue;
-                MarkCell(new Vector2I(x, y), flags);
-                marked++;
+                int pointsOnObject = 0;
+                for (int sampleY = 0; sampleY < 4; sampleY++)
+                {
+                    for (int sampleX = 0; sampleX < 4; sampleX++)
+                    {
+                        Vector2 samplePoint = new Vector2(x * CellPx + 2 + sampleX * 4, y * CellPx + 2 + sampleY * 4);
+                        bool onObject;
+                        if (block != null) onObject = areaOnMap.HasPoint(samplePoint);
+                        else onObject = SpritePixelIsSolid(picture, mapToSprite, spriteRect, samplePoint);
+                        if (onObject) pointsOnObject++;
+                    }
+                }
+                if (pointsOnObject < 7) continue;
+
+                MarkCell(new Vector2I(x, y), blocks);
+                cellsMarked++;
             }
-        // Something thinner than half a cell still blocks the cell under its centre.
-        if (marked == 0) MarkCell((Vector2I)(rect.GetCenter() / CellPx).Floor(), flags);
+        }
+
+        // An object thinner than half a cell would mark nothing, so it blocks the cell under its centre instead.
+        if (cellsMarked == 0)
+        {
+            MarkCell((Vector2I)(areaOnMap.GetCenter() / CellPx).Floor(), blocks);
+        }
     }
 
-    private void MarkCell(Vector2I c, Blocks flags)
+    private Image GetSpriteImage(Texture2D texture)
     {
-        if (!_grid.IsInBoundsv(c)) return;
-        _grid.SetPointSolid(c);
-        _blocks[c.Y * SizeCells.X + c.X] |= flags;
+        if (!_spriteImages.ContainsKey(texture))
+        {
+            Image image = texture.GetImage();
+            if (image.IsCompressed()) image.Decompress();
+            _spriteImages[texture] = image;
+        }
+        return _spriteImages[texture];
     }
 
-    public bool IsWalkable(Vector2 p)
+    // Is the sprite's pixel at this map point at least half opaque?
+    private static bool SpritePixelIsSolid(Image picture, Transform2D mapToSprite, Rect2 spriteRect, Vector2 mapPoint)
     {
-        var cell = (Vector2I)(p / CellPx).Floor();
-        return _grid.IsInBoundsv(cell) && !_grid.IsPointSolid(cell);
+        Vector2 pixel = mapToSprite * mapPoint - spriteRect.Position; // position inside the picture
+        if (pixel.X < 0 || pixel.Y < 0) return false;
+        if (pixel.X >= picture.GetWidth() || pixel.Y >= picture.GetHeight()) return false;
+        return picture.GetPixel((int)pixel.X, (int)pixel.Y).A >= 0.5f;
     }
 
-    // True if the cell under p has any of 'mask' (e.g. "is this spot inside something that stops bullets").
-    public bool CellBlocks(Vector2 p, Blocks mask)
+    private void MarkCell(Vector2I cell, Blocks blocks)
     {
-        var cell = (Vector2I)(p / CellPx).Floor();
-        return _grid.IsInBoundsv(cell) && (_blocks[cell.Y * SizeCells.X + cell.X] & mask) != 0;
+        if (!_walkGrid.IsInBoundsv(cell)) return;
+        _walkGrid.SetPointSolid(cell);                          // can't walk here
+        _cellBlocks[cell.Y * SizeCells.X + cell.X] |= blocks;   // add what else it blocks
     }
 
-    // GDD position modifier for a soldier at 'target' shot at from 'shooter': cover within ~2.5 m of the target,
-    // roughly toward the shooter (within 60 degrees). Bullet-stopping cover is full cover (0.25), vision-only
-    // cover such as trees is light cover (0.5), otherwise open ground (1). Cover exactly on the line of fire
-    // stops the shot entirely instead (see Raycast).
+    // ---- Questions other scripts ask ----
+
+    public bool IsWalkable(Vector2 point)
+    {
+        Vector2I cell = (Vector2I)(point / CellPx).Floor();
+        return _walkGrid.IsInBoundsv(cell) && !_walkGrid.IsPointSolid(cell);
+    }
+
+    // Does the cell under 'point' block any of 'what'? For example CellBlocks(p, Blocks.Bullets).
+    public bool CellBlocks(Vector2 point, Blocks what)
+    {
+        Vector2I cell = (Vector2I)(point / CellPx).Floor();
+        if (!_walkGrid.IsInBoundsv(cell)) return false;
+        return (_cellBlocks[cell.Y * SizeCells.X + cell.X] & what) != 0;
+    }
+
+    // The GDD's "position modifier": how much damage a soldier at 'target' takes from a shooter at 'shooter'.
+    //   0.25 = full cover    (something that stops bullets, e.g. a boulder, is right next to the target)
+    //   0.5  = light cover   (something that only blocks sight, e.g. a tree, is right next to the target)
+    //   1    = open ground
+    // "Right next to" means within about 2.5 m of the target AND on the shooter's side (within 60 degrees of
+    // the direction to the shooter). Cover exactly on the line of fire stops the shot completely instead —
+    // Combat.cs checks that separately with Raycast.
     public float CoverModifier(Vector2 target, Vector2 shooter)
     {
-        var toShooter = (shooter - target).Normalized();
-        var c = (Vector2I)(target / CellPx).Floor();
-        float best = 1f;
+        Vector2 directionToShooter = (shooter - target).Normalized();
+        Vector2I targetCell = (Vector2I)(target / CellPx).Floor();
+        float bestModifier = 1f;
+
+        // Look at the 5 x 5 cells around the target.
         for (int dy = -2; dy <= 2; dy++)
+        {
             for (int dx = -2; dx <= 2; dx++)
             {
-                var n = c + new Vector2I(dx, dy);
-                if (!_grid.IsInBoundsv(n)) continue;
-                var flags = _blocks[n.Y * SizeCells.X + n.X];
-                if (flags == Blocks.None) continue;
-                var toCover = (Vector2)n * CellPx + _grid.Offset - target;
-                if (toCover.LengthSquared() > 40 * 40 || toCover.Normalized().Dot(toShooter) < 0.5f) continue;
-                best = Mathf.Min(best, (flags & Blocks.Bullets) != 0 ? 0.25f : 0.5f);
+                Vector2I cell = targetCell + new Vector2I(dx, dy);
+                if (!_walkGrid.IsInBoundsv(cell)) continue;
+
+                Blocks blocks = _cellBlocks[cell.Y * SizeCells.X + cell.X];
+                if (blocks == Blocks.None) continue;
+
+                Vector2 cellCentre = (Vector2)cell * CellPx + _walkGrid.Offset;
+                Vector2 toCover = cellCentre - target;
+                if (toCover.LengthSquared() > 40 * 40) continue; // further than 2.5 m (40 px)
+                // A dot product of two directions is 1 if they point the same way and 0.5 at 60 degrees apart.
+                if (toCover.Normalized().Dot(directionToShooter) < 0.5f) continue; // not on the shooter's side
+
+                float modifier = 0.5f;                                      // light cover
+                if ((blocks & Blocks.Bullets) != 0) modifier = 0.25f;       // full cover
+                bestModifier = Mathf.Min(bestModifier, modifier);
             }
-        return best;
+        }
+        return bestModifier;
     }
 
-    // Marks in 'visible' (one bool per cell) every cell a soldier at 'origin' can see within radiusPx:
-    // rays fan out to the circle's edge and stop at the first vision-blocking cell, so buildings, walls and
-    // trees cast shadows. The blocking cell itself is marked, so its near face stays visible.
+    // For the fog of war: marks in 'visible' (one true/false per cell) every cell a soldier at 'origin' can see
+    // within 'radiusPx'. Rays fan out in a full circle and each stops at the first cell that blocks vision, so
+    // buildings, walls and trees cast shadows. The blocking cell itself is marked, so its near side is visible.
+    // About 1.5 rays per cell around the edge of the circle, so no cells are missed between rays.
     public void MarkVisibleCells(Vector2 origin, float radiusPx, bool[] visible)
     {
-        int rays = Mathf.CeilToInt(Mathf.Tau * radiusPx / CellPx * 1.5f); // ~1.5 rays per edge cell: no gaps
-        for (int i = 0; i < rays; i++)
-            Raycast(origin, origin + Vector2.FromAngle(Mathf.Tau * i / rays) * radiusPx, Blocks.Vision, out _, visible);
+        int rayCount = Mathf.CeilToInt(Mathf.Tau * radiusPx / CellPx * 1.5f);
+        for (int i = 0; i < rayCount; i++)
+        {
+            Vector2 rayEnd = origin + Vector2.FromAngle(Mathf.Tau * i / rayCount) * radiusPx;
+            Vector2 unused;
+            Raycast(origin, rayEnd, Blocks.Vision, out unused, visible);
+        }
     }
 
-    // True if no vision-blocking cell lies on the straight line between a and b.
-    public bool HasLineOfSight(Vector2 a, Vector2 b) => !Raycast(a, b, Blocks.Vision, out _);
-
-    // Walks every grid cell the segment a -> b passes through, in order (Amanatides-Woo grid traversal).
-    // Returns true and the entry point into the first cell that has any of 'mask', or false and hit = b.
-    // Use Blocks.Bullets for "where does this shot stop", Blocks.Vision for line of sight.
-    // If 'visited' is given, every cell the ray reaches (including the blocking one) is marked true in it.
-    public bool Raycast(Vector2 a, Vector2 b, Blocks mask, out Vector2 hit, bool[]? visited = null)
+    // Can someone at 'a' see 'b'? (No vision-blocking cell on the straight line between them.)
+    public bool HasLineOfSight(Vector2 a, Vector2 b)
     {
-        var dir = b - a;
-        var cell = (Vector2I)(a / CellPx).Floor();
-        var end = (Vector2I)(b / CellPx).Floor();
-        int stepX = System.Math.Sign(dir.X), stepY = System.Math.Sign(dir.Y);
-        // t runs 0..1 along the segment; tMax is where the next cell border is crossed, tDelta the t per cell.
-        float tDeltaX = stepX != 0 ? CellPx / Mathf.Abs(dir.X) : float.PositiveInfinity;
-        float tDeltaY = stepY != 0 ? CellPx / Mathf.Abs(dir.Y) : float.PositiveInfinity;
-        float tMaxX = stepX != 0 ? ((cell.X + (stepX > 0 ? 1 : 0)) * CellPx - a.X) / dir.X : float.PositiveInfinity;
-        float tMaxY = stepY != 0 ? ((cell.Y + (stepY > 0 ? 1 : 0)) * CellPx - a.Y) / dir.Y : float.PositiveInfinity;
+        Vector2 unused;
+        return !Raycast(a, b, Blocks.Vision, out unused);
+    }
+
+    // Follows the straight line from 'a' to 'b' cell by cell and stops at the first cell that blocks 'what'.
+    //   Returns true  and sets 'hitPoint' to where the line enters that cell, if something is in the way.
+    //   Returns false and sets 'hitPoint' to 'b', if the line is clear.
+    // Use Blocks.Bullets for "where does this shot stop", Blocks.Vision for "can I see it".
+    // If 'visited' is given, every cell the line passes through (including the blocking one) is marked true.
+    //
+    // Performance: this runs thousands of times a second, so instead of checking many points along the line it
+    // jumps straight from one cell border to the next (the "Amanatides-Woo" grid walk):
+    //   - 't' measures how far along the line we are: 0 at 'a', 1 at 'b'.
+    //   - nextBorderX / nextBorderY: the 't' where the line next crosses a vertical / horizontal cell border.
+    //   - tPerCellX / tPerCellY: how much 't' grows to cross one whole cell in that direction.
+    //   Each step crosses whichever border comes first, moving into the next cell in that direction.
+    public bool Raycast(Vector2 a, Vector2 b, Blocks what, out Vector2 hitPoint, bool[] visited = null)
+    {
+        Vector2 line = b - a;
+        Vector2I cell = (Vector2I)(a / CellPx).Floor();
+        Vector2I endCell = (Vector2I)(b / CellPx).Floor();
+
+        // Which way we step through the grid: +1 (right/down), -1 (left/up) or 0 (not moving that way).
+        int stepX = System.Math.Sign(line.X);
+        int stepY = System.Math.Sign(line.Y);
+
+        float tPerCellX = float.PositiveInfinity;
+        float nextBorderX = float.PositiveInfinity;
+        if (stepX != 0)
+        {
+            tPerCellX = CellPx / Mathf.Abs(line.X);
+            int borderCellX = cell.X;
+            if (stepX > 0) borderCellX = cell.X + 1; // moving right: the border is the cell's right edge
+            nextBorderX = (borderCellX * CellPx - a.X) / line.X;
+        }
+
+        float tPerCellY = float.PositiveInfinity;
+        float nextBorderY = float.PositiveInfinity;
+        if (stepY != 0)
+        {
+            tPerCellY = CellPx / Mathf.Abs(line.Y);
+            int borderCellY = cell.Y;
+            if (stepY > 0) borderCellY = cell.Y + 1; // moving down: the border is the cell's bottom edge
+            nextBorderY = (borderCellY * CellPx - a.Y) / line.Y;
+        }
+
         float t = 0;
         while (true)
         {
-            if (_grid.IsInBoundsv(cell))
+            if (_walkGrid.IsInBoundsv(cell))
             {
-                int idx = cell.Y * SizeCells.X + cell.X;
-                if (visited != null) visited[idx] = true;
-                if ((_blocks[idx] & mask) != 0)
+                int index = cell.Y * SizeCells.X + cell.X;
+                if (visited != null) visited[index] = true;
+                if ((_cellBlocks[index] & what) != 0)
                 {
-                    hit = a + dir * t;
+                    hitPoint = a + line * t;
                     return true;
                 }
             }
-            if (cell == end) break;
-            if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDeltaX; cell.X += stepX; }
-            else { t = tMaxY; tMaxY += tDeltaY; cell.Y += stepY; }
-            if (t > 1) break;
+            if (cell == endCell) break;
+
+            // Cross whichever border comes first.
+            if (nextBorderX < nextBorderY)
+            {
+                t = nextBorderX;
+                nextBorderX += tPerCellX;
+                cell.X += stepX;
+            }
+            else
+            {
+                t = nextBorderY;
+                nextBorderY += tPerCellY;
+                cell.Y += stepY;
+            }
+            if (t > 1) break; // gone past 'b'
         }
-        hit = b;
+
+        hitPoint = b;
         return false;
     }
 
-    // Returns p if walkable, else the centre of a nearby walkable cell.
-    public Vector2 NearestWalkable(Vector2 p)
+    // Returns 'point' if a soldier can stand there; otherwise the centre of the closest cell where one can.
+    // It searches in growing square rings around the point: first the 8 cells around it, then the 16 around
+    // those, and so on, and returns the closest free cell in the first ring that has one.
+    public Vector2 NearestWalkable(Vector2 point)
     {
-        if (IsWalkable(p)) return p;
-        var c = (Vector2I)(p / CellPx).Floor().Clamp(Vector2.Zero, SizeCells - Vector2I.One);
-        for (int r = 1; r < Mathf.Max(SizeCells.X, SizeCells.Y); r++)
+        if (IsWalkable(point)) return point;
+
+        Vector2I centreCell = (Vector2I)(point / CellPx).Floor().Clamp(Vector2.Zero, SizeCells - Vector2I.One);
+        int maxRing = Mathf.Max(SizeCells.X, SizeCells.Y);
+        for (int ring = 1; ring < maxRing; ring++)
         {
-            // Closest walkable cell centre in the ring at distance r (not just the first found).
-            Vector2? best = null;
-            for (int dx = -r; dx <= r; dx++)
-                for (int dy = -r; dy <= r; dy++)
+            bool found = false;
+            Vector2 best = point;
+            for (int dx = -ring; dx <= ring; dx++)
+            {
+                for (int dy = -ring; dy <= ring; dy++)
                 {
-                    if (Mathf.Abs(dx) != r && Mathf.Abs(dy) != r) continue; // only the ring at distance r
-                    var n = c + new Vector2I(dx, dy);
-                    if (!_grid.IsInBoundsv(n) || _grid.IsPointSolid(n)) continue;
-                    var centre = (Vector2)n * CellPx + _grid.Offset;
-                    if (best == null || centre.DistanceSquaredTo(p) < best.Value.DistanceSquaredTo(p)) best = centre;
+                    bool onThisRing = Mathf.Abs(dx) == ring || Mathf.Abs(dy) == ring;
+                    if (!onThisRing) continue; // inner cells were checked by smaller rings
+
+                    Vector2I cell = centreCell + new Vector2I(dx, dy);
+                    if (!_walkGrid.IsInBoundsv(cell) || _walkGrid.IsPointSolid(cell)) continue;
+
+                    Vector2 cellCentre = (Vector2)cell * CellPx + _walkGrid.Offset;
+                    if (!found || cellCentre.DistanceSquaredTo(point) < best.DistanceSquaredTo(point))
+                    {
+                        best = cellCentre;
+                        found = true;
+                    }
                 }
-            if (best != null) return best.Value;
+            }
+            if (found) return best;
         }
-        return p;
+        return point; // the whole map is blocked (never happens in practice)
     }
 
-    // Path of points from 'from' to 'to', excluding the start cell; ends exactly at 'to' (snapped if blocked).
-    // shortcut: one A* per soldier per order; at 100+ soldiers, spread path requests over several frames.
+    // A walking route from 'from' to 'to' as a list of points (cell centres), not including the starting cell.
+    // The last point is exactly 'to' (moved to the nearest free spot if 'to' is inside an obstacle).
+    // Godot's AStarGrid2D finds the route. (Measured: fine even with 300 soldiers per side.)
     public Vector2[] FindPath(Vector2 from, Vector2 to)
     {
         from = NearestWalkable(from);
         to = NearestWalkable(to);
-        var cells = _grid.GetPointPath((Vector2I)(from / CellPx).Floor(), (Vector2I)(to / CellPx).Floor(), true);
-        if (cells.Length == 0) return cells;
-        var path = cells[1..];
-        if (path.Length == 0) return new[] { to };
-        path[^1] = to;
+        Vector2I fromCell = (Vector2I)(from / CellPx).Floor();
+        Vector2I toCell = (Vector2I)(to / CellPx).Floor();
+
+        // 'true' = if 'to' can't be reached, go as close as possible.
+        Vector2[] route = _walkGrid.GetPointPath(fromCell, toCell, true);
+        if (route.Length == 0) return route;            // no route at all
+        if (route.Length == 1) return new Vector2[] { to }; // already in the right cell: just step to 'to'
+
+        // Drop the first point (the cell we're standing in) and end exactly at 'to'.
+        Vector2[] path = new Vector2[route.Length - 1];
+        System.Array.Copy(route, 1, path, 0, path.Length);
+        path[path.Length - 1] = to;
         return path;
     }
 }

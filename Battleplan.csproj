@@ -3,6 +3,6 @@
     <!-- net9.0: the .NET 8 runtime is not installed on this machine, 9 and 10 are. -->
     <TargetFramework>net9.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Nullable>enable</Nullable>
+    <Nullable>disable</Nullable> <!-- simpler code for new programmers: no "?" and "!" null annotations -->
   </PropertyGroup>
 </Project>

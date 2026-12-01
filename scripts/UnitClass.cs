@@ -1,32 +1,85 @@
 using Godot;
 using System.Collections.Generic;
 
-public enum UnitClass { Rifleman, MachineGunner, Medic }
+// =====================================================================================================
+// UnitClass.cs — the kinds of soldiers, the behaviours they can have, and their stats.
+//
+// An "enum" is a fixed list of named options. A soldier's Class is one of UnitClass's options and its
+// Behavior is one of Behavior's options.
+// =====================================================================================================
 
-// Standing behaviour set with keys 1-4 (player) or by the enemy commander.
-public enum Behavior { FireAtWill, Hold, Attack, Capture }
-
-// Runtime stats for one class, in pixels (16 px = 1 m), loaded from data/units/<class>.tres (UnitClassStats).
-// Vision is shorter than weapon range on purpose: soldiers fire at enemies any teammate has spotted.
-// ShotInterval/Burst/BurstGap only drive the visual bullets; damage comes from the drain formula.
-public readonly record struct UnitStats(
-    float SpeedPx, float VisionPx, float RangePx, float Accuracy, float MaxDrain,
-    float ShotInterval, int Burst, float BurstGap, int BulletSize)
+public enum UnitClass
 {
-    private static readonly Dictionary<UnitClass, UnitStats> _cache = new();
+    Rifleman,
+    MachineGunner,
+    Medic,
+}
 
-    public static UnitStats For(UnitClass c)
+// The standing order a soldier follows until it gets a new one. The player sets these with keys 1-4;
+// the enemy AI (EnemyCommander.cs) sets them for enemy soldiers. Combat.cs carries them out.
+public enum Behavior
+{
+    FireAtWill, // key 1: stay where you are and shoot whatever is in range
+    Hold,       // key 2: same as FireAtWill, but dug in (takes less damage)
+    Attack,     // key 3: walk toward the nearest spotted enemy until it's in range, then shoot
+    Capture,    // key 4: walk to a spot in the capture zone, then shoot from there
+}
+
+// The stats of one soldier class, ready for the game to use (distances already converted to pixels).
+// They're read from data/units/<class>.tres the first time they're needed, then remembered.
+// Vision is shorter than weapon range on purpose: soldiers may shoot at enemies a teammate has spotted.
+public class UnitStats
+{
+    public float SpeedPx;       // pixels per second
+    public float VisionPx;      // how far the soldier can see, in pixels
+    public float RangePx;       // how far the weapon reaches, in pixels
+    public float Accuracy;      // 0 to 1
+    public float MaxDrain;      // % of the enemy HP pool per second at perfect accuracy
+    // Only for the look of the bullets:
+    public float ShotInterval;  // seconds between shots (or between bursts)
+    public int Burst;           // shots per burst (1 = single shots)
+    public float BurstGap;      // seconds between shots inside a burst
+    public int BulletSize;      // 1 = small sprite, 2 = larger sprite
+
+    // Stats already loaded, so each .tres file is only read once.
+    private static readonly Dictionary<UnitClass, UnitStats> _loaded = new Dictionary<UnitClass, UnitStats>();
+
+    // Returns the stats for a class, loading its .tres file the first time.
+    public static UnitStats For(UnitClass unitClass)
     {
-        if (_cache.TryGetValue(c, out var stats)) return stats;
-        string file = c switch { UnitClass.MachineGunner => "machine_gunner", UnitClass.Medic => "medic", _ => "rifleman" };
-        var r = GD.Load<UnitClassStats>($"res://data/units/{file}.tres");
-        const float m = Map.CellPx;
-        stats = new(r.SpeedMetersPerSecond * m, r.VisionMeters * m, r.RangeMeters * m, r.Accuracy, r.MaxDrainPercentPerSecond,
-                    r.ShotIntervalSeconds, r.BurstShots, r.BurstGapSeconds, r.BulletSize);
-        _cache[c] = stats;
+        if (_loaded.ContainsKey(unitClass))
+        {
+            return _loaded[unitClass];
+        }
+
+        string fileName = "rifleman";
+        if (unitClass == UnitClass.MachineGunner) fileName = "machine_gunner";
+        if (unitClass == UnitClass.Medic) fileName = "medic";
+        UnitClassStats file = GD.Load<UnitClassStats>("res://data/units/" + fileName + ".tres");
+
+        float pixelsPerMetre = Map.CellPx; // 16
+        UnitStats stats = new UnitStats();
+        stats.SpeedPx = file.SpeedMetersPerSecond * pixelsPerMetre;
+        stats.VisionPx = file.VisionMeters * pixelsPerMetre;
+        stats.RangePx = file.RangeMeters * pixelsPerMetre;
+        stats.Accuracy = file.Accuracy;
+        stats.MaxDrain = file.MaxDrainPercentPerSecond;
+        stats.ShotInterval = file.ShotIntervalSeconds;
+        stats.Burst = file.BurstShots;
+        stats.BurstGap = file.BurstGapSeconds;
+        stats.BulletSize = file.BulletSize;
+
+        _loaded[unitClass] = stats;
         return stats;
     }
 
-    // 15-soldier composition: 10 riflemen, 3 machine gunners, 2 medics (repeats for bigger armies).
-    public static UnitClass ClassForSpawnIndex(int i) => (i % 15) switch { < 10 => UnitClass.Rifleman, < 13 => UnitClass.MachineGunner, _ => UnitClass.Medic };
+    // Which class the soldier with spawn number 'index' gets. Every group of 15 soldiers is
+    // 10 riflemen (numbers 0-9), 3 machine gunners (10-12) and 2 medics (13-14).
+    public static UnitClass ClassForSpawnIndex(int index)
+    {
+        int positionInGroup = index % 15;
+        if (positionInGroup < 10) return UnitClass.Rifleman;
+        if (positionInGroup < 13) return UnitClass.MachineGunner;
+        return UnitClass.Medic;
+    }
 }
