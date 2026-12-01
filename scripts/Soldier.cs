@@ -11,7 +11,6 @@ public partial class Soldier : Node2D
 
     public bool IsEnemy;
     public float Speed = 48f; // 3 m/s
-    public Map Map = null!;
 
     private bool _selected;
     private Vector2[] _path = System.Array.Empty<Vector2>();
@@ -28,42 +27,84 @@ public partial class Soldier : Node2D
     public override void _EnterTree() => All.Add(this);
     public override void _ExitTree() => All.Remove(this);
 
+    // Simulation position, updated on the 30 Hz tick. Position (what is drawn) slides from the previous
+    // tick's value to this one every rendered frame, so movement looks smooth at any frame rate.
+    public Vector2 SimPos;
+    private Vector2 _prevSimPos;
+
+    public override void _Ready() => SimPos = _prevSimPos = Position;
+
     public void FollowPath(Vector2[] path)
     {
         _path = path;
         _next = 0;
     }
 
-    public override void _Process(double delta)
+    // Called by Main at the start of every tick, before anything moves this soldier.
+    public void BeginTick() => _prevSimPos = SimPos;
+
+    public override void _PhysicsProcess(double delta)
     {
         float step = Speed * (float)delta;
         while (step > 0 && IsMoving)
         {
             var to = _path[_next];
-            float d = Position.DistanceTo(to);
-            if (d <= step) { Position = to; _next++; step -= d; }
-            else { Position += (to - Position) / d * step; step = 0; }
+            float d = SimPos.DistanceTo(to);
+            if (d <= step) { SimPos = to; _next++; step -= d; }
+            else { SimPos += (to - SimPos) / d * step; step = 0; }
         }
-        if (!IsMoving) SeparateFromOthers((float)delta);
     }
 
-    // Soldiers may pass through each other while moving, but not stand on the same spot.
-    // shortcut: checks every soldier, O(n^2); fine for 30, switch to a spatial grid before ~200.
-    private void SeparateFromOthers(float delta)
+    public override void _Process(double delta)
     {
-        var push = Vector2.Zero;
-        foreach (var o in All)
+        // Writing Position is an engine call; skip it for soldiers that haven't moved since the last tick.
+        if (_prevSimPos == SimPos)
         {
-            if (o == this || o.IsMoving) continue;
-            var away = Position - o.Position;
-            float d = away.Length();
-            if (d >= MinGap) continue;
-            // Exactly stacked: pick a direction that differs per soldier.
-            push += (d > 0.01f ? away / d : Vector2.FromAngle(GetInstanceId() % 360)) * (MinGap - d);
+            if (!_drawnAtRest) Position = SimPos;
+            _drawnAtRest = true;
+            return;
         }
-        if (push == Vector2.Zero) return;
-        var next = Position + push * Mathf.Min(1f, 5f * delta);
-        if (Map.IsWalkable(next)) Position = next;
+        _drawnAtRest = false;
+        Position = _prevSimPos.Lerp(SimPos, (float)Engine.GetPhysicsInterpolationFraction());
+    }
+
+    private bool _drawnAtRest;
+
+    private static Vector2[] _push = [];
+    private static readonly List<int> _near = new();
+
+    // Soldiers may pass through each other while moving, but stopped soldiers are pushed apart. Call once per tick.
+    public static void SeparateAll(UnitIndex units, Map map, float delta)
+    {
+        if (_push.Length < units.Count) _push = new Vector2[units.Count * 2];
+        ComputePushes(units, _push);
+        float k = Mathf.Min(1f, 5f * delta);
+        for (int i = 0; i < units.Count; i++)
+        {
+            if (_push[i] == Vector2.Zero) continue;
+            var next = units.Pos[i] + _push[i] * k;
+            if (map.IsWalkable(next)) units.Units[i].SimPos = next;
+        }
+    }
+
+    // Fills push[i] for every stopped soldier closer than MinGap to another stopped soldier.
+    public static void ComputePushes(UnitIndex units, Vector2[] push)
+    {
+        for (int i = 0; i < units.Count; i++)
+        {
+            push[i] = Vector2.Zero;
+            if (units.Moving[i]) continue;
+            units.Near(units.Pos[i], MinGap, _near);
+            foreach (int j in _near)
+            {
+                if (j == i || units.Moving[j]) continue;
+                var away = units.Pos[i] - units.Pos[j];
+                float d = away.Length();
+                // Exactly stacked: push the pair in opposite directions along an angle picked from their indices.
+                var dir = d > 0.01f ? away / d : Vector2.FromAngle(Mathf.Min(i, j)) * (i < j ? 1 : -1);
+                push[i] += dir * (MinGap - d);
+            }
+        }
     }
 
     public override void _Draw()

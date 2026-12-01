@@ -71,9 +71,9 @@ public partial class SelectionManager : Node2D
         var free = new List<Soldier>(_selected);
         foreach (var slot in FormationSlots(target, free.Count))
         {
-            var s = free.MinBy(u => u.Position.DistanceSquaredTo(slot))!;
+            var s = free.MinBy(u => u.SimPos.DistanceSquaredTo(slot))!;
             free.Remove(s);
-            s.FollowPath(_map.FindPath(s.Position, slot));
+            s.FollowPath(_map.FindPath(s.SimPos, slot));
         }
     }
 

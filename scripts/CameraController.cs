@@ -1,6 +1,6 @@
 using Godot;
 
-// Mouse wheel zooms toward the cursor; right-drag pans; a right click without dragging raises RightClicked.
+// Mouse wheel zooms toward the cursor; arrow keys or right-drag pan; a right click without dragging raises RightClicked.
 // The camera's Limit* values define the map bounds.
 public partial class CameraController : Camera2D
 {
@@ -14,7 +14,18 @@ public partial class CameraController : Camera2D
     private bool _rightDown, _panning;
     private Vector2 _pressScreen;
 
+    [Export] public float KeyPanSpeed = 800f; // screen pixels per second, so it feels the same at any zoom
+
     public override void _Ready() => ClampToMap();
+
+    public override void _Process(double delta)
+    {
+        // ui_* actions are bound to the arrow keys by default.
+        var dir = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
+        if (dir == Vector2.Zero) return;
+        Position += dir * KeyPanSpeed * (float)delta / Zoom;
+        ClampToMap();
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {

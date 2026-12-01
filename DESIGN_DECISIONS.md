@@ -6,6 +6,10 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Engine: Godot 4.7.2 (.NET build), C#. The GDD's Unity references are outdated.
 - Scale: 16 px = 1 m (Godot 2D: 1 unit = 1 px). Terrain tiles 64 × 64 px. Test map 1600 × 1600 px.
 - Platform: PC only.
+- Game logic runs on a fixed 30 Hz tick (`_PhysicsProcess`); soldiers are drawn smoothly between ticks.
+  All tuning values per second are therefore frame-rate independent.
+- Each tick, `Main` snapshots all soldiers into `UnitIndex` (plain arrays + 4 m grid). Systems that need
+  "who is near X" (spacing now; targeting, vision, capture later) query it instead of looping over everyone.
 
 ## Camera
 - Mouse wheel zooms toward the cursor. Hold right mouse button and drag to pan. Subject to change.
@@ -31,6 +35,9 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Vision ranges and fog of war are in. First playable: circular vision, enemy visible only with
   clear line of sight within range, simple circle-cut overlay, AI sees everything.
 - Walls block line of sight. No enterable buildings yet.
+- Every map object under `Map/Obstacles` blocks movement (including trees and bushes; water tiles too).
+  Objects in the `blocks_vision` group also block sight: buildings, walls, trees and bushes do;
+  boulders and sandbags (low cover) don't. Toggle per object in Godot's Node > Groups tab.
 
 ## Objective and victory
 - One circular zone, one third of the map area (radius ≈ 32.6 m / 521 px), map centre.
