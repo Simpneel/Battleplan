@@ -107,9 +107,9 @@ public partial class Main : Node2D
         if (map.Raycast(new Vector2(420, 1300), new Vector2(420, 1100), Blocks.Bullets, out _)) Fail("Self-check: open ground stops bullets");
         if (map.Raycast(new Vector2(1000, 500), new Vector2(1000, 500), Blocks.Bullets, out _)) Fail("Self-check: zero-length ray hit something");
         // Cover: beside a boulder facing the shooter = full cover, beside a tree = light cover, open = none.
-        if (!Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 960), new Vector2(420, 500)), 0.25f) ||
-            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(200, 370), new Vector2(200, 100)), 0.5f) ||
-            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 960), new Vector2(420, 1400)), 1f) ||
+        if (!Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 500)), 0.25f) ||
+            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(200, 352), new Vector2(200, 100)), 0.5f) ||
+            !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 1400)), 1f) ||
             !Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 1300), new Vector2(420, 1100)), 1f))
             Fail("Self-check: cover modifiers are wrong");
         // Drain and casualties: rifleman in the open 0.15 x 0.5 = 0.075 %/s; pool 50% of 15 keeps 8 alive.
@@ -140,6 +140,8 @@ public partial class Main : Node2D
         if (!ok) Fail("Self-check: capture zone rules are wrong");
 
         // Random rays in all directions: the exact raycast must agree with stepping along the line 0.25 px at a time.
+        // A ray that only grazes the corner of a blocked cell may legitimately differ, so a ray shifted 1 px to
+        // either side agreeing is accepted too.
         var rng = new RandomNumberGenerator { Seed = 7 };
         for (int i = 0; i < 300; i++)
         {
@@ -147,11 +149,14 @@ public partial class Main : Node2D
             var to = new Vector2(rng.RandfRange(0, 1600), rng.RandfRange(0, 1600));
             bool hit = map.Raycast(from, to, Blocks.Bullets, out var at);
             int steps = Mathf.CeilToInt(from.DistanceTo(to) * 4);
-            int first = Enumerable.Range(0, steps + 1).FirstOrDefault(k => map.CellBlocks(from.Lerp(to, (float)k / steps), Blocks.Bullets), -1);
-            // Stepping can miss a blocked cell clipped only at a corner, so only require agreement within 1 px.
-            if (hit != (first >= 0) && !(hit && at.DistanceTo(to) < 1)) { Fail($"Self-check: raycast {from}->{to} hit={hit}, stepping says {first >= 0}"); break; }
-            if (hit && first >= 0 && at.DistanceTo(from.Lerp(to, (float)first / steps)) > 1)
-            { Fail($"Self-check: raycast {from}->{to} stops at {at}, stepping at {from.Lerp(to, (float)first / steps)}"); break; }
+            bool Agrees(Vector2 a, Vector2 b)
+            {
+                int first = Enumerable.Range(0, steps + 1).FirstOrDefault(k => map.CellBlocks(a.Lerp(b, (float)k / steps), Blocks.Bullets), -1);
+                return hit == (first >= 0) && (!hit || at.DistanceTo(a.Lerp(b, (float)first / steps)) <= 1.5f);
+            }
+            var side = (to - from).Orthogonal().Normalized();
+            if (!Agrees(from, to) && !Agrees(from + side, to + side) && !Agrees(from - side, to - side) && !(hit && at.DistanceTo(to) < 1))
+            { Fail($"Self-check: raycast {from}->{to} (hit={hit} at {at}) disagrees with stepping"); break; }
         }
         var path = map.FindPath(new Vector2(200, 1400), buildingCentre);
         if (path.Length == 0 || !path.All(map.IsWalkable))

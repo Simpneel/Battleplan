@@ -74,6 +74,9 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   boulders and sandbags (low cover) don't. Objects in the `blocks_bullets` group stop bullets:
   buildings, walls, boulders and sandbags do; trees and bushes don't. Toggle per object in Godot's Node > Groups tab.
 - Bullets: obstacles never move, so where a shot stops is decided once when it is fired (`Map.Raycast`).
+- Obstacle footprints follow the art: a 1 m cell is blocked when about half of it is covered by the object
+  (ColorRect area, or sprite pixels at least half opaque). Transparent sprite corners and faint shadows don't
+  block, so soldiers standing right in front of cover are not treated as inside or behind it.
 
 ## Objective and victory
 - One circular zone, one third of the map area (radius ≈ 32.6 m / 521 px), centred on the crossroads

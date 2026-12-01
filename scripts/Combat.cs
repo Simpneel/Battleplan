@@ -36,6 +36,8 @@ public static class Combat
         Heal(main, dt);
         ApplyCasualties(main, enemySide: false);
         ApplyCasualties(main, enemySide: true);
+        // Drop targets killed this tick right away instead of at each soldier's next sensing round.
+        foreach (var s in Soldier.All) if (s.Target is { Dead: true }) s.Target = null;
     }
 
     private static void Sense(Soldier s, Main main)

@@ -5,8 +5,8 @@ using Godot;
 public enum Blocks : byte { None = 0, Vision = 1, Bullets = 2 }
 
 // Movement, vision and bullet grid over the map: 1 cell = 16 px = 1 m.
-// Every ColorRect or Sprite2D under "Obstacles" blocks movement. Those in the "blocks_vision" group
-// also block sight; those in the "blocks_bullets" group also stop bullets.
+// Every ColorRect or Sprite2D under "Obstacles" blocks movement over the cells its art covers (AddObstacle).
+// Those in the "blocks_vision" group also block sight; those in the "blocks_bullets" group also stop bullets.
 public partial class Map : Node2D
 {
     public const int CellPx = 16;
@@ -25,27 +25,73 @@ public partial class Map : Node2D
         _blocks = new Blocks[SizeCells.X * SizeCells.Y];
 
         foreach (var node in GetNode("Obstacles").GetChildren())
-        {
-            Rect2 rect;
-            if (node is ColorRect r) rect = r.GetGlobalRect();
-            else if (node is Sprite2D s) rect = s.GlobalTransform * s.GetRect();
-            else continue;
-            var from = (Vector2I)(rect.Position / CellPx).Floor();
-            var to = (Vector2I)(rect.End / CellPx).Ceil();
-            var cells = new Rect2I(from, to - from).Intersection(_grid.Region);
-            _grid.FillSolidRegion(cells);
-            var flags = (node.IsInGroup("blocks_vision") ? Blocks.Vision : 0) | (node.IsInGroup("blocks_bullets") ? Blocks.Bullets : 0);
-            if (flags == Blocks.None) continue;
-            for (int y = cells.Position.Y; y < cells.End.Y; y++)
-                for (int x = cells.Position.X; x < cells.End.X; x++)
-                    _blocks[y * SizeCells.X + x] |= flags;
-        }
+            if (node is ColorRect or Sprite2D) AddObstacle((CanvasItem)node);
 
         // Water tiles (atlas 3,0 in tiles.png) are impassable.
         var ground = GetNode<TileMapLayer>("../Ground");
         int cellsPerTile = ground.TileSet.TileSize.X / CellPx;
         foreach (var tile in ground.GetUsedCellsById(0, new Vector2I(3, 0)))
             _grid.FillSolidRegion(new Rect2I(tile * cellsPerTile, Vector2I.One * cellsPerTile).Intersection(_grid.Region));
+    }
+
+    private readonly System.Collections.Generic.Dictionary<Texture2D, Image> _alpha = new();
+
+    // Marks the cells an obstacle really covers: a cell counts when at least 7 of 16 sample points in it fall on
+    // the object (inside a ColorRect, or on a sprite pixel that is at least half opaque). This follows the art -
+    // round canopies, no transparent corners or faint shadows - instead of the object's whole bounding rectangle,
+    // so soldiers standing right in front of cover aren't treated as inside or behind it.
+    private void AddObstacle(CanvasItem item)
+    {
+        Rect2 rect;
+        System.Func<Vector2, bool> covers;
+        if (item is ColorRect r)
+        {
+            rect = r.GetGlobalRect();
+            covers = rect.HasPoint;
+        }
+        else
+        {
+            var s = (Sprite2D)item;
+            var local = s.GetRect();
+            rect = s.GlobalTransform * local;
+            var toLocal = s.GlobalTransform.AffineInverse();
+            if (!_alpha.TryGetValue(s.Texture, out var img))
+            {
+                img = s.Texture.GetImage();
+                if (img.IsCompressed()) img.Decompress();
+                _alpha[s.Texture] = img;
+            }
+            covers = p =>
+            {
+                var px = toLocal * p - local.Position;
+                return px.X >= 0 && px.Y >= 0 && px.X < img.GetWidth() && px.Y < img.GetHeight() && img.GetPixel((int)px.X, (int)px.Y).A >= 0.5f;
+            };
+        }
+        var flags = (item.IsInGroup("blocks_vision") ? Blocks.Vision : 0) | (item.IsInGroup("blocks_bullets") ? Blocks.Bullets : 0);
+        var from = (Vector2I)(rect.Position / CellPx).Floor();
+        var to = (Vector2I)(rect.End / CellPx).Ceil();
+        var area = new Rect2I(from, to - from).Intersection(_grid.Region);
+        int marked = 0;
+        for (int y = area.Position.Y; y < area.End.Y; y++)
+            for (int x = area.Position.X; x < area.End.X; x++)
+            {
+                int hits = 0;
+                for (int sy = 0; sy < 4; sy++)
+                    for (int sx = 0; sx < 4; sx++)
+                        if (covers(new Vector2(x * CellPx + 2 + sx * 4, y * CellPx + 2 + sy * 4))) hits++;
+                if (hits < 7) continue;
+                MarkCell(new Vector2I(x, y), flags);
+                marked++;
+            }
+        // Something thinner than half a cell still blocks the cell under its centre.
+        if (marked == 0) MarkCell((Vector2I)(rect.GetCenter() / CellPx).Floor(), flags);
+    }
+
+    private void MarkCell(Vector2I c, Blocks flags)
+    {
+        if (!_grid.IsInBoundsv(c)) return;
+        _grid.SetPointSolid(c);
+        _blocks[c.Y * SizeCells.X + c.X] |= flags;
     }
 
     public bool IsWalkable(Vector2 p)
@@ -140,13 +186,20 @@ public partial class Map : Node2D
         if (IsWalkable(p)) return p;
         var c = (Vector2I)(p / CellPx).Floor().Clamp(Vector2.Zero, SizeCells - Vector2I.One);
         for (int r = 1; r < Mathf.Max(SizeCells.X, SizeCells.Y); r++)
+        {
+            // Closest walkable cell centre in the ring at distance r (not just the first found).
+            Vector2? best = null;
             for (int dx = -r; dx <= r; dx++)
                 for (int dy = -r; dy <= r; dy++)
                 {
                     if (Mathf.Abs(dx) != r && Mathf.Abs(dy) != r) continue; // only the ring at distance r
                     var n = c + new Vector2I(dx, dy);
-                    if (_grid.IsInBoundsv(n) && !_grid.IsPointSolid(n)) return (Vector2)n * CellPx + _grid.Offset;
+                    if (!_grid.IsInBoundsv(n) || _grid.IsPointSolid(n)) continue;
+                    var centre = (Vector2)n * CellPx + _grid.Offset;
+                    if (best == null || centre.DistanceSquaredTo(p) < best.Value.DistanceSquaredTo(p)) best = centre;
                 }
+            if (best != null) return best.Value;
+        }
         return p;
     }
 
