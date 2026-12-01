@@ -1,15 +1,19 @@
 using Godot;
 
-// Movement and vision grid over the map: 1 cell = 16 px = 1 m.
-// Every ColorRect or Sprite2D under "Obstacles" blocks movement; those in the "blocks_vision" group also block sight.
+// What a map cell stops besides movement.
+[System.Flags]
+public enum Blocks : byte { None = 0, Vision = 1, Bullets = 2 }
+
+// Movement, vision and bullet grid over the map: 1 cell = 16 px = 1 m.
+// Every ColorRect or Sprite2D under "Obstacles" blocks movement. Those in the "blocks_vision" group
+// also block sight; those in the "blocks_bullets" group also stop bullets.
 public partial class Map : Node2D
 {
     public const int CellPx = 16;
-    public const string BlocksVisionGroup = "blocks_vision";
     [Export] public Vector2I SizeCells = new(100, 100);
 
     private readonly AStarGrid2D _grid = new();
-    private bool[] _blocksVision = null!;
+    private Blocks[] _blocks = null!;
 
     public override void _Ready()
     {
@@ -18,7 +22,7 @@ public partial class Map : Node2D
         _grid.Offset = _grid.CellSize / 2; // path points at cell centres
         _grid.DiagonalMode = AStarGrid2D.DiagonalModeEnum.OnlyIfNoObstacles;
         _grid.Update();
-        _blocksVision = new bool[SizeCells.X * SizeCells.Y];
+        _blocks = new Blocks[SizeCells.X * SizeCells.Y];
 
         foreach (var node in GetNode("Obstacles").GetChildren())
         {
@@ -30,10 +34,11 @@ public partial class Map : Node2D
             var to = (Vector2I)(rect.End / CellPx).Ceil();
             var cells = new Rect2I(from, to - from).Intersection(_grid.Region);
             _grid.FillSolidRegion(cells);
-            if (!node.IsInGroup(BlocksVisionGroup)) continue;
+            var flags = (node.IsInGroup("blocks_vision") ? Blocks.Vision : 0) | (node.IsInGroup("blocks_bullets") ? Blocks.Bullets : 0);
+            if (flags == Blocks.None) continue;
             for (int y = cells.Position.Y; y < cells.End.Y; y++)
                 for (int x = cells.Position.X; x < cells.End.X; x++)
-                    _blocksVision[y * SizeCells.X + x] = true;
+                    _blocks[y * SizeCells.X + x] |= flags;
         }
 
         // Water tiles (atlas 3,0 in tiles.png) are impassable.
@@ -49,17 +54,68 @@ public partial class Map : Node2D
         return _grid.IsInBoundsv(cell) && !_grid.IsPointSolid(cell);
     }
 
-    // True if no vision-blocking cell lies on the straight line between a and b.
-    // shortcut: samples every quarter cell, so a line can slip through a blocker's exact corner; use a grid DDA if that shows.
-    public bool HasLineOfSight(Vector2 a, Vector2 b)
+    // True if the cell under p has any of 'mask' (e.g. "is this spot inside something that stops bullets").
+    public bool CellBlocks(Vector2 p, Blocks mask)
     {
-        int steps = Mathf.CeilToInt(a.DistanceTo(b) / (CellPx / 4f));
-        for (int i = 0; i <= steps; i++)
+        var cell = (Vector2I)(p / CellPx).Floor();
+        return _grid.IsInBoundsv(cell) && (_blocks[cell.Y * SizeCells.X + cell.X] & mask) != 0;
+    }
+
+    // GDD position modifier for a soldier at 'target' shot at from 'shooter': cover within ~2.5 m of the target,
+    // roughly toward the shooter (within 60 degrees). Bullet-stopping cover is full cover (0.25), vision-only
+    // cover such as trees is light cover (0.5), otherwise open ground (1). Cover exactly on the line of fire
+    // stops the shot entirely instead (see Raycast).
+    public float CoverModifier(Vector2 target, Vector2 shooter)
+    {
+        var toShooter = (shooter - target).Normalized();
+        var c = (Vector2I)(target / CellPx).Floor();
+        float best = 1f;
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                var n = c + new Vector2I(dx, dy);
+                if (!_grid.IsInBoundsv(n)) continue;
+                var flags = _blocks[n.Y * SizeCells.X + n.X];
+                if (flags == Blocks.None) continue;
+                var toCover = (Vector2)n * CellPx + _grid.Offset - target;
+                if (toCover.LengthSquared() > 40 * 40 || toCover.Normalized().Dot(toShooter) < 0.5f) continue;
+                best = Mathf.Min(best, (flags & Blocks.Bullets) != 0 ? 0.25f : 0.5f);
+            }
+        return best;
+    }
+
+    // True if no vision-blocking cell lies on the straight line between a and b.
+    public bool HasLineOfSight(Vector2 a, Vector2 b) => !Raycast(a, b, Blocks.Vision, out _);
+
+    // Walks every grid cell the segment a -> b passes through, in order (Amanatides-Woo grid traversal).
+    // Returns true and the entry point into the first cell that has any of 'mask', or false and hit = b.
+    // Use Blocks.Bullets for "where does this shot stop", Blocks.Vision for line of sight.
+    public bool Raycast(Vector2 a, Vector2 b, Blocks mask, out Vector2 hit)
+    {
+        var dir = b - a;
+        var cell = (Vector2I)(a / CellPx).Floor();
+        var end = (Vector2I)(b / CellPx).Floor();
+        int stepX = System.Math.Sign(dir.X), stepY = System.Math.Sign(dir.Y);
+        // t runs 0..1 along the segment; tMax is where the next cell border is crossed, tDelta the t per cell.
+        float tDeltaX = stepX != 0 ? CellPx / Mathf.Abs(dir.X) : float.PositiveInfinity;
+        float tDeltaY = stepY != 0 ? CellPx / Mathf.Abs(dir.Y) : float.PositiveInfinity;
+        float tMaxX = stepX != 0 ? ((cell.X + (stepX > 0 ? 1 : 0)) * CellPx - a.X) / dir.X : float.PositiveInfinity;
+        float tMaxY = stepY != 0 ? ((cell.Y + (stepY > 0 ? 1 : 0)) * CellPx - a.Y) / dir.Y : float.PositiveInfinity;
+        float t = 0;
+        while (true)
         {
-            var cell = (Vector2I)(a.Lerp(b, steps == 0 ? 0 : (float)i / steps) / CellPx).Floor();
-            if (_grid.IsInBoundsv(cell) && _blocksVision[cell.Y * SizeCells.X + cell.X]) return false;
+            if (_grid.IsInBoundsv(cell) && (_blocks[cell.Y * SizeCells.X + cell.X] & mask) != 0)
+            {
+                hit = a + dir * t;
+                return true;
+            }
+            if (cell == end) break;
+            if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDeltaX; cell.X += stepX; }
+            else { t = tMaxY; tMaxY += tDeltaY; cell.Y += stepY; }
+            if (t > 1) break;
         }
-        return true;
+        hit = b;
+        return false;
     }
 
     // Returns p if walkable, else the centre of a nearby walkable cell.

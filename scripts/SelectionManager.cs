@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 // Left click selects one friendly soldier, left drag selects all inside the box, Shift adds.
-// Right click (without dragging) orders the selection to move there.
+// Right click (without dragging): on a visible enemy = attack it; on the ground = move there (no firing on the way).
+// Keys 1-4 set the selection's behaviour: 1 Fire at will, 2 Hold position, 3 Attack, 4 Capture. F3 toggles the debug view.
 public partial class SelectionManager : Node2D
 {
     private const float DragThresholdPx = 4;
@@ -17,12 +18,34 @@ public partial class SelectionManager : Node2D
     public override void _Ready()
     {
         _map = GetNode<Map>("../Map");
-        GetNode<CameraController>("../Camera").RightClicked += OrderMove;
+        GetNode<CameraController>("../Camera").RightClicked += OnRightClick;
     }
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb)
+        _selected.RemoveAll(s => s.Dead);
+        if (e is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            Behavior? b = key.Keycode switch
+            {
+                Key.Key1 => Behavior.FireAtWill,
+                Key.Key2 => Behavior.Hold,
+                Key.Key3 => Behavior.Attack,
+                Key.Key4 => Behavior.Capture,
+                _ => null,
+            };
+            if (b is { } behavior && _selected.Count > 0)
+            {
+                foreach (var s in _selected) s.SetBehavior(behavior);
+                GameLog.Add($"{_selected.Count} soldier(s) set to {GameLog.BehaviorName(behavior)}");
+            }
+            if (key.Keycode == Key.F3)
+            {
+                Soldier.DebugView = !Soldier.DebugView;
+                GameLog.Add($"Debug view {(Soldier.DebugView ? "on" : "off")}");
+            }
+        }
+        else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb)
         {
             if (mb.Pressed)
             {
@@ -46,6 +69,10 @@ public partial class SelectionManager : Node2D
 
     private Rect2 DragRect() => new Rect2(_pressWorld, Vector2.Zero).Expand(GetGlobalMousePosition());
 
+    private static Soldier? SoldierAt(Vector2 point, bool enemy) =>
+        Soldier.All.Where(s => s.IsEnemy == enemy && s.ShownToPlayer && s.GlobalPosition.DistanceTo(point) <= Soldier.Radius + 2)
+                   .MinBy(s => s.GlobalPosition.DistanceTo(point));
+
     private void Select(bool additive)
     {
         if (!additive)
@@ -53,12 +80,9 @@ public partial class SelectionManager : Node2D
             foreach (var s in _selected) s.Selected = false;
             _selected.Clear();
         }
-        var mouse = GetGlobalMousePosition();
-        var friendly = Soldier.All.Where(s => !s.IsEnemy);
         var picked = _dragging
-            ? friendly.Where(s => DragRect().HasPoint(s.GlobalPosition))
-            : friendly.Where(s => s.GlobalPosition.DistanceTo(mouse) <= Soldier.Radius + 2)
-                      .OrderBy(s => s.GlobalPosition.DistanceTo(mouse)).Take(1);
+            ? Soldier.All.Where(s => !s.IsEnemy && DragRect().HasPoint(s.GlobalPosition))
+            : SoldierAt(GetGlobalMousePosition(), enemy: false) is { } one ? new[] { one } : [];
         foreach (var s in picked.Where(s => !s.Selected))
         {
             s.Selected = true;
@@ -66,14 +90,25 @@ public partial class SelectionManager : Node2D
         }
     }
 
-    private void OrderMove(Vector2 target)
+    private void OnRightClick(Vector2 point)
     {
+        _selected.RemoveAll(s => s.Dead);
+        if (SoldierAt(point, enemy: true) is { } enemy)
+        {
+            foreach (var s in _selected) s.SetBehavior(Behavior.Attack, enemy);
+            if (_selected.Count > 0) GameLog.Add($"{_selected.Count} soldier(s) attacking an enemy {GameLog.ClassName(enemy.Class)}");
+            return;
+        }
         var free = new List<Soldier>(_selected);
-        foreach (var slot in FormationSlots(target, free.Count))
+        if (free.Count > 0) GameLog.Add($"{free.Count} soldier(s) moving to ({point.X / Map.CellPx:0}, {point.Y / Map.CellPx:0}) m");
+        foreach (var slot in FormationSlots(point, free.Count))
         {
             var s = free.MinBy(u => u.SimPos.DistanceSquaredTo(slot))!;
             free.Remove(s);
-            s.FollowPath(_map.FindPath(s.SimPos, slot));
+            // A manual move overrides Attack and Capture; Fire at will and Hold resume on arrival.
+            if (s.Behavior is Behavior.Attack or Behavior.Capture) s.SetBehavior(Behavior.FireAtWill);
+            s.ManualMove = true;
+            s.MoveTo(_map, slot);
         }
     }
 

@@ -23,13 +23,39 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Units can pass through each other but are softly pushed apart when stopped.
 - 10–15 soldiers per side now; systems must scale to triple digits.
 - First playable classes: rifleman, machine gunner, medic.
+- Soldier markers are 16 × 16 px (matches the tile sheet art; replaces the GDD's 12 px).
 
 ## Health and casualties
 - One shared HP pool per side (design lead's call; to be revisited after the prototype).
 - HP drain uses the GDD's continuous decay formula (to be revisited).
+- **Damage model for the prototype (option 1a):** the drain formula alone decides damage. Bullets are
+  visual only. A shooter drains the target side's pool only while its line of fire is not blocked by
+  `blocks_bullets` cover. This is deliberately built as specified so the team can judge the drain model
+  in play; the programming lead expects to replace it with per-bullet hits.
+- **Cover modifiers:** hard cover already stops shots completely. The GDD's position modifiers apply to a
+  soldier within ~2 m of a cover object on the side away from the shooter: boulders, sandbags and walls
+  are full cover (×0.25), trees and bushes light cover (×0.5). Flanking (×1.5) is deferred.
+  Provisional: changes when bullets start doing the damage.
 - Casualties: soldiers alive = ceil(pool% × starting count). When the count drops, the soldier
   with the most pool damage dealt while it was targeted dies. Dead soldiers stay dead.
 - Medics heal the pool by 0.25% per medic every 10 s.
+
+## Firing and behaviour (first playable)
+- Soldiers fire automatically at the nearest visible enemy in range, preferring one with a clear line of fire.
+- Standard move: no firing while walking (firing on the move is the later "Move & Fire" ability).
+- Behaviours for selected soldiers, keys 1-4 (stay until changed):
+  1 Fire at will (default: stay, fire, don't chase) · 2 Hold position (as 1, incoming damage x0.8)
+  · 3 Attack (walk toward the nearest visible enemy until in range with a clear shot, then fire)
+  · 4 Capture (walk to a spot on own side's half of the zone, then fire from there).
+- Right-click ground: move there without firing; Fire at will / Hold resume on arrival, Attack / Capture
+  switch to Fire at will. Right-click a visible enemy: Attack that soldier. F3: debug view (behaviour letter, target line).
+- Visual fire rates (damage is the drain): rifle every ~1.2 s, machine gun bursts of 5 every ~1.5 s, medic every ~2 s.
+- Enemy AI commander (every 0.5 s, uses the same behaviours): zone held by enemy -> soldiers inside Hold,
+  others Capture; otherwise machine gunners already inside Hold and everyone else Captures.
+  Retreat/regroup when losing and medics following groups are not in yet.
+- Bullet sprites (visual only) stay no bigger than the 16 px soldiers: rifleman `bullet_*_1` (4 × 10),
+  machine gunner `bullet_*_2` (8 × 14), medic `bullet_*_1`. Size 6 (8 × 18) is unused.
+- Enemy AI: advance to the objective, fight what it sees, defend once it owns the zone.
 
 ## Fog of war
 - Vision ranges and fog of war are in. First playable: circular vision, enemy visible only with
@@ -37,14 +63,22 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Walls block line of sight. No enterable buildings yet.
 - Every map object under `Map/Obstacles` blocks movement (including trees and bushes; water tiles too).
   Objects in the `blocks_vision` group also block sight: buildings, walls, trees and bushes do;
-  boulders and sandbags (low cover) don't. Toggle per object in Godot's Node > Groups tab.
+  boulders and sandbags (low cover) don't. Objects in the `blocks_bullets` group stop bullets:
+  buildings, walls, boulders and sandbags do; trees and bushes don't. Toggle per object in Godot's Node > Groups tab.
+- Bullets: obstacles never move, so where a shot stops is decided once when it is fired (`Map.Raycast`).
 
 ## Objective and victory
-- One circular zone, one third of the map area (radius ≈ 32.6 m / 521 px), map centre.
-- All troops are eligible. One side present: progress fills in 30 s. Both present: paused.
-  Empty: drops back toward neutral at 1% per second.
-- Owning the zone starts a 60 s timer; if no enemy enters the zone before it ends, the owner wins.
-  An enemy entering resets the timer (assumed; confirm).
+- One circular zone, one third of the map area (radius ≈ 32.6 m / 521 px), centred on the crossroads
+  (864, 800). Drawn on the map in the colour of the side capturing/owning it; a HUD bar shows progress.
+- All troops are eligible. The side currently building progress is the "dominant" side.
+  - Only the dominant side inside: progress fills (30 s from 0 to 100%).
+  - Other side inside but not outnumbering the dominant side: paused.
+  - Other side outnumbers the dominant side: progress drains back to 0; at 0 the other side becomes
+    dominant and starts building its own progress.
+  - Zone empty and not yet owned: progress drops back toward neutral at 1% per second.
+- Reaching 100% makes that side the owner and starts a 60 s hold timer. The timer runs while no enemy is
+  inside, pauses while enemies are inside, and the owner wins when it reaches 0. If enemies outnumber the
+  owner and drain the progress below 100%, ownership is lost and the timer resets (assumed).
 - Win: enemy wiped out, or the hold timer completes. Lose: own pool reaches 0, or Retreat.
 
 ## Starting stats (guesses, tune in playtests)
@@ -59,7 +93,8 @@ Per side: 10 riflemen, 3 machine gunners, 2 medics.
 | Max drain (pool %/s) | 0.15 | 0.40 | 0.05 |
 
 ## Open
-- Soldier marker size: GDD says 12 × 12 px, tile sheet uses 16 × 16 px.
+- Drain does not scale with army size: each shooter drains a fixed % of the whole pool, so 300 soldiers
+  per side empty a pool ~20x faster than 15 per side. Another point for per-bullet damage.
 - Stone wall art is side-on and 78 px deep; needs a 16–32 px top-down piece.
-- Cover rules (directional? flanking?) and standard-move firing: undecided.
+- Flanking modifier, suppression, and replacing the drain model with per-bullet damage.
 - Water on the first map?
