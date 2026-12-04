@@ -12,21 +12,18 @@ using System.Collections.Generic;
 //   ACT (every tick):
 //     If standing still with a target in range, "fire": drain the other side's HP pool (the GDD formula),
 //     and now and then launch a bullet sprite just for looks.
-// Then: medics heal every 10 s, and soldiers die when their side's pool drops (see ApplyCasualties).
+// Then: medics heal every few seconds, and soldiers die when their side's pool drops (see ApplyCasualties).
 //
 // Damage model (DESIGN_DECISIONS.md, "option 1a"): the GDD's drain formula alone decides damage. A shot whose
 // line of fire is blocked by bullet-stopping cover drains nothing. Bullets are only visual.
 //
 // This is a "static class": there's only one, and it keeps no per-soldier data of its own — that lives
-// in each Soldier. To change healing or the Hold bonus, change the constants just below.
+// in each Soldier. Healing and the Hold bonus come from data/battle_rules.tres (BattleRules.cs).
 // =====================================================================================================
 public static class Combat
 {
     public const int SenseEveryTicks = 6;          // 30 ticks/s ÷ 6 = each soldier senses 5 times a second
-    public const float HealPerMedic = 0.25f;       // % of the pool each medic heals...
-    private const float HealIntervalSeconds = 10f; // ...every this many seconds
     public const float HealFlashSeconds = 1.5f;    // length of the green healing animation
-    private const float HoldModifier = 0.8f;       // soldiers on Hold take 80% damage (the GDD's "dig in")
     private const float MaxVisionPx = 20 * 16f;    // the longest vision of any class (20 m)
     private const float SeekRangePx = 60 * 16f;    // Attack behaviour looks this far (60 m) for enemies to chase
 
@@ -301,7 +298,7 @@ public static class Combat
 
     private static float ActionModifier(Soldier target)
     {
-        if (target.Behavior == Behavior.Hold && !target.IsMoving) return HoldModifier;
+        if (target.Behavior == Behavior.Hold && !target.IsMoving) return BattleRules.Current.HoldModifier;
         return 1f;
     }
 
@@ -310,8 +307,9 @@ public static class Combat
     private static void Heal(Main main, float seconds)
     {
         _healTimer += seconds;
-        if (_healTimer < HealIntervalSeconds) return;
-        _healTimer -= HealIntervalSeconds;
+        float interval = BattleRules.Current.HealIntervalSeconds;
+        if (_healTimer < interval) return;
+        _healTimer -= interval;
 
         main.FriendlyPool = HealPool(main.FriendlyPool, false);
         main.EnemyPool = HealPool(main.EnemyPool, true);
@@ -327,7 +325,7 @@ public static class Combat
         }
         if (medics == 0 || pool <= 0 || pool >= 100) return pool;
 
-        float healed = Mathf.Min(100, pool + HealPerMedic * medics);
+        float healed = Mathf.Min(100, pool + BattleRules.Current.HealPercentPerMedic * medics);
         foreach (Soldier soldier in Soldier.All)
         {
             if (soldier.Class == UnitClass.Medic && soldier.IsEnemy == enemySide) soldier.HealFlash = HealFlashSeconds;

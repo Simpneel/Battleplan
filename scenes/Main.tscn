@@ -458,7 +458,7 @@ text = "Plan before the fight: the battle is paused.
 Select soldiers and press 1-4 to set their behaviour,
 or right-click to give move orders - they start moving when the battle starts.
 
-Win by holding the zone for 60 s or wiping out the enemy."
+Win by holding the zone for {hold_seconds} s or wiping out the enemy."
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="HUD/StartPanel/Box"]

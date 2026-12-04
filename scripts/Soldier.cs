@@ -325,7 +325,7 @@ public partial class Soldier : Node2D
             float progress = 1 - HealFlash / Combat.HealFlashSeconds; // 0 at the start, 1 at the end
             Color green = new Color(0.5f, 1f, 0.5f, 1 - progress);
             DrawArc(Vector2.Zero, Radius + 4 + progress * 24, 0, Mathf.Tau, 32, green, 2);
-            string healText = "+" + Combat.HealPerMedic.ToString("0.##") + "%";
+            string healText = "+" + BattleRules.Current.HealPercentPerMedic.ToString("0.##") + "%";
             DrawString(ThemeDB.FallbackFont, new Vector2(-16, -14 - progress * 16), healText, HorizontalAlignment.Left, -1, 11, green);
         }
 

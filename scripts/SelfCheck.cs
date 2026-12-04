@@ -77,13 +77,15 @@ public static class SelfCheck
         if (map.Raycast(new Vector2(1000, 500), new Vector2(1000, 500), Blocks.Bullets, out unused)) Fail("Self-check: zero-length ray hit something");
     }
 
-    // Beside a boulder facing the shooter = full cover (0.25); beside a tree = light cover (0.5);
-    // boulder behind you, or open ground = no cover (1).
+    // Beside a boulder facing the shooter = full cover; beside a tree = light cover; boulder behind you, or
+    // open ground = no cover (1). The expected values are whatever data/battle_rules.tres says.
+    // (Assumes CoverReachMeters is at least 1.5 m: the test soldiers stand that far from the cover.)
     private static void CheckCover(Map map)
     {
+        BattleRules rules = BattleRules.Current;
         bool ok = true;
-        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 500)), 0.25f);
-        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(200, 352), new Vector2(200, 100)), 0.5f);
+        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 500)), rules.FullCover);
+        ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(200, 352), new Vector2(200, 100)), rules.LightCover);
         ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 944), new Vector2(420, 1400)), 1f);
         ok &= Mathf.IsEqualApprox(map.CoverModifier(new Vector2(420, 1300), new Vector2(420, 1100)), 1f);
         if (!ok) Fail("Self-check: cover modifiers are wrong");
@@ -100,10 +102,14 @@ public static class SelfCheck
         if (!ok) Fail("Self-check: drain or casualty maths is wrong");
     }
 
-    // Plays the capture rules through a made-up sequence of who is in the zone.
+    // Plays the capture rules through a made-up sequence of who is in the zone. It uses the standard rule
+    // values written in BattleRules.cs (30 s capture, 60 s hold, 1%/s decay), not the editable .tres file,
+    // so tuning the file never breaks this check.
     private static void CheckCaptureRules()
     {
+        BattleRules standardRules = new BattleRules();
         Objective zone = new Objective();
+        zone.UseRules(standardRules);
         bool ok = true;
 
         RunZone(zone, 2, 0, 15);  // 2 friendlies alone for 15 s -> half captured
@@ -115,11 +121,12 @@ public static class SelfCheck
         RunZone(zone, 0, 3, 30);  // enemy alone captures
         ok &= zone.HeldBy == Side.Enemy && zone.Progress == 1 && zone.Winner == Side.None;
         RunZone(zone, 1, 3, 30);  // a friendly inside (outnumbered) pauses the hold timer
-        ok &= zone.Winner == Side.None && zone.HoldLeft > Objective.HoldSeconds - 0.1f;
+        ok &= zone.Winner == Side.None && zone.HoldLeft > standardRules.HoldSeconds - 0.1f;
         RunZone(zone, 0, 0, 61);  // empty held zone: no decay, the timer finishes
         ok &= zone.Winner == Side.Enemy && zone.Progress == 1;
 
         Objective decay = new Objective();
+        decay.UseRules(standardRules);
         RunZone(decay, 1, 0, 5);   // 5 s alone -> about 16.7%
         RunZone(decay, 0, 0, 10);  // 10 s empty -> loses 10%
         ok &= Mathf.IsEqualApprox(decay.Progress, 5f / 30 - 0.1f, 0.01f);

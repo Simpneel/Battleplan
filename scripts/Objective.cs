@@ -15,21 +15,24 @@ public enum Side
 // Every tick it counts the soldiers of each side inside the circle and applies the capture rules
 // (DESIGN_DECISIONS.md, "Objective and victory"):
 //   - The side currently building progress is the "dominant" side.
-//   - Only the dominant side inside ............ progress goes up (0% to 100% in 30 s).
+//   - Only the dominant side inside ............ progress goes up (0% to 100% in CaptureSeconds).
 //   - Other side inside but not outnumbering .... paused.
 //   - Other side outnumbers the dominant side ... progress drains to 0, then the other side becomes dominant.
-//   - Nobody inside and not captured yet ........ progress slowly drops (1% per second).
-//   - At 100% the dominant side holds the zone. Holding it for 60 s with no enemy inside wins the battle.
+//   - Nobody inside and not captured yet ........ progress slowly drops (NeutralDecayPercentPerSecond).
+//   - At 100% the dominant side holds the zone. Holding it for HoldSeconds with no enemy inside wins.
+// The numbers (radius, capture time, hold time, decay) come from data/battle_rules.tres (BattleRules.cs).
 // It also draws the circle, the progress ring and the centre dot.
 // =====================================================================================================
 public partial class Objective : Node2D
 {
-    public const float CaptureSeconds = 30f;          // time to go from 0% to 100%
-    public const float NeutralDecayPerSecond = 0.01f; // 1% per second when nobody is inside
-    public const float HoldSeconds = 60f;             // hold this long to win
+    // The rules in use (normally data/battle_rules.tres; SelfCheck.cs swaps in fixed test values).
+    public BattleRules Rules { get; private set; }
 
-    // A quarter of the 1600 x 1600 map's area: radius = square root of (1600 x 1600 / 4 / pi) = 451 px.
-    [Export] public float RadiusPx = 451f;
+    // The zone's radius in pixels, from the rules file.
+    public float RadiusPx
+    {
+        get { return Rules.ZoneRadiusPx; }
+    }
 
     // Direction from the zone centre toward the friendly spawn (Main.cs sets it). Enemy soldiers stand on
     // the opposite half of the zone.
@@ -39,13 +42,26 @@ public partial class Objective : Node2D
     public Side Dominant { get; private set; }               // side building progress right now
     public float Progress { get; private set; }              // 0 to 1 (0% to 100%)
     public Side HeldBy { get; private set; }                 // set when progress reaches 100%
-    public float HoldLeft { get; private set; } = HoldSeconds; // seconds of holding still needed to win
+    public float HoldLeft { get; private set; }              // seconds of holding still needed to win
     public Side Winner { get; private set; }                 // set when the hold timer runs out
     public int FriendlyInside { get; private set; }
     public int EnemyInside { get; private set; }
 
     private readonly List<int> _soldiersInside = new List<int>(); // reused every tick
     private Main _main;
+
+    // A "constructor": runs when the zone object is created, before anything else.
+    public Objective()
+    {
+        UseRules(BattleRules.Current);
+    }
+
+    // Switches to a different set of rules and restarts the hold timer. Only SelfCheck.cs calls this directly.
+    public void UseRules(BattleRules rules)
+    {
+        Rules = rules;
+        HoldLeft = rules.HoldSeconds;
+    }
 
     public override void _Ready()
     {
@@ -117,18 +133,18 @@ public partial class Objective : Node2D
             // Nobody inside. Unfinished progress slowly drops back; a captured zone stays captured.
             if (HeldBy == Side.None)
             {
-                Progress = Mathf.Max(0, Progress - NeutralDecayPerSecond * seconds);
+                Progress = Mathf.Max(0, Progress - Rules.NeutralDecayPercentPerSecond / 100f * seconds);
                 if (Progress == 0) Dominant = Side.None;
             }
         }
         else if (theirs > mine)
         {
             // Outnumbered: progress drains. If the zone was held, it's lost and the hold timer resets.
-            Progress -= seconds / CaptureSeconds;
+            Progress -= seconds / Rules.CaptureSeconds;
             if (HeldBy != Side.None)
             {
                 HeldBy = Side.None;
-                HoldLeft = HoldSeconds;
+                HoldLeft = Rules.HoldSeconds;
             }
             // Drained to 0: the other side takes over and starts building its own progress.
             if (Progress <= 0)
@@ -142,7 +158,7 @@ public partial class Objective : Node2D
         {
             // Only the dominant side is inside: build progress. (0.9999 instead of 1 because adding small
             // numbers many times can end up at 0.99999 instead of exactly 1.)
-            Progress = Mathf.Min(1, Progress + seconds / CaptureSeconds);
+            Progress = Mathf.Min(1, Progress + seconds / Rules.CaptureSeconds);
             if (Progress >= 0.9999f)
             {
                 Progress = 1;
@@ -167,12 +183,12 @@ public partial class Objective : Node2D
         }
         if (HeldBy != oldHeldBy)
         {
-            if (HeldBy != Side.None) GameLog.Add("Zone: captured by " + SideLabel(HeldBy) + ", 60 s hold timer started");
+            if (HeldBy != Side.None) GameLog.Add("Zone: captured by " + SideLabel(HeldBy) + ", " + Rules.HoldSeconds + " s hold timer started");
             else GameLog.Add("Zone: " + SideLabel(oldHeldBy) + " lost the zone");
         }
         if (Winner != oldWinner)
         {
-            GameLog.Add("Zone: held for 60 s by " + SideLabel(Winner));
+            GameLog.Add("Zone: held for " + Rules.HoldSeconds + " s by " + SideLabel(Winner));
         }
     }
 

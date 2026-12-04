@@ -23,6 +23,7 @@ The game starts paused in a **planning** phase. Press **Start battle** (or Enter
 | `scenes/Main.tscn` | The battle *scene*: the map, the objects on it, the camera and the HUD. Open it in Godot to see everything. |
 | `scripts/` | All the C# code. One file per *class*; each file starts with a comment saying what it does. |
 | `data/units/` | The soldier stats (`rifleman.tres`, `machine_gunner.tres`, `medic.tres`). **Change numbers here, not in code.** |
+| `data/battle_rules.tres` | The battle rules: capture zone size and timings, healing, cover and Hold modifiers. Also edited in the Inspector. |
 | `assets/` | Art: map tiles, trees, boulders, bullet sprites. |
 | `DESIGN_DECISIONS.md` | Every game-design rule we agreed on (what the code is supposed to do). |
 | `ARCHITECTURE.md` | This guide (how the code does it). |
@@ -57,6 +58,7 @@ Some code has no node of its own. These are helpers that other scripts call:
 | `UnitIndex.cs` | A fast "who is near this point?" lookup, rebuilt every tick. |
 | `UnitClass.cs` | The list of soldier classes and behaviours, and loading their stats. |
 | `UnitClassStats.cs` | Describes what a `.tres` stats file contains. |
+| `BattleRules.cs` | Describes what `data/battle_rules.tres` contains, and loads it (`BattleRules.Current`). |
 | `GameLog.cs` | Writes lines into the log in the side panel. |
 | `SelfCheck.cs` | Tests the game runs on itself at startup (see section 8). |
 | `StressTest.cs` | A big 300-vs-300 battle for measuring speed (see section 8). |
@@ -153,8 +155,9 @@ the Retreat button and the results screen.
 | Move or add a building, wall, boulder or tree | `scenes/Main.tscn` → `Map/Obstacles` | Drag it in the editor. New objects must be **under `Map/Obstacles`** to block anything. |
 | Make an object block (or stop blocking) sight or bullets | Select it → **Node** tab → **Groups** | Add/remove `blocks_vision` or `blocks_bullets`. |
 | Paint water, grass or road | `scenes/Main.tscn` → `Ground` | Use Godot's TileMap painting tools. Water can't be walked on. |
-| Change the zone size, capture time or hold time | `scripts/Objective.cs` (top of the file) | `RadiusPx` (also editable in the Inspector), `CaptureSeconds`, `HoldSeconds`. |
-| Change healing | `scripts/Combat.cs` (top of the file) | `HealPerMedic`, `HealIntervalSeconds`. |
+| Change the zone size, capture time, hold time or decay | `data/battle_rules.tres` | Double-click it, edit **Capture zone** in the Inspector. No code. |
+| Change healing | `data/battle_rules.tres` | **Healing** section in the Inspector. |
+| Change cover or Hold damage reduction | `data/battle_rules.tres` | **Damage modifiers** section (full cover, light cover, how close cover must be, Hold). |
 | Change what the enemy AI does | `scripts/EnemyCommander.cs` | The rules are in `_PhysicsProcess`, explained line by line. |
 | Change text, colours or layout of the HUD | `scenes/Main.tscn` → `HUD` | Select a label/panel and edit it in the Inspector. |
 | Change the controls text in the side panel | `scenes/Main.tscn` → `HUD/SidePanel/Box/Controls` | Edit its `Text` in the Inspector. |

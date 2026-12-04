@@ -6,7 +6,7 @@ using Godot;
 //   - At the start it spawns both armies, runs the self-check and pauses the game for PLANNING.
 //   - StartBattle() (the Start button) un-pauses it. From then on, 30 times a second, _PhysicsProcess runs
 //     one "tick" of the game (see ARCHITECTURE.md, section 4 for the full order).
-//   - The battle is OVER when a side holds the zone for 60 s, a side's HP pool reaches 0, or the player
+//   - The battle is OVER when a side holds the zone long enough, a side's HP pool reaches 0, or the player
 //     retreats. Then the game pauses again and the HUD shows the results.
 //
 // Each side has one shared HP pool, in percent (FriendlyPool / EnemyPool). Combat.cs drains them.
@@ -53,8 +53,9 @@ public partial class Main : Node2D
         get
         {
             if (Retreated) return "You retreated";
-            if (Objective.Winner == Side.Friendly) return "You held the zone for 60 s";
-            if (Objective.Winner == Side.Enemy) return "The enemy held the zone for 60 s";
+            float holdSeconds = BattleRules.Current.HoldSeconds;
+            if (Objective.Winner == Side.Friendly) return "You held the zone for " + holdSeconds + " s";
+            if (Objective.Winner == Side.Enemy) return "The enemy held the zone for " + holdSeconds + " s";
             if (EnemyPool <= 0) return "Enemy wiped out";
             if (FriendlyPool <= 0) return "Your forces were wiped out";
             return "";

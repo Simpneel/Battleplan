@@ -62,6 +62,11 @@ public partial class Hud : CanvasLayer
         GetNode<Button>("ResultsPanel/Box/Buttons/RestartButton").Pressed += OnPlayAgainPressed;
         GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += OnQuitPressed;
 
+        // The start panel's text is written in the scene with a placeholder, {hold_seconds}, so the hold time
+        // shown always matches data/battle_rules.tres.
+        Label startText = GetNode<Label>("StartPanel/Box/Body");
+        startText.Text = startText.Text.Replace("{hold_seconds}", BattleRules.Current.HoldSeconds.ToString());
+
         GameLog.Added += OnLogLineAdded;
     }
 
@@ -271,7 +276,8 @@ public partial class Hud : CanvasLayer
         string drain = "Drain " + Combat.DrainPerSecond(stats, 1, 1).ToString("0.000") + "%/s on a target in the open";
         if (soldier.Class == UnitClass.Medic)
         {
-            drain += "\nHeals the pool +" + Combat.HealPerMedic + "% every 10 s";
+            BattleRules rules = BattleRules.Current;
+            drain += "\nHeals the pool +" + rules.HealPercentPerMedic + "% every " + rules.HealIntervalSeconds + " s";
         }
 
         string target = "none spotted in range";

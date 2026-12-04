@@ -12,6 +12,8 @@ works) and `DESIGN_DECISIONS.md` (the agreed game rules; overrides the Master GD
   Speed-critical: `UnitIndex` grid, `Map.Raycast`, `Fog` view cache, `Soldier.SeparateAll`, batched `Bullets`,
   opt-in console log (`GameLog`). Game rules use `SimPos`, never `Position`.
 - Keep `ARCHITECTURE.md` and `DESIGN_DECISIONS.md` in sync with changes.
+- Tuning numbers belong in data files the team edits in the Inspector, not in code: unit stats in
+  `data/units/*.tres`, battle rules (zone, healing, cover, Hold) in `data/battle_rules.tres`.
 
 ## Git
 - Commit locally when work is done; **push only for major changes** (a milestone or a new system), or when asked.

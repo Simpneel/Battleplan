@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BattleRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/BattleRules.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+ZoneRadiusMeters = 28.2
+CaptureSeconds = 30.0
+HoldSeconds = 60.0
+NeutralDecayPercentPerSecond = 1.0
+HealPercentPerMedic = 0.25
+HealIntervalSeconds = 10.0
+FullCover = 0.25
+LightCover = 0.5
+CoverReachMeters = 2.5
+HoldModifier = 0.8

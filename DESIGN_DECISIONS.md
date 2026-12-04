@@ -8,8 +8,8 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
 - Platform: PC only.
 - Game logic runs on a fixed 30 Hz tick (`_PhysicsProcess`); soldiers are drawn smoothly between ticks.
   All tuning values per second are therefore frame-rate independent.
-- Each tick, `Main` snapshots all soldiers into `UnitIndex` (plain arrays + 4 m grid). Systems that need
-  "who is near X" (spacing now; targeting, vision, capture later) query it instead of looping over everyone.
+- Each tick, `Main` snapshots all soldiers into `UnitIndex` (plain arrays + 4 m grid). Spacing, spotting,
+  targeting and the capture zone ask it "who is near X" instead of looping over everyone.
 - Fog of war views are cast from the centre of a soldier's 1 m cell and cached per (cell, vision range):
   soldiers sharing a cell share a view, stationary soldiers cost nothing, and at most 24 new views are cast
   per fog update (5 per second). At 300 friendlies this cut the fog update from ~30 ms to ~4 ms.
@@ -17,7 +17,7 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   stalled big battles on every casualty, so it's opt-in: launch with `-- --log-console` to get it.
 
 ## Camera
-- Mouse wheel zooms toward the cursor. Hold right mouse button and drag to pan. Subject to change.
+- Mouse wheel zooms toward the cursor. Arrow keys, or holding the right mouse button and dragging, pan.
 - A right click without dragging is a move order, so panning and ordering share the button.
 - Group move: soldiers spread into a square block 1.5 m apart around the clicked point.
 - Pathfinding grid: 1 m cells (100 × 100 on the test map).
@@ -38,7 +38,7 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   `blocks_bullets` cover. This is deliberately built as specified so the team can judge the drain model
   in play; the programming lead expects to replace it with per-bullet hits.
 - **Cover modifiers:** hard cover already stops shots completely. The GDD's position modifiers apply to a
-  soldier within ~2 m of a cover object on the side away from the shooter: boulders, sandbags and walls
+  soldier within 2.5 m of a cover object on the side away from the shooter: boulders, sandbags and walls
   are full cover (×0.25), trees and bushes light cover (×0.5). Flanking (×1.5) is deferred.
   Provisional: changes when bullets start doing the damage.
 - Casualties: soldiers alive = ceil(pool% × starting count). When the count drops, the soldier
@@ -50,11 +50,11 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   drain per second, current target (distance, clear or blocked, cover) and damage dealt/taken.
 
 ## Firing and behaviour (first playable)
-- Soldiers fire automatically at the nearest visible enemy in range, preferring one with a clear line of fire.
+- Soldiers fire automatically at the nearest spotted enemy in range, preferring one with a clear line of fire.
 - Standard move: no firing while walking (firing on the move is the later "Move & Fire" ability).
 - Behaviours for selected soldiers, keys 1-4 (stay until changed):
   1 Fire at will (default: stay, fire, don't chase) · 2 Hold position (as 1, incoming damage x0.8)
-  · 3 Attack (walk toward the nearest visible enemy until in range with a clear shot, then fire)
+  · 3 Attack (walk toward the nearest spotted enemy until in range with a clear shot, then fire)
   · 4 Capture (walk to a spot on own side's half of the zone, then fire from there).
 - Right-click ground: move there without firing; Fire at will / Hold resume on arrival, Attack / Capture
   switch to Fire at will. Right-click a visible enemy: Attack that soldier. F3: debug view (behaviour letter, target line).
@@ -64,7 +64,6 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   Retreat/regroup when losing and medics following groups are not in yet.
 - Bullet sprites (visual only) stay no bigger than the 16 px soldiers: rifleman `bullet_*_1` (4 × 10),
   machine gunner `bullet_*_2` (8 × 14), medic `bullet_*_1`. Size 6 (8 × 18) is unused.
-- Enemy AI: advance to the objective, fight what it sees, defend once it owns the zone.
 
 ## Fog of war
 - Vision ranges and fog of war are in. Vision is 20 m (medics 16 m), shorter than weapon range.
@@ -84,6 +83,8 @@ Where this file and the GDD disagree, this file wins until the GDD is updated.
   block, so soldiers standing right in front of cover are not treated as inside or behind it.
 
 ## Objective and victory
+The zone numbers below (radius, capture time, hold time, decay), healing and the cover/Hold modifiers are
+editable in `data/battle_rules.tres` (Godot Inspector). The values here are the agreed starting point.
 - One circular zone, a quarter of the map area (radius ≈ 28.2 m / 451 px), centred on the crossroads
   (864, 800). Drawn on the map in the colour of the side capturing/owning it; a HUD bar shows progress.
 - All troops are eligible. The side currently building progress is the "dominant" side.
@@ -124,4 +125,3 @@ Per side: 10 riflemen, 3 machine gunners, 2 medics.
   per side empty a pool ~20x faster than 15 per side. Another point for per-bullet damage.
 - Stone wall art is side-on and 78 px deep; needs a 16–32 px top-down piece.
 - Flanking modifier, suppression, and replacing the drain model with per-bullet damage.
-- Water on the first map?

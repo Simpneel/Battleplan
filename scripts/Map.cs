@@ -184,16 +184,19 @@ public partial class Map : Node2D
     }
 
     // The GDD's "position modifier": how much damage a soldier at 'target' takes from a shooter at 'shooter'.
-    //   0.25 = full cover    (something that stops bullets, e.g. a boulder, is right next to the target)
-    //   0.5  = light cover   (something that only blocks sight, e.g. a tree, is right next to the target)
-    //   1    = open ground
-    // "Right next to" means within about 2.5 m of the target AND on the shooter's side (within 60 degrees of
+    //   FullCover  (0.25) = something that stops bullets, e.g. a boulder, is right next to the target
+    //   LightCover (0.5)  = something that only blocks sight, e.g. a tree, is right next to the target
+    //   1                 = open ground
+    // The numbers come from data/battle_rules.tres.
+    // "Right next to" means within CoverReachMeters (2.5 m) of the target AND on the shooter's side (within 60 degrees of
     // the direction to the shooter). Cover exactly on the line of fire stops the shot completely instead —
     // Combat.cs checks that separately with Raycast.
     public float CoverModifier(Vector2 target, Vector2 shooter)
     {
         Vector2 directionToShooter = (shooter - target).Normalized();
         Vector2I targetCell = (Vector2I)(target / CellPx).Floor();
+        BattleRules rules = BattleRules.Current;
+        float reachSquared = rules.CoverReachPx * rules.CoverReachPx;
         float bestModifier = 1f;
 
         // Look at the 5 x 5 cells around the target.
@@ -209,12 +212,12 @@ public partial class Map : Node2D
 
                 Vector2 cellCentre = (Vector2)cell * CellPx + _walkGrid.Offset;
                 Vector2 toCover = cellCentre - target;
-                if (toCover.LengthSquared() > 40 * 40) continue; // further than 2.5 m (40 px)
+                if (toCover.LengthSquared() > reachSquared) continue; // too far away to count
                 // A dot product of two directions is 1 if they point the same way and 0.5 at 60 degrees apart.
                 if (toCover.Normalized().Dot(directionToShooter) < 0.5f) continue; // not on the shooter's side
 
-                float modifier = 0.5f;                                      // light cover
-                if ((blocks & Blocks.Bullets) != 0) modifier = 0.25f;       // full cover
+                float modifier = rules.LightCover;
+                if ((blocks & Blocks.Bullets) != 0) modifier = rules.FullCover;
                 bestModifier = Mathf.Min(bestModifier, modifier);
             }
         }
