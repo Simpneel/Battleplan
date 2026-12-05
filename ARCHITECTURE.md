@@ -305,6 +305,9 @@ Add `--headless` before `--path` for more reliable numbers.
 | **`foreach` / `for` / `while`** | Ways of repeating instructions |
 | **`null`** | "Nothing here" |
 | **`out`** | A parameter the method fills in as an extra result |
+| **`is`** | Checks what kind of thing something is. `x is Sprite2D s` also names it `s` |
+| **`as`** | Treats something as another type, giving `null` if it isn't one |
+| **`(float)x`** | A "cast": converts a value to another type, here a decimal number |
 | **`event`** | A list of methods to run when something happens |
 | **`delegate`** | Describes the shape of a method, used to declare a signal |
 | **`override`** | Replaces a method the class was given, such as Godot's `_Ready` |
