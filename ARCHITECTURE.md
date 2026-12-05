@@ -1,219 +1,319 @@
-# How Battleplan works — a guide for new programmers
+# Battleplan — how the code works
 
-This guide explains how the game's code is put together, in plain language. You don't need to know any
-programming yet. Read it top to bottom once, then use the **"Where do I change…"** table whenever you want
-to change something. Words in *italics* are explained in the [glossary](#glossary) at the end.
+This guide is for people who are **new to programming**. It explains how the game is put together and where
+to make changes. For **what the game should do**, see [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md).
+
+Unfamiliar words are explained in the [glossary](#glossary) at the end.
+
+**Where to start**
+- Just want to change a number or move a tree? Read sections 1 and 7.
+- Want to understand the code? Read it from the top.
+
+## Contents
+1. [Running the game](#1-running-the-game)
+2. [What is in the project](#2-what-is-in-the-project)
+3. [The scene and its scripts](#3-the-scene-and-its-scripts)
+4. [The game clock](#4-the-game-clock)
+5. [Measurements](#5-measurements)
+6. [How each system works](#6-how-each-system-works)
+7. [Where do I change…](#7-where-do-i-change)
+8. [Testing](#8-testing)
+9. [Editing safely](#9-editing-safely)
+10. [Glossary](#glossary)
 
 ---
 
-## 1. Opening and running the game
+## 1. Running the game
 
-1. Install **Godot 4.7.2 — .NET version** (the normal version can't run C# code).
-2. Open Godot, click **Import**, and pick the `project.godot` file in this folder.
-3. Press **F5** (or the ▶ button at the top right) to play.
+1. Install **Godot 4.7.2, the .NET version**. The standard version cannot run C# code.
+2. Open Godot, click **Import**, and choose the `project.godot` file in this folder.
+3. Press **F5**, or the ▶ button at the top right.
 
-The game starts paused in a **planning** phase. Press **Start battle** (or Enter) to begin.
+The game opens paused, so you can plan. Press **Start battle** to begin.
 
 ---
 
-## 2. The folders
+## 2. What is in the project
 
-| Folder / file | What's inside |
+| Folder or file | What is inside |
 |---|---|
-| `scenes/Main.tscn` | The battle *scene*: the map, the objects on it, the camera and the HUD. Open it in Godot to see everything. |
-| `scripts/` | All the C# code. One file per *class*; each file starts with a comment saying what it does. |
-| `data/units/` | The soldier stats (`rifleman.tres`, `machine_gunner.tres`, `medic.tres`). **Change numbers here, not in code.** |
-| `data/battle_rules.tres` | The battle rules: capture zone size and timings, healing, cover and Hold modifiers. Also edited in the Inspector. |
-| `assets/` | Art: map tiles, trees, boulders, bullet sprites. |
-| `DESIGN_DECISIONS.md` | Every game-design rule we agreed on (what the code is supposed to do). |
-| `ARCHITECTURE.md` | This guide (how the code does it). |
+| `scenes/Main.tscn` | The whole battle: map, objects, camera and screen layout |
+| `scripts/` | The C# code. Each file begins with a comment saying what it does |
+| `data/units/` | Stats for each soldier class |
+| `data/battle_rules.tres` | Rules for the zone, healing and cover |
+| `assets/` | Pictures: ground tiles, trees, boulders, bullets |
+| `tests/` | Scripts that check the game still works (section 8) |
+| `project.godot` | Godot's project settings |
+| `export_presets.cfg`, `Battleplan.csproj`, `Battleplan.sln` | Settings for building the game. You rarely need these |
 
 ---
 
-## 3. The big picture
+## 3. The scene and its scripts
 
-The battle is one scene, `Main.tscn`. In Godot's **Scene** panel it looks like this (each line is a *node*;
-the script that controls it is in brackets):
+A **scene** is a tree of building blocks called **nodes**. This is `Main.tscn`. The script that controls each
+node is in brackets.
 
 ```
-Main                [Main.cs]            runs the battle: spawns soldiers, runs the game clock, decides who won
-├─ Ground                                the grass/road/water tiles you paint on
-├─ Objective        [Objective.cs]       the capture zone in the middle
-├─ Map              [Map.cs]             knows where soldiers can walk, see and shoot
-│  └─ Obstacles                          every building, wall, sandbag, boulder and tree
-├─ Soldiers                              empty at the start — Main.cs adds the soldiers here [Soldier.cs]
-├─ Bullets          [Bullets.cs]         draws all the flying bullets
-├─ Fog              [Fog.cs]             darkens what your soldiers can't see
-├─ EnemyCommander   [EnemyCommander.cs]  the enemy AI's "brain"
-├─ Selection        [SelectionManager.cs] mouse clicks, selection box, keys 1-4
-├─ Camera           [CameraController.cs] zoom and panning
-└─ HUD              [Hud.cs]             all text and buttons on screen
+Main                [Main.cs]             starts the battle, runs the clock, decides who won
+├─ Ground                                 grass, road and water tiles
+├─ Objective        [Objective.cs]        the capture zone
+├─ Map              [Map.cs]              where soldiers can walk, see and shoot
+│  └─ Obstacles                           buildings, walls, sandbags, boulders, trees
+├─ Soldiers                               empty until the game starts; Main adds [Soldier.cs]
+├─ Bullets          [Bullets.cs]          moves and draws bullets
+├─ Fog              [Fog.cs]              darkens what you cannot see
+├─ EnemyCommander   [EnemyCommander.cs]   the enemy AI
+├─ Selection        [SelectionManager.cs] clicking, selecting and orders
+├─ Camera           [CameraController.cs] zooming and panning
+└─ HUD              [Hud.cs]              text, buttons and panels
 ```
 
-Some code has no node of its own. These are helpers that other scripts call:
+Some scripts are not attached to a node. Other scripts call them when needed.
 
-| File | What it is |
+| Script | What it does |
 |---|---|
-| `Combat.cs` | All soldier behaviour and shooting. Called by `Main.cs` every tick. |
-| `UnitIndex.cs` | A fast "who is near this point?" lookup, rebuilt every tick. |
-| `UnitClass.cs` | The list of soldier classes and behaviours, and loading their stats. |
-| `UnitClassStats.cs` | Describes what a `.tres` stats file contains. |
-| `BattleRules.cs` | Describes what `data/battle_rules.tres` contains, and loads it (`BattleRules.Current`). |
-| `GameLog.cs` | Writes lines into the log in the side panel. |
-| `SelfCheck.cs` | Tests the game runs on itself at startup (see section 8). |
-| `StressTest.cs` | A big 300-vs-300 battle for measuring speed (see section 8). |
+| `Combat.cs` | What every soldier does: spot, choose a target, move, shoot, heal, die |
+| `UnitIndex.cs` | Quickly answers "who is near this point?" |
+| `UnitClass.cs` | The lists of classes and behaviours, and loading class stats |
+| `UnitClassStats.cs` | Describes what a class stats file holds |
+| `BattleRules.cs` | Describes and loads `battle_rules.tres` |
+| `GameLog.cs` | Adds lines to the log in the side panel |
+| `SelfCheck.cs` | Checks the game runs on itself at startup |
+| `StressTest.cs` | A very large battle used to measure speed |
 
 ---
 
-## 4. The game clock (ticks)
+## 4. The game clock
 
-The game does its thinking on a fixed clock: **30 ticks per second**, no matter how fast your computer
-draws the screen. One tick goes like this:
+The game rules run on a steady clock of **30 ticks per second**, however fast your computer draws the screen.
+Each tick happens in this order:
 
 ```
-Main._PhysicsProcess                       (Main.cs)
-  1. Remember everyone's position           Soldier.BeginTick
-  2. Take a snapshot of all soldiers        UnitIndex.Snapshot
-  3. Push standing soldiers apart           Soldier.SeparateAll
-  4. Soldiers look around, decide, shoot    Combat.Tick
-       - each soldier "senses" 5x a second: who can I see? who do I shoot? where do I walk?
-       - every tick: shoot at the chosen target (drains the other side's HP pool)
-       - medics heal every 10 s, soldiers die when the pool drops
-Soldier._PhysicsProcess (each soldier)      walk a little further along its path
-Objective._PhysicsProcess                   count soldiers in the zone, update capture progress
-EnemyCommander._PhysicsProcess              2x a second: give enemy soldiers new behaviours
+1. Main            remembers where everyone was
+                   takes a snapshot of all soldiers        (UnitIndex)
+                   pushes standing soldiers apart          (Soldier.SeparateAll)
+                   runs Combat.Tick: look, decide, shoot, heal, casualties
+2. Objective       counts soldiers in the zone and updates capture progress
+3. Each soldier    walks a little further along its path
+4. EnemyCommander  twice a second, gives enemy soldiers new behaviours
 ```
 
-Between ticks, the screen is redrawn as often as your computer can (60+ times a second). To make movement
-look smooth, each soldier is drawn sliding between where it was last tick and where it is now.
-That's why a soldier has **two positions**:
+Godot runs the nodes in the order they appear in the scene tree, which is why the order above matches
+section 3.
 
-- `SimPos` — where the soldier really is. **All game rules use this.**
-- `Position` — where it's drawn on screen this frame (a smooth in-between). Only for looks.
+### Two positions
+
+The screen is usually drawn more often than 30 times a second. To keep movement smooth, each soldier is drawn
+part of the way between its last two spots. So a soldier has two positions:
+
+- **`SimPos`**: where the soldier really is. **All game rules use this.**
+- **`Position`**: where it is drawn at this instant. Only for looks.
+
+### Pausing
+
+During planning and on the results screen the game is **paused**. The clock above stops.
+
+Four nodes keep working while paused, because their *Process Mode* is set to **Always** in the scene:
+`Camera`, `Selection`, `HUD` and `Fog`. That is why you can look around and give orders before the battle.
 
 ---
 
 ## 5. Measurements
 
-- The map is measured in **pixels**. **16 pixels = 1 metre.**
-- The map is 1600 × 1600 pixels = 100 × 100 metres.
-- For walking, seeing and shooting, the map is divided into a grid of **1 m × 1 m cells** (100 × 100 cells).
-- Stats files use **metres**; the code converts them to pixels when it loads them.
+- The code measures in **pixels**. **16 pixels = 1 metre.**
+- The map is 1600 × 1600 pixels, which is 100 × 100 metres.
+- For walking, seeing and shooting, the map is split into **cells** of 1 × 1 metre.
+- The data files use **metres**. The code converts them to pixels.
 
 ---
 
 ## 6. How each system works
 
-### Soldiers (`Soldier.cs`, `UnitClass.cs`, `data/units/*.tres`)
-Every soldier has a side (friendly or enemy), a class (rifleman, machine gunner, medic), a **behaviour**
-(1 Fire at will, 2 Hold, 3 Attack, 4 Capture) and stats loaded from its class's `.tres` file.
-`Soldier.cs` stores this information, walks the soldier along its path and draws it. It does **not**
-decide what the soldier does — that's `Combat.cs`.
+### Soldiers — `Soldier.cs`
+Holds what a soldier is (side, class, behaviour, stats), walks it along its path and draws it.
+It does **not** decide what the soldier does. `Combat.cs` does that.
 
-### Behaviour and shooting (`Combat.cs`)
-Five times a second each soldier:
-1. **Spotting** — is any enemy soldier looking at *me*? (If yes, I'm "spotted" and the enemy team can shoot me.)
-2. **Choosing a target** — the nearest spotted enemy, preferring one in weapon range with no cover in the way.
-3. **Deciding to move** — Attack walks toward the target; Capture walks into the zone; the others stay put.
+### Decisions and shooting — `Combat.cs`
+Five times a second, each soldier:
+1. **Spotting**: can any opponent see me? If so, the other side may shoot me.
+2. **Target**: which spotted enemy should I shoot?
+3. **Movement**: should I walk somewhere?
 
-Every tick, a soldier with a target in range "fires": it drains the other side's HP pool using the
-GDD's formula, and every so often a bullet sprite is launched just for looks.
+Every tick, a soldier that is standing still with a target in range drains the other side's health pool and,
+now and then, fires a bullet picture.
 
-### The map (`Map.cs`)
-Keeps three facts about every 1 m cell: *can you walk here?*, *can you see through it?*, *can bullets pass?*
-It fills these in at startup from the objects under `Map/Obstacles`. It also finds walking paths
-(using Godot's built-in `AStarGrid2D`) and answers "is there a clear line between A and B?".
+Soldiers take turns thinking, so they don't all do it on the same tick.
 
-### The capture zone (`Objective.cs`)
-Counts soldiers of each side inside the circle every tick and applies the capture rules from
-`DESIGN_DECISIONS.md`. It also draws the circle and the progress ring.
+### The map — `Map.cs`
+At the start it records, for every cell, whether it blocks walking, sight or bullets, using the objects under
+`Map/Obstacles` and the water tiles. It then answers questions such as:
+- Can a soldier stand here?
+- What is the walking route from A to B? (Godot's built-in `AStarGrid2D` finds it.)
+- Is there a clear line from A to B?
+- How much cover does this soldier have?
 
-### Fog of war (`Fog.cs`)
-Darkens everything your soldiers can't see. Each soldier "looks" with 190 rays that stop at walls and trees,
-which creates the shadow cones. Results are saved and reused, so soldiers who stand still cost nothing.
+### The capture zone — `Objective.cs`
+Counts who is inside, applies the capture rules and draws the circle.
 
-### Enemy AI (`EnemyCommander.cs`)
-Twice a second it looks at the zone and gives enemy soldiers behaviour 4 (Capture) or 2 (Hold) — the same
-behaviours you use. The soldiers then act on their own through `Combat.cs`.
+### Fog of war — `Fog.cs`
+Each of your soldiers sends rays outward that stop at things that block sight. Cells the rays reach are clear;
+the rest are darkened. The fog updates five times a second.
 
-### Player input (`SelectionManager.cs`, `CameraController.cs`)
-Clicks, the selection box, keys 1-4, right-click orders, zoom and panning.
+### Bullets — `Bullets.cs`
+Decoration only. Where each one stops is worked out when it is fired, because obstacles never move.
 
-### Screen (`Hud.cs`, `GameLog.cs`)
-Timer, HP boxes, the objective bar, the side panel (controls, selection info, log), the start panel,
-the Retreat button and the results screen.
+### Enemy AI — `EnemyCommander.cs`
+Gives enemy soldiers the same behaviours you use. It never moves or shoots them directly.
+
+### Your input — `SelectionManager.cs` and `CameraController.cs`
+The camera decides whether a right press was a click or a drag. A click is passed to the selection script as
+a **signal** (a message between nodes).
+
+### The screen — `Hud.cs` and `GameLog.cs`
+`Hud.cs` fills in the text and shows or hides panels. The layout and colours are set in the editor.
+
+### Speed
+Some code is written in a particular way so the game stays fast with hundreds of soldiers. These places have
+comments starting **"Performance:"**.
+
+| Where | The trick | Why |
+|---|---|---|
+| `UnitIndex.cs` | Files soldiers into 4 m squares each tick | Searching nearby squares is far faster than checking everyone |
+| `Map.Raycast` | Jumps from one cell border to the next | Checked thousands of times a second |
+| `Fog.cs` | Saves each view and reuses it; limits new ones per update | Cut a 300-soldier fog update from about 30 ms to 4 ms |
+| `Soldier.SeparateAll` | Only compares close neighbours | Comparing every pair was the biggest cost at 600 soldiers |
+| `Bullets.cs` | One node draws all bullets | Cheaper than one node per bullet |
+| `GameLog.cs` | Does not print to the console unless asked | Printing cost about 13 ms per line and caused stutters |
 
 ---
 
 ## 7. Where do I change…
 
-| I want to… | Go to | How |
-|---|---|---|
-| Change a class's speed, range, accuracy, damage, vision | `data/units/<class>.tres` | Double-click it in Godot's FileSystem panel, edit in the Inspector. No code. |
-| Change how many soldiers of each class spawn | `scripts/UnitClass.cs` → `ClassForSpawnIndex` | Change the numbers 10 and 13 (riflemen are 0-9, machine gunners 10-12, the rest medics). |
-| Change how many soldiers per side | `scripts/Main.cs` → `SoldiersPerSide` | Change the number. |
-| Move or add a building, wall, boulder or tree | `scenes/Main.tscn` → `Map/Obstacles` | Drag it in the editor. New objects must be **under `Map/Obstacles`** to block anything. |
-| Make an object block (or stop blocking) sight or bullets | Select it → **Node** tab → **Groups** | Add/remove `blocks_vision` or `blocks_bullets`. |
-| Paint water, grass or road | `scenes/Main.tscn` → `Ground` | Use Godot's TileMap painting tools. Water can't be walked on. |
-| Change the zone size, capture time, hold time or decay | `data/battle_rules.tres` | Double-click it, edit **Capture zone** in the Inspector. No code. |
-| Change healing | `data/battle_rules.tres` | **Healing** section in the Inspector. |
-| Change cover or Hold damage reduction | `data/battle_rules.tres` | **Damage modifiers** section (full cover, light cover, how close cover must be, Hold). |
-| Change what the enemy AI does | `scripts/EnemyCommander.cs` | The rules are in `_PhysicsProcess`, explained line by line. |
-| Change text, colours or layout of the HUD | `scenes/Main.tscn` → `HUD` | Select a label/panel and edit it in the Inspector. |
-| Change the controls text in the side panel | `scenes/Main.tscn` → `HUD/SidePanel/Box/Controls` | Edit its `Text` in the Inspector. |
+Most changes need **no code**.
 
-If you're unsure, change a **value** (a number or a checkbox) rather than code, and test with F5.
+### In Godot's editor
+
+| I want to… | Do this |
+|---|---|
+| Change a class's speed, vision, range, accuracy or damage | Double-click its file in `data/units/` and edit it in the **Inspector** |
+| Change the zone size, capture time, hold time or decay | `data/battle_rules.tres` → **Capture zone** |
+| Change healing | `data/battle_rules.tres` → **Healing** |
+| Change cover or Hold protection | `data/battle_rules.tres` → **Damage modifiers** (see the note below) |
+| Move or add a building, wall, boulder or tree | In `Main.tscn`, drag it under `Map/Obstacles`. Objects anywhere else block nothing |
+| Make an object block sight or bullets | Select it → **Node** tab → **Groups** → `blocks_vision` or `blocks_bullets` |
+| Paint grass, road or water | Select `Ground` and use Godot's tile painting tools |
+| Change the HUD's layout or colours | Edit the nodes under `HUD` |
+| Change the controls list in the side panel | `HUD/SidePanel/Box/Controls` → **Text** |
+
+> **Note on cover reach:** the code only looks two cells out in each direction, so raising
+> **Cover Reach Meters** much above 2.5 has little or no effect.
+
+### In code
+
+| I want to… | File and place |
+|---|---|
+| Change how many soldiers of each class there are | `UnitClass.cs` → `ClassForSpawnIndex` |
+| Change how many soldiers each side has | `Main.cs` → `SoldiersPerSide` |
+| Change where armies start | `Main.cs` → `_Ready` |
+| Change what the enemy AI does | `EnemyCommander.cs` → `_PhysicsProcess` |
+| Change what a behaviour does | `Combat.cs` → `DecideMovement` |
+| Change which key does what | `SelectionManager.cs` → `HandleKey` |
 
 ---
 
-## 8. Testing tools
+## 8. Testing
 
-- **Self-check** — every time the game starts (in the editor), `SelfCheck.cs` tests the map, line of sight,
-  cover, damage maths and capture rules. The log says **"Self-check passed"**, or shows the failure in red.
-  If you change a rule on purpose, the matching check may need updating too.
-- **Debug view** — press **F3** in game to see each soldier's behaviour letter and a line to its target.
-- **Log** — the side panel lists orders, AI decisions, zone events, casualties and healing.
-  To also print it to Godot's Output panel, put `-- --log-console` in Project → Project Settings →
-  Editor → Run → Main Run Args (this slows big battles down).
-- **Stress test** — runs a 300-vs-300 battle and prints speed numbers. From a terminal:
-  `Godot_v4.7.2-stable_mono_win64_console.exe --path . -- --stress=batched`
+### Built into the game
+- **Self-check.** When run from Godot (or a debug build), the game tests its map, cover, damage and capture
+  rules at startup. The log says **"Self-check passed"**, or shows the problem in red.
+  The checks expect certain objects at certain places, so moving them on the test map can make one fail.
+- **Debug view.** Press **F3** to see each soldier's behaviour letter and a line to its target.
+- **Log.** The side panel records orders, AI decisions, captures, casualties and healing.
+  To copy it to Godot's Output panel as well, add `-- --log-console` under **Project → Project Settings →
+  Editor → Run → Main Run Args**. This slows large battles.
+
+### Test scripts
+Run these from a terminal in the project folder. Replace `<godot>` with the path to
+`Godot_v4.7.2-stable_mono_win64_console.exe`. Each file's opening comment explains what a pass looks like.
+
+| Checks | Command |
+|---|---|
+| Three full battles, watching for broken behaviour (about 5 minutes) | `<godot> --headless --path . --fixed-fps 60 --script res://tests/scripted_battles.gd` |
+| Start, retreat, results and play again (opens a window) | `<godot> --path . --fixed-fps 60 --script res://tests/ui_flow.gd` |
+| Capturing and holding the zone to victory | `<godot> --headless --path . --fixed-fps 60 --script res://tests/zone_victory.gd` |
+| Soldiers in front of cover can see past it | `<godot> --headless --path . --script res://tests/front_of_cover.gd` |
+
+The three battles use fixed random numbers. If a change is only meant to tidy code, their result lines should
+stay exactly the same.
+
+### Speed test
+`<godot> --path . -- --stress=batched` runs 300 soldiers a side and prints timing figures.
+Add `--headless` before `--path` for more reliable numbers.
 
 ---
 
-## 9. Rules of thumb for editing code safely
+## 9. Editing safely
 
-1. **Change one thing at a time**, press F5, check it works, then commit it in GitHub Desktop.
-2. **Read the comment at the top of a file** before changing it — it says what the file is responsible for.
-3. **Some code is built for speed** and is marked *"Performance:"* in its comments (`UnitIndex.cs`,
-   `Map.Raycast`, `Fog.cs`, `Soldier.SeparateAll`). These run thousands of times a second; ask before
-   restructuring them.
-4. **Game rules use `SimPos`**, never `Position` (see section 4).
-5. If something breaks, GitHub Desktop can show exactly what you changed and undo it.
+1. Change **one thing at a time**, press F5 and check it.
+2. Commit it in GitHub Desktop once it works, so you can always return to it.
+3. Read the comment at the top of a file before changing it.
+4. Prefer changing a **value** over changing code.
+5. Ask before restructuring anything marked **"Performance:"**.
+6. In game rules, use `SimPos`, never `Position`.
 
 ---
 
 ## Glossary
 
+### Godot words
 | Word | Meaning |
 |---|---|
-| **Node** | One building block in a Godot scene (a sprite, a label, a camera…). Nodes are arranged in a tree. |
-| **Scene** | A saved tree of nodes (`.tscn` file). `Main.tscn` is the whole battle. |
-| **Script** | A code file attached to a node that tells it how to behave. |
-| **Class** | The definition of a kind of thing in code, e.g. `Soldier`. Each soldier on the map is one *object* made from that class. |
-| **Field / variable** | A named value an object remembers, e.g. a soldier's `Behavior`. |
-| **Method / function** | A named list of instructions, e.g. `MoveTo(...)`. "Calling" it runs those instructions. |
-| **Constant** | A value that never changes while the game runs (`const`). Easy to find and tweak at the top of files. |
-| **static** | Belongs to the class itself, shared by everyone, instead of to one object. `Soldier.All` is one shared list of every living soldier. |
-| **enum** | A fixed list of named options, e.g. `Behavior` = FireAtWill, Hold, Attack, Capture. |
-| **List / array** | An ordered collection of things. Arrays have a fixed size; lists can grow. |
-| **Dictionary** | A lookup table: give it a key, get back a value. |
-| **null** | "Nothing here", e.g. a soldier with no target has `Target = null`. |
-| **Loop** (`for`, `foreach`, `while`) | Repeats instructions, e.g. once for every soldier. |
-| **Vector2** | A pair of numbers (x, y): a position or a direction on the map. |
-| **_Ready / _Process / _PhysicsProcess** | Methods Godot calls for you: once at the start, every drawn frame, and every game tick. |
-| **Export** | A field marked `[Export]` shows up in Godot's Inspector so it can be changed without code. |
-| **Resource / .tres** | A data file Godot can load, e.g. the soldier stats. |
-| **Group** | A tag you put on nodes in the editor (e.g. `blocks_vision`) that code can check. |
-| **Tick** | One step of the game clock (30 per second). |
-| **Raycast** | Checking a straight line across the map for obstacles, like shining a laser. |
-| **Pathfinding** | Finding a route around obstacles from A to B. |
+| **Node** | One building block: a picture, a label, a camera and so on |
+| **Scene** | A saved tree of nodes (a `.tscn` file) |
+| **Script** | A code file attached to a node that tells it how to behave |
+| **Inspector** | The editor panel that shows and edits a selected item's settings |
+| **Resource** | A data file Godot can load (a `.tres` file) |
+| **Group** | A tag on a node that code can check for |
+| **Signal** | A message a node sends that other scripts can listen for. `[Signal]` creates one |
+| **Export** | `[Export]` makes a value appear in the Inspector |
+| **GlobalClass** | `[GlobalClass]` lets the editor create files of that type |
+| **`_Ready`** | Runs once when a node is added to the scene |
+| **`_Process`** | Runs every time the screen is drawn |
+| **`_PhysicsProcess`** | Runs every tick |
+| **`_Draw`** | Draws shapes for a node |
+| **`_UnhandledInput`** | Receives mouse and keyboard input that no button used |
+| **Vector2** | A pair of numbers (x, y): a position or a direction |
+
+### C# words
+| Word | Meaning |
+|---|---|
+| **Class** | A description of a kind of thing, such as `Soldier`. Each soldier is one **object** of it |
+| **`: Node2D`** after a class name | The class is a kind of `Node2D` and can do everything it can |
+| **`partial`** | The class may continue in another file. Godot needs this on every class that is a node or resource, because it generates extra code for it |
+| **Field** | A value an object remembers |
+| **Property** | A field with rules, written with `get` and `set`. `{ get; private set; }` means others may read it but only this class may change it |
+| **Method** | A named list of instructions. "Calling" it runs them |
+| **Constructor** | Instructions that run when an object is created |
+| **`public` / `private`** | Whether other classes may use it |
+| **`static`** | Belongs to the class itself, with one shared copy |
+| **`const` / `readonly`** | A value that never changes / is set once |
+| **`enum`** | A fixed list of named choices |
+| **`[System.Flags]`** | An enum whose choices can be combined, such as blocking sight **and** bullets |
+| **`struct`** | A small bundle of values that is copied when passed around |
+| **`List` / array** | An ordered collection. A list can grow; an array has a fixed size |
+| **`Dictionary` / `HashSet`** | A lookup table / a collection with no duplicates |
+| **`foreach` / `for` / `while`** | Ways of repeating instructions |
+| **`null`** | "Nothing here" |
+| **`out`** | A parameter the method fills in as an extra result |
+| **`event`** | A list of methods to run when something happens |
+| **`delegate`** | Describes the shape of a method, used to declare a signal |
+| **`override`** | Replaces a method the class was given, such as Godot's `_Ready` |
+| **`using`** | At the top of a file: lets it use code from elsewhere, such as Godot's |
+
+### Game words
+| Word | Meaning |
+|---|---|
+| **Tick** | One step of the game clock |
+| **Cell** | One 1 × 1 metre square of the map |
+| **Raycast** | Following a straight line to see what it hits |
+| **Pathfinding** | Finding a route around obstacles |
