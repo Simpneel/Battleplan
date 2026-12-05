@@ -26,7 +26,8 @@ works) and `DESIGN_DECISIONS.md` (the agreed game rules; overrides the Master GD
   → look for "Self-check passed".
 - Tests in `tests/` (see each file's header for what a pass looks like; excluded from exports):
   - `<godot> --headless --path . --fixed-fps 60 --script res://tests/scripted_battles.gd` — 3 seeded 5-minute
-    battles with invariant checks (~5 min). Seeded: a refactor must leave the "battle N" lines unchanged.
+    battles with invariant checks (~5 min). Seeded: a refactor must leave the "battle N" lines matching
+    `tests/scripted_battles_baseline.txt`. Re-record that file after an intended gameplay or tuning change.
   - `<godot> --path . --fixed-fps 60 --script res://tests/ui_flow.gd` — start/retreat/results/play again (needs a window).
   - `<godot> --headless --path . --fixed-fps 60 --script res://tests/zone_victory.gd` — capture and 60 s hold.
   - `<godot> --headless --path . --script res://tests/front_of_cover.gd` — sight lines in front of cover.

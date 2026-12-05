@@ -244,7 +244,8 @@ Run these from a terminal in the project folder. Replace `<godot>` with the path
 | Soldiers in front of cover can see past it | `<godot> --headless --path . --script res://tests/front_of_cover.gd` |
 
 The three battles use fixed random numbers. If a change is only meant to tidy code, their result lines should
-stay exactly the same.
+match `tests/scripted_battles_baseline.txt` exactly. After a change that is meant to alter gameplay, replace
+that file with the new three lines.
 
 ### Speed test
 `<godot> --path . -- --stress=batched` runs 300 soldiers a side and prints timing figures.

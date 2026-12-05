@@ -1,0 +1,3 @@
+CHECK battle 1: no winner after 300s (time limit) - friendly 10.5% (2 alive), enemy 49.9% (7 alive), zone dominant=2 progress=5%
+CHECK battle 2: no winner after 300s (time limit) - friendly 11.5% (2 alive), enemy 46.7% (7 alive), zone dominant=2 progress=5%
+CHECK battle 3: no winner after 300s (time limit) - friendly 6.7% (1 alive), enemy 50.1% (8 alive), zone dominant=2 progress=5%

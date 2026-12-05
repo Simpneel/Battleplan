@@ -6,7 +6,8 @@ extends SceneTree
 # Every second of game time a checker looks for broken states: soldiers inside obstacles or off the map,
 # stuck while walking, stacked on each other, bad targets, pools outside 0-100%, more soldiers alive than
 # the casualty rule allows. Random numbers are seeded, so the same code always gives the same battles:
-# if a change is only meant to tidy code, the three "battle N" lines must not change at all.
+# if a change is only meant to tidy code, the three "battle N" lines must match
+# tests/scripted_battles_baseline.txt exactly. Replace that file after an intended gameplay or tuning change.
 #
 # Run from the project folder (adds no window unless noted; takes a while for long tests):
 #   Godot_v4.7.2-stable_mono_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/scripted_battles.gd
