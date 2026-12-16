@@ -40,6 +40,7 @@ public partial class SelectionManager : Node2D
     private readonly List<ClickMarker> _markers = new List<ClickMarker>();
     private readonly List<Soldier> _selected = new List<Soldier>();
     private Map _map;
+    private Main _main;
     private bool _leftButtonDown;
     private bool _isDragging;
     private Vector2 _pressScreenPosition;   // where the left button went down, on screen
@@ -54,6 +55,7 @@ public partial class SelectionManager : Node2D
     public override void _Ready()
     {
         _map = GetNode<Map>("../Map");
+        _main = GetParent<Main>();
         CameraController camera = GetNode<CameraController>("../Camera");
         camera.RightClicked += OnRightClick; // run OnRightClick whenever the camera sends RightClicked
     }
@@ -65,7 +67,7 @@ public partial class SelectionManager : Node2D
 
         if (inputEvent is InputEventKey key && key.Pressed && !key.Echo)
         {
-            HandleKey(key.Keycode);
+            HandleKey(key.PhysicalKeycode); // the physical key, so Shift + 1 still counts as 1
         }
         else if (inputEvent is InputEventMouseButton mouseButton && mouseButton.ButtonIndex == MouseButton.Left)
         {
@@ -122,11 +124,39 @@ public partial class SelectionManager : Node2D
         else return; // some other key
 
         if (_selected.Count == 0) return;
-        foreach (Soldier soldier in _selected)
+        bool queue = Input.IsKeyPressed(Key.Shift);
+        PlayerOrder order = new PlayerOrder();
+        order.Behavior = behavior;
+        foreach (Soldier soldier in _selected) GiveOrder(soldier, order, queue);
+        GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "set to " + GameLog.BehaviorName(behavior));
+    }
+
+    // Gives one soldier an order. Without 'queue' it replaces everything the soldier was doing or had queued
+    // (the latest command wins). With 'queue' (Shift held) it waits until the soldier's current order is done;
+    // if the soldier has nothing that ends by itself, it starts at once.
+    private void GiveOrder(Soldier soldier, PlayerOrder order, bool queue)
+    {
+        if (!queue)
         {
-            soldier.SetBehavior(behavior);
+            soldier.OrderQueue = null;
+            soldier.ExecuteOrder(_map, order);
+            return;
         }
-        GameLog.Add(_selected.Count + " soldier(s) set to " + GameLog.BehaviorName(behavior));
+
+        bool queueNotEmpty = soldier.OrderQueue != null && soldier.OrderQueue.Count > 0;
+        if (queueNotEmpty || Combat.OrderInProgress(soldier, _main))
+        {
+            if (soldier.OrderQueue == null) soldier.OrderQueue = new List<PlayerOrder>();
+            soldier.OrderQueue.Add(order);
+            return;
+        }
+        soldier.ExecuteOrder(_map, order);
+    }
+
+    private static string QueueWord(bool queue)
+    {
+        if (queue) return "queued: ";
+        return "";
     }
 
     private void RemoveDeadFromSelection()
@@ -197,14 +227,18 @@ public partial class SelectionManager : Node2D
     {
         RemoveDeadFromSelection();
         if (_selected.Count == 0) return;
+        bool queue = Input.IsKeyPressed(Key.Shift); // Shift: add to the soldiers' queue instead of replacing their orders
 
         // Right-clicked an enemy: attack it.
         Soldier enemy = SoldierAt(point, true);
         if (enemy != null)
         {
             AddMarker(enemy.GlobalPosition, true);
-            foreach (Soldier soldier in _selected) soldier.SetBehavior(Behavior.Attack, enemy);
-            GameLog.Add(_selected.Count + " soldier(s) attacking an enemy " + GameLog.ClassName(enemy.Class));
+            PlayerOrder attackOrder = new PlayerOrder();
+            attackOrder.Behavior = Behavior.Attack;
+            attackOrder.AttackTarget = enemy;
+            foreach (Soldier soldier in _selected) GiveOrder(soldier, attackOrder, queue);
+            GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "attacking an enemy " + GameLog.ClassName(enemy.Class));
             return;
         }
 
@@ -213,7 +247,7 @@ public partial class SelectionManager : Node2D
         AddMarker(point, false);
         Vector2 forward = TravelDirection(_selected, point);
         float groupSpeedPx = SlowestSpeedPx(_selected);
-        GameLog.Add(_selected.Count + " soldier(s) moving to (" + (point.X / Map.CellPx).ToString("0") + ", "
+        GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "moving to (" + (point.X / Map.CellPx).ToString("0") + ", "
                     + (point.Y / Map.CellPx).ToString("0") + ") m");
 
         List<Soldier> notYetPlaced = new List<Soldier>(_selected);
@@ -223,14 +257,11 @@ public partial class SelectionManager : Node2D
             Soldier soldier = ClosestTo(notYetPlaced, slot);
             notYetPlaced.Remove(soldier);
 
-            // A manual move cancels Attack and Capture. Fire at will and Hold carry on after arriving.
-            if (soldier.Behavior == Behavior.Attack || soldier.Behavior == Behavior.Capture)
-            {
-                soldier.SetBehavior(Behavior.FireAtWill);
-            }
-            soldier.ManualMove = true;
-            soldier.GroupSpeedPx = groupSpeedPx;
-            soldier.MoveTo(_map, slot);
+            PlayerOrder order = new PlayerOrder();
+            order.IsMove = true;
+            order.Point = slot;
+            order.GroupSpeedPx = groupSpeedPx;
+            GiveOrder(soldier, order, queue);
         }
 
         // While the game is paused (planning) no tick runs, so work out all the routes right now.

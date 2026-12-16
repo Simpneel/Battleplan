@@ -202,6 +202,21 @@ public static class Combat
         return a.Index.CompareTo(b.Index);
     }
 
+    // Is the soldier in the middle of a player order that ends by itself? Walking to a clicked spot ends on
+    // arrival, attacking one named enemy when it dies, Capture when the zone it started on is ours. Fire at will,
+    // Hold and plain Attack never end, so a Shift order after them starts at once.
+    public static bool OrderInProgress(Soldier soldier, Main main)
+    {
+        if (soldier.ManualMove) return true;
+        if (soldier.Behavior == Behavior.Attack && soldier.AttackTarget != null && !soldier.AttackTarget.Dead) return true;
+        if (soldier.Behavior == Behavior.Capture)
+        {
+            if (soldier.CommandZone == null) soldier.CommandZone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
+            return soldier.CommandZone.HeldBy != Side.Friendly;
+        }
+        return false;
+    }
+
     private static void DecideMovement(Soldier soldier, Main main)
     {
         // Walking to a spot the player clicked: don't interrupt. Once there, go back to the normal behaviour.
@@ -209,6 +224,15 @@ public static class Combat
         {
             if (soldier.IsMoving) return;
             soldier.ManualMove = false;
+        }
+
+        // Orders the player queued with Shift: start the next one when the current one is finished.
+        if (soldier.OrderQueue != null && soldier.OrderQueue.Count > 0 && !OrderInProgress(soldier, main))
+        {
+            PlayerOrder next = soldier.OrderQueue[0];
+            soldier.OrderQueue.RemoveAt(0);
+            soldier.ExecuteOrder(main.Map, next);
+            return; // let the new order start before the behaviour code below can change the route
         }
 
         if (soldier.Behavior == Behavior.Attack)

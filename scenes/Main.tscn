@@ -592,6 +592,7 @@ Left drag  -  box select
 Shift + click  -  add to selection
 Right click ground  -  move (no firing)
 Right click enemy  -  attack it
+Shift + any command  -  queue it after the current one
 Right drag / Arrow keys  -  pan camera
 Mouse wheel  -  zoom
 

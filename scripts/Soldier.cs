@@ -43,7 +43,9 @@ public partial class Soldier : Node2D
 
     public Behavior Behavior = Behavior.FireAtWill;
     public Soldier AttackTarget;  // a specific enemy to attack (set by right-clicking an enemy), or null
-    public float GroupSpeedPx;    // while walking with a selected group: the slowest member's speed (0 = use our own)
+    public List<PlayerOrder> OrderQueue; // orders the player queued with Shift, done one after another (null = none)
+    public Objective CommandZone; // the zone a Capture command is working on (it ends when that zone is ours)
+    public float GroupSpeedPx;// while walking with a selected group: the slowest member's speed (0 = use our own)
     public bool ManualMove;// walking to a spot the player right-clicked: no shooting until it arrives
     public Vector2 MoveGoal;      // where the soldier was last told to walk
 
@@ -187,10 +189,31 @@ public partial class Soldier : Node2D
         _nextPathPoint = _path.Length; // no points left = not moving
     }
 
+    // Carries out one player order right now, dropping whatever the soldier was doing (including a walk to a
+    // clicked spot): the latest command wins. Queued orders are kept; whoever gives an unqueued order clears them.
+    public void ExecuteOrder(Map map, PlayerOrder order)
+    {
+        if (order.IsMove)
+        {
+            // A move cancels Attack and Capture. Fire at will and Hold carry on after arriving.
+            if (Behavior == Behavior.Attack || Behavior == Behavior.Capture) SetBehavior(Behavior.FireAtWill);
+            ManualMove = true;
+            GroupSpeedPx = order.GroupSpeedPx;
+            MoveTo(map, order.Point);
+            return;
+        }
+
+        ManualMove = false;
+        GroupSpeedPx = 0;
+        Stop(); // forget the old route; Combat plans a new one if the behaviour needs walking
+        SetBehavior(order.Behavior, order.AttackTarget);
+    }
+
     // Gives the soldier a new behaviour. 'attackTarget' is only used with Behavior.Attack.
     public void SetBehavior(Behavior newBehavior, Soldier attackTarget = null)
     {
         Behavior = newBehavior;
+        CommandZone = null;
 
         if (newBehavior == Behavior.Attack) AttackTarget = attackTarget;
         else AttackTarget = null;
