@@ -5,7 +5,7 @@ using Godot;
 //
 //   - At the start it spawns both armies, runs the self-check and pauses the game for PLANNING.
 //   - StartBattle() (the Start button) un-pauses it. From then on, 30 times a second, _PhysicsProcess runs
-//     one "tick" of the game (see ARCHITECTURE.md, section 4 for the full order).
+//     one "tick" of the game (order: remember positions, snapshot, separate, Combat.Tick, zone, walk, enemy AI).
 //   - The battle is OVER when a side holds the zone long enough, a side has no soldiers left, or the player
 //     retreats. Then the game pauses again and the HUD shows the results.
 //

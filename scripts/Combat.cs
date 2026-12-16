@@ -16,7 +16,7 @@ using System.Collections.Generic;
 //     target's own Health. A soldier whose Health reaches 0 dies on the spot.
 // Then: medics heal wounded soldiers every few seconds.
 //
-// Damage model (DESIGN_DECISIONS.md, section 7): every soldier has its own Health (100). Each bullet that hits
+// Damage model (the agreed rules): every soldier has its own Health (100). Each bullet that hits
 // does 5 damage, whatever the distance or the shooter. The "squad health" shown on screen is just the
 // total of its soldiers' Health as a percentage (Main.RecalculatePools). The bullet sprite is drawn flying
 // to where the shot stopped; the damage has already been dealt when it is fired.

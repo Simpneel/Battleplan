@@ -13,7 +13,7 @@ public enum Side
 // Objective — the circular capture zone in the middle of the map.
 //
 // Every tick it counts the soldiers of each side inside the circle and applies the capture rules
-// (DESIGN_DECISIONS.md, "Objective and victory"):
+// (the agreed capture rules):
 //   - The side currently building progress is the "dominant" side.
 //   - Only the dominant side inside ............ progress goes up (0% to 100% in CaptureSeconds).
 //   - Other side inside but not outnumbering .... paused.

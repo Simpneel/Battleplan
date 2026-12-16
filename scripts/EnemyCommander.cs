@@ -5,7 +5,7 @@ using Godot;
 //
 // Twice a second it looks at the capture zone and gives each enemy soldier a behaviour: the same
 // behaviours the player sets with keys 1-4. It never moves or shoots soldiers itself; Combat.cs does that
-// based on the behaviour. The rules (from DESIGN_DECISIONS.md):
+// based on the behaviour. The rules:
 //
 //   - If the enemy holds the zone:  soldiers inside the zone Hold it, everyone else Captures (moves in).
 //   - Otherwise:                    machine gunners already inside Hold, everyone else Captures.

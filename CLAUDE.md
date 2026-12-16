@@ -1,7 +1,10 @@
 # Battleplan — notes for Claude Code sessions
 
-A 2D top-down tactical RTS prototype in **Godot 4.7.2 (.NET) with C#**. Read `ARCHITECTURE.md` (how the code
-works) and `DESIGN_DECISIONS.md` (the agreed game rules; overrides the Master GDD) before changing anything.
+A 2D top-down tactical RTS prototype in **Godot 4.7.2 (.NET) with C#**. 
+
+## Before any coding work
+- **Turn ponytail on at `full` first** (invoke the `ponytail:ponytail` skill with `full`), before reading code,
+  planning or editing. Stay in it for the whole session.
 
 ## Team and code style
 - The programming lead is the only programmer of eight; everyone else is **new to coding** and learns from this
@@ -11,7 +14,6 @@ works) and `DESIGN_DECISIONS.md` (the agreed game rules; overrides the Master GD
 - **Never trade measured performance for simplicity** — explain it instead with a `Performance:` comment.
   Speed-critical: `UnitIndex` grid, `Map.Raycast`, `Fog` view cache, `Soldier.SeparateAll`, batched `Bullets`,
   opt-in console log (`GameLog`). Game rules use `SimPos`, never `Position`.
-- Keep `ARCHITECTURE.md` and `DESIGN_DECISIONS.md` in sync with changes.
 - Tuning numbers belong in data files the team edits in the Inspector, not in code: unit stats in
   `data/units/*.tres`, battle rules (zone, healing, cover, Hold) in `data/battle_rules.tres`.
 
@@ -25,9 +27,6 @@ works) and `DESIGN_DECISIONS.md` (the agreed game rules; overrides the Master GD
 - Self-check (runs at every debug start): `<godot> --headless --path . --quit-after 30 -- --log-console`
   → look for "Self-check passed".
 - Tests in `tests/` (see each file's header for what a pass looks like; excluded from exports):
-  - `<godot> --headless --path . --fixed-fps 60 --script res://tests/scripted_battles.gd` — 3 seeded 5-minute
-    battles with invariant checks (~5 min). Seeded: a refactor must leave the "battle N" lines matching
-    `tests/scripted_battles_baseline.txt`. Re-record that file after an intended gameplay or tuning change.
   - `<godot> --path . --fixed-fps 60 --script res://tests/ui_flow.gd` — start/retreat/results/play again (needs a window).
   - `<godot> --headless --path . --fixed-fps 60 --script res://tests/zone_victory.gd` — capture and 60 s hold.
   - `<godot> --headless --path . --script res://tests/front_of_cover.gd` — sight lines in front of cover.

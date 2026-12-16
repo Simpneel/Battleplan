@@ -10,7 +10,7 @@ using System.Collections.Generic;
 // Looks: friendly = green dot, enemy = red square, 16 x 16 pixels (1 metre).
 //        Machine gunners have a dark centre, medics a white cross.
 //
-// Two positions (see ARCHITECTURE.md, section 4):
+// Two positions (see Main.cs):
 //   SimPos   = where the soldier really is. All game rules use this. Changes 30 times a second.
 //   Position = where it's drawn this frame (Godot's own field). Slides smoothly between ticks.
 // =====================================================================================================
