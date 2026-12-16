@@ -72,7 +72,6 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [node name="Main" type="Node2D" unique_id=636515756]
-position = Vector2(-25, -38)
 script = ExtResource("1")
 
 [node name="Ground" type="TileMapLayer" parent="." unique_id=1986954209]
