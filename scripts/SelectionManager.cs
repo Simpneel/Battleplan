@@ -9,6 +9,7 @@ using System.Collections.Generic;
 //   Shift + click/drag ..... add to the current selection
 //   Right click on ground .. selected soldiers walk there (without shooting), spread out in a square
 //   Right click on enemy ... selected soldiers attack that enemy
+//                            (either right click shows a shrinking ring where you clicked: green = move, red = attack)
 //   Keys 1-4 ............... set the selected soldiers' behaviour (Fire at will, Hold, Attack, Capture)
 //   F3 ..................... debug view on/off
 //
@@ -20,6 +21,17 @@ public partial class SelectionManager : Node2D
     private const float DragThresholdPx = 4;   // mouse must move this far before a click becomes a box
     private const float SlotSpacing = 24;      // 1.5 m between soldiers when a group walks somewhere
 
+    private const float MarkerSeconds = 0.6f;  // how long a right-click ring stays on screen
+
+    // A shrinking ring drawn where the player right-clicked (green for a move, red for an attack).
+    private class ClickMarker
+    {
+        public Vector2 Position;
+        public bool IsAttack;
+        public float Age;
+    }
+
+    private readonly List<ClickMarker> _markers = new List<ClickMarker>();
     private readonly List<Soldier> _selected = new List<Soldier>();
     private Map _map;
     private bool _leftButtonDown;
@@ -176,12 +188,14 @@ public partial class SelectionManager : Node2D
         Soldier enemy = SoldierAt(point, true);
         if (enemy != null)
         {
+            AddMarker(enemy.GlobalPosition, true);
             foreach (Soldier soldier in _selected) soldier.SetBehavior(Behavior.Attack, enemy);
             GameLog.Add(_selected.Count + " soldier(s) attacking an enemy " + GameLog.ClassName(enemy.Class));
             return;
         }
 
         // Right-clicked the ground: walk there in a square formation.
+        AddMarker(point, false);
         GameLog.Add(_selected.Count + " soldier(s) moving to (" + (point.X / Map.CellPx).ToString("0") + ", "
                     + (point.Y / Map.CellPx).ToString("0") + ") m");
 
@@ -232,9 +246,54 @@ public partial class SelectionManager : Node2D
         return slots;
     }
 
-    // Draws the selection box while dragging.
+    // ---- Right-click rings ----
+
+    private void AddMarker(Vector2 position, bool isAttack)
+    {
+        ClickMarker marker = new ClickMarker();
+        marker.Position = position;
+        marker.IsAttack = isAttack;
+        _markers.Add(marker);
+    }
+
+    // Ages the rings (this node keeps running while the game is paused, so rings also show during planning).
+    public override void _Process(double delta)
+    {
+        if (_markers.Count == 0) return;
+        for (int i = _markers.Count - 1; i >= 0; i--)
+        {
+            _markers[i].Age += (float)delta;
+            if (_markers[i].Age >= MarkerSeconds) _markers.RemoveAt(i);
+        }
+        QueueRedraw();
+    }
+
+    // A ring that shrinks onto the clicked spot while fading, with four ticks pointing inward.
+    // Sizes are divided by the camera zoom so the ring looks the same size on screen at any zoom.
+    private void DrawMarker(ClickMarker marker)
+    {
+        float progress = marker.Age / MarkerSeconds; // 0 at the click, 1 when it disappears
+        float zoomScale = 1f / GetViewport().GetCamera2D().Zoom.X;
+        float ringRadius = Mathf.Lerp(28f, 10f, progress) * zoomScale;
+
+        Color colour = new Color(0.4f, 1f, 0.4f, 1 - progress);
+        if (marker.IsAttack) colour = new Color(1f, 0.3f, 0.3f, 1 - progress);
+
+        DrawArc(marker.Position, ringRadius, 0, Mathf.Tau, 32, colour, 2f * zoomScale);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 direction = Vector2.FromAngle(i * Mathf.Pi / 2);
+            DrawLine(marker.Position + direction * (ringRadius + 8 * zoomScale), marker.Position + direction * ringRadius,
+                     colour, 2f * zoomScale);
+        }
+        DrawCircle(marker.Position, 2.5f * zoomScale, colour);
+    }
+
+    // Draws the selection box while dragging, and the right-click rings.
     public override void _Draw()
     {
+        foreach (ClickMarker marker in _markers) DrawMarker(marker);
+
         if (!_isDragging) return;
         Rect2 box = SelectionBox();
         DrawRect(box, new Color(1, 1, 1, 0.12f));      // faint fill

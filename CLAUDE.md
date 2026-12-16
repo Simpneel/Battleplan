@@ -50,13 +50,13 @@ Combat (per soldier):
 - Medics: every 10 s each medic heals the most wounded living ally by 4 HP.
 - Squad health = sum of living soldiers' Health as % of starting total. `Main.RecalculatePools` stores it as `FriendlyPool`/`EnemyPool`, updated at the end of `Combat.Tick`.
 
-Behaviours (keys 1-4): FireAtWill (stay, shoot), Hold (same, hit x0.8 while still), Attack (walk toward a target until clear shot, looks 60 m), Capture (walk to own side's spot in zone, shoot). Right-click ground = one-off move (cancels Attack/Capture). Right-click enemy = attack that enemy.
+Behaviours (keys 1-4): FireAtWill (stay, shoot), Hold (same, hit x0.8 while still), Attack (walk toward a target until clear shot, looks 60 m), Capture (walk to own side's spot in zone, shoot). Right-click ground = one-off move (cancels Attack/Capture). Right-click enemy = attack that enemy. Either right click shows a shrinking ring (green move, red attack). Selected soldiers show only a white ring (no range circle). Walk speed: rifle/medic 3.45 m/s, MG 2.76 m/s.
 
 Cover (multiplies chance to be hit): within 2.5 m and 60 degrees toward the shooter, full cover (stops bullets) x0.25, light cover (blocks sight only) x0.5. Cover directly on the line of fire blocks the shot.
 
 Blocking: building/wall block walk, sight, bullets. Boulder/sandbags block walk, bullets. Tree/bush block walk, sight. Water blocks walk only.
 
-Vision 20 m (medic 16 m) is shorter than weapon range (rifle 35, MG 45, medic 20). Fog hides unspotted enemies.
+Vision 22 m (medic 17.6 m) is shorter than weapon range (rifle 35, MG 45, medic 20). Fog hides unspotted enemies.
 
 Win: hold every capture zone at the same time (captured = progress reached 100%, no hold timer), or kill all enemies. Lose: all friendlies dead, or retreat. Capture rules per zone: the dominant side is the one building progress; on a neutral zone the side with more soldiers inside becomes dominant. Progress 0 to 100% takes 30 s with only the dominant side inside; paused when both sides are inside and the dominant side is not outnumbered; drains at the same rate when outnumbered (a held zone is then lost; at 0 the other side becomes dominant); empty and unfinished falls 1%/s; empty and captured stays captured. The first time the player captures a zone with `BonusTroops` set, `BonusTroops` soldiers (`BonusMedics` of them medics, the rest riflemen; 8 and 2 for Camp and Fort) arrive on the player's side of it (and join the starting HP total).
 
@@ -68,7 +68,7 @@ Enemy AI (no commander unit; no hit bonuses or penalties for flanking, by decisi
 - Layer 3 `SoldierTree` (own C# behaviour tree: `BtSelector`, `BtSequence`, leaf classes; one shared stateless tree, soldier state on `Soldier` and `Squad`): runs on each enemy soldier's sense turn. Priority: FallBack (bounding), Medic (stands 8 m behind squad), Flank (walk route, no stopping), clear shot (stand and fire), Assault (reposition via `CoverSearch` if target blocked, else advance), Hold/Ambush (go to chosen cover spot), Reinforce, stand. It only chooses stand/walk and where; `Combat` still does targeting and shooting. Hold/Ambush squads use `Behavior.Hold`. Ambush uses `Soldier.HoldFire`.
 - AI only uses information the player's fog would allow for contacts (spotted soldiers). `Main.EnemyAiEnabled = false` switches the AI off (enemies then stand and shoot).
 - Not done from the three layer reviews: some small tuning numbers (6 m, 10 m, 1.5 s search) are still in code; Reinforce has no timeout; unreachable goals re-path at 5 Hz; enemy HP % drops when a wave spawns.
-- Known gap: when both sides are inside a zone but beyond each other's 20 m vision, neither sees the other and the fight stalls (nothing makes squads probe). Orders/thresholds are first guesses, untuned.
+- Known gap: when both sides are inside a zone but beyond each other's 22 m vision, neither sees the other and the fight stalls (nothing makes squads probe). Orders/thresholds are first guesses, untuned.
 
 Not built: suppression, smoke, flanking bonuses, abilities, hit effects, per-soldier order indicator, player squads, AI adaptation, leader/commander units.
 

@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-SpeedMetersPerSecond = 3.0
-VisionMeters = 16.0
+SpeedMetersPerSecond = 3.45
+VisionMeters = 17.6
 RangeMeters = 20.0
 Accuracy = 0.3
 MaxHealth = 100.0

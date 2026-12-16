@@ -332,11 +332,10 @@ public partial class Soldier : Node2D
             DrawRect(new Rect2(-Radius, -Radius - 5, 2 * Radius * fraction, 3), new Color(1 - fraction, fraction, 0.1f));
         }
 
-        // Selected: white ring, plus a faint circle showing weapon range
+        // Selected: white ring
         if (_selected)
         {
             DrawArc(Vector2.Zero, Radius + 3, 0, Mathf.Tau, 24, Colors.White, 1);
-            DrawArc(Vector2.Zero, Stats.RangePx, 0, Mathf.Tau, 96, new Color(1, 1, 1, 0.22f), 1);
         }
 
         // Medic healing: a growing green ring and a rising "+4 HP" that fade out
