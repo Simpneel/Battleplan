@@ -112,7 +112,7 @@ public partial class Main : Node2D
             Zones.Add(zone);
         }
 
-        SpawnFriendlies(PlayerSpawn, PlayerSoldiers);
+        SpawnFriendlies(PlayerSpawn, PlayerSoldiers, 0);
         MissionScript mission = MissionFile;
         if (mission == null) mission = GD.Load<MissionScript>(MissionPath);
         Mission.Start(this, mission);
@@ -125,8 +125,9 @@ public partial class Main : Node2D
     }
 
     // Adds 'count' of your soldiers to the "Soldiers" node in one square block around 'centre'.
-    // (The enemy squads are spawned by MissionRunner.)
-    private void SpawnFriendlies(Vector2 centre, int count)
+    // With medics = 0 the usual mix is used (10 riflemen, 3 machine gunners, 2 medics per 15); otherwise the
+    // last 'medics' soldiers are medics and the rest riflemen. (The enemy squads are spawned by MissionRunner.)
+    private void SpawnFriendlies(Vector2 centre, int count, int medics)
     {
         Node soldiersNode = GetNode("Soldiers");
         List<Vector2> slots = SelectionManager.FormationSlots(centre, count);
@@ -135,6 +136,11 @@ public partial class Main : Node2D
             Soldier friendly = new Soldier();
             friendly.Position = Map.NearestWalkable(slots[i]);
             friendly.Class = UnitStats.ClassForSpawnIndex(i);
+            if (medics > 0)
+            {
+                friendly.Class = UnitClass.Rifleman;
+                if (i >= count - medics) friendly.Class = UnitClass.Medic;
+            }
             soldiersNode.AddChild(friendly);
             _friendlyMaxHealth += friendly.Stats.MaxHealth;
         }
@@ -151,8 +157,8 @@ public partial class Main : Node2D
             zone.BonusPaid = true;
             if (zone.BonusTroops <= 0) continue;
 
-            SpawnFriendlies(zone.Position + zone.FriendlySideDir * (zone.RadiusPx * 0.5f), zone.BonusTroops);
-            GameLog.Add(zone.ZoneName + ": " + zone.BonusTroops + " reinforcements arrive");
+            SpawnFriendlies(zone.Position + zone.FriendlySideDir * (zone.RadiusPx * 0.5f), zone.BonusTroops, zone.BonusMedics);
+            GameLog.Add(zone.ZoneName + ": " + zone.BonusTroops + " reinforcements arrive (" + zone.BonusMedics + " medics)");
         }
     }
 

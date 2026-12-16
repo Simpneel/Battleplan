@@ -84,14 +84,16 @@ position = Vector2(960, 4080)
 script = ExtResource("14")
 ZoneName = "Camp"
 RadiusMeters = 10.0
-BonusTroops = 5
+BonusTroops = 8
+BonusMedics = 2
 
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(1440, 2400)
 script = ExtResource("14")
 ZoneName = "Fort"
 RadiusMeters = 10.0
-BonusTroops = 5
+BonusTroops = 8
+BonusMedics = 2
 
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(960, 800)
@@ -761,7 +763,7 @@ Select soldiers and press 1-4 to set their behaviour,
 or right-click to give move orders - they start moving when the battle starts.
 
 Capture all three zones (Camp, Fort, Keep) to win, or wipe out the enemy.
-Capturing Camp and Fort brings 5 reinforcements each."
+Capturing Camp or Fort brings 8 reinforcements (2 of them medics)."
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="HUD/StartPanel/Box"]

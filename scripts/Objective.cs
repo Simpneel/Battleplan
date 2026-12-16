@@ -29,7 +29,8 @@ public partial class Objective : Node2D
 {
     [Export] public string ZoneName = "Zone";
     [Export] public float RadiusMeters = 10f;
-    [Export] public int BonusTroops = 0; // soldiers the player receives, at this zone, the first time they capture it
+    [Export] public int BonusTroops = 0;  // soldiers the player receives, at this zone, the first time they capture it
+    [Export] public int BonusMedics = 0;  // how many of those soldiers are medics (the rest are riflemen)
 
     // The rules in use (data/battle_rules.tres).
     public BattleRules Rules { get; } = BattleRules.Current;
