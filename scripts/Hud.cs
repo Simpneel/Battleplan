@@ -21,7 +21,7 @@ public partial class Hud : CanvasLayer
     private Main _main;
     private SelectionManager _selection;
 
-    private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel;
+    private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel, _pendingLabel;
     private ProgressBar _objectiveBar;
     private StyleBoxFlat _objectiveBarFill;   // the coloured part of the progress bar
     private RichTextLabel _log;
@@ -45,6 +45,7 @@ public partial class Hud : CanvasLayer
         _objectiveBar = GetNode<ProgressBar>("ObjectiveBox/Bar");
         _objectiveBarFill = (StyleBoxFlat)_objectiveBar.GetThemeStylebox("fill");
         _selectionLabel = GetNode<Label>("SidePanel/Box/Selection");
+        _pendingLabel = GetNode<Label>("SidePanel/Box/Pending");
         _log = GetNode<RichTextLabel>("SidePanel/Box/Log");
         _startPanel = GetNode<Control>("StartPanel");
         _resultsPanel = GetNode<Control>("ResultsPanel");
@@ -137,6 +138,7 @@ public partial class Hud : CanvasLayer
         _objectiveBarFill.BgColor = Objective.SideColor(focus.Dominant);
         _objectiveLabel.Text = ObjectiveStatusText(focus);
         _selectionLabel.Text = SelectionInfoText(_selection.Selected);
+        _pendingLabel.Text = _selection.PendingText;
 
         _startPanel.Visible = !_main.Started;
         _retreatButton.Visible = _main.Started && _main.BattleWinner == Side.None;
@@ -259,6 +261,8 @@ public partial class Hud : CanvasLayer
     private static string SelectionInfoText(List<Soldier> selected)
     {
         int count = 0, riflemen = 0, machineGunners = 0, medics = 0;
+        int[] stanceCounts = new int[System.Enum.GetValues(typeof(Behavior)).Length];
+        int walking = 0, queued = 0;
         Soldier onlySoldier = null;
         float damageDealtTogether = 0;
         foreach (Soldier soldier in selected)
@@ -266,6 +270,9 @@ public partial class Hud : CanvasLayer
             if (soldier.Dead) continue;
             count++;
             onlySoldier = soldier;
+            if (soldier.ManualMove) walking++;
+            else stanceCounts[(int)soldier.Behavior]++;
+            if (soldier.OrderQueue != null && soldier.OrderQueue.Count > 0) queued++;
             damageDealtTogether += soldier.DamageDealt;
             if (soldier.Class == UnitClass.MachineGunner) machineGunners++;
             else if (soldier.Class == UnitClass.Medic) medics++;
@@ -276,10 +283,29 @@ public partial class Hud : CanvasLayer
         if (count > 1)
         {
             return count + " soldiers: " + riflemen + " riflemen, " + machineGunners + " machine gunners, " + medics + " medics\n" +
+                   "Stance: " + StanceSummary(stanceCounts, walking) + (queued > 0 ? "  (" + queued + " with queued orders)" : "") + "\n" +
                    "Damage dealt together: " + damageDealtTogether.ToString("0") + " HP\n" +
                    "Select one soldier for details.";
         }
         return OneSoldierText(onlySoldier);
+    }
+
+    // "3 Defend, 5 Advance, 2 walking" for a group of soldiers.
+    private static string StanceSummary(int[] stanceCounts, int walking)
+    {
+        string text = "";
+        for (int i = 0; i < stanceCounts.Length; i++)
+        {
+            if (stanceCounts[i] == 0) continue;
+            if (text != "") text += ", ";
+            text += stanceCounts[i] + " " + GameLog.BehaviorName((Behavior)i);
+        }
+        if (walking > 0)
+        {
+            if (text != "") text += ", ";
+            text += walking + " walking";
+        }
+        return text;
     }
 
     private static string OneSoldierText(Soldier soldier)
@@ -287,7 +313,11 @@ public partial class Hud : CanvasLayer
         UnitStats stats = soldier.Stats;
 
         string title = GameLog.ClassName(soldier.Class) + "  -  " + GameLog.BehaviorName(soldier.Behavior);
-        if (soldier.IsMoving) title += ", moving";
+        if (soldier.ManualMove) title = GameLog.ClassName(soldier.Class) + "  -  Walking to a spot";
+        else if (soldier.IsDugIn) title += " (dug in)";
+        else if (soldier.Behavior == Behavior.Defend) title += " (taking cover)";
+        else if (soldier.IsMoving) title += ", moving";
+        if (soldier.OrderQueue != null && soldier.OrderQueue.Count > 0) title += "  ·  " + soldier.OrderQueue.Count + " queued";
 
         string distances = "Range " + (stats.RangePx / Map.CellPx).ToString("0") + " m · vision "
                            + (stats.VisionPx / Map.CellPx).ToString("0") + " m · speed "

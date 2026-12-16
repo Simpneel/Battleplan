@@ -162,6 +162,18 @@ public partial class SelectionManager : Node2D
     private enum PendingOrder { None, AttackMove, FallBack, Flank }
     private PendingOrder _pending = PendingOrder.None;
 
+    // For the HUD's PENDING ORDER section.
+    public string PendingText
+    {
+        get
+        {
+            if (_pending == PendingOrder.AttackMove) return "Attack-move: left-click the point to advance to (Esc or right-click cancels)";
+            if (_pending == PendingOrder.FallBack) return "Fall back: left-click the point to retreat to (Esc or right-click cancels)";
+            if (_pending == PendingOrder.Flank) return "Flank: left-click the target point (Alt = other side; Esc or right-click cancels)";
+            return "None";
+        }
+    }
+
     private void SelectClass(UnitClass unitClass)
     {
         bool addToSelection = Input.IsKeyPressed(Key.Shift);

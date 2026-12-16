@@ -625,6 +625,23 @@ theme_override_font_sizes/font_size = 13
 text = "Nothing selected"
 autowrap_mode = 3
 
+[node name="PendingSeparator" type="HSeparator" parent="HUD/SidePanel/Box"]
+layout_mode = 2
+
+[node name="PendingTitle" type="Label" parent="HUD/SidePanel/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_font_sizes/font_size = 16
+text = "PENDING ORDER"
+
+[node name="Pending" type="Label" parent="HUD/SidePanel/Box"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.88, 0.88, 1)
+theme_override_font_sizes/font_size = 13
+text = "None"
+autowrap_mode = 3
+
 [node name="Separator" type="HSeparator" parent="HUD/SidePanel/Box" unique_id=1634642966]
 layout_mode = 2
 
