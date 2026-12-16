@@ -55,9 +55,9 @@ Blocking: building/wall block walk, sight, bullets. Boulder/sandbags block walk,
 
 Vision 20 m (medic 16 m) is shorter than weapon range (rifle 35, MG 45, medic 20). Fog hides unspotted enemies.
 
-Win: hold capture zone 60 s (timer runs only while no enemy inside), or kill all enemies. Lose: enemy holds zone, all friendlies dead, or retreat. Zone: circle radius 28.2 m at map centre. Capture 0 to 100% in 30 s; paused when both sides inside and nobody outnumbers; drains when outnumbered; falls 1%/s when empty and unfinished.
+Win: hold the captured zone 60 s (timer runs only while no opponent of the holder is inside), or kill all enemies. Lose: enemy holds zone, all friendlies dead, or retreat. Zone: circle radius 28.2 m centred at (864, 800) px (near map centre). The dominant side is the one building progress; on a neutral zone the side with more soldiers inside becomes dominant. Progress 0 to 100% takes 30 s with only the dominant side inside; paused when both sides are inside and the dominant side is not outnumbered; drains at the same rate when outnumbered (a held zone is then lost and the hold timer resets; at 0 the other side becomes dominant); empty and unfinished falls 1%/s; empty and captured stays captured.
 
-Enemy AI: enemy holds zone -> inside Hold, outside Capture. Otherwise MGs Hold, others Capture.
+Enemy AI: "inside" means within 90% of the zone radius. If the enemy holds the zone, soldiers inside Hold and the rest Capture. Otherwise machine gunners inside Hold and everyone else Captures. Enemy ignores fog.
 
 Not built: suppression, smoke, flanking, abilities, hit effects, per-soldier order indicator, AI retreat/regroup.
 
