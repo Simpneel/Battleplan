@@ -5,12 +5,13 @@ using System.Collections.Generic;
 // SoldierTree.cs decides what each soldier does to carry the current one out.
 public enum SquadOrder
 {
-    Assault,   // advance to the target and capture it; stop and fire when a soldier has a clear shot
-    Hold,      // take cover positions in an area and fire from them
-    Flank,     // walk a route round the enemy (waits first until the partner squad is fighting)
-    Ambush,    // wait in cover without firing until the enemy is close or has spotted us
-    FallBack,  // retreat to the rally point, half the squad covering while half moves
-    Reinforce, // go and join another squad that needs help
+    // The numbers are saved in mission .tres files: never renumber, add new orders at the end.
+    Assault = 0,   // advance to the target and capture it; stop and fire when a soldier has a clear shot
+    Hold = 1,      // take cover positions in an area and fire from them
+    Flank = 2,     // walk a route round the enemy (waits first until the partner squad is fighting)
+    Ambush = 3,    // wait in cover without firing until the enemy is close or has spotted us
+    FallBack = 4,  // retreat to the rally point, half the squad covering while half moves
+    Reinforce = 5, // go and join another squad that needs help
 }
 
 // =====================================================================================================

@@ -31,7 +31,7 @@ public static class SoldierTree
     public static void Run(Soldier soldier, Main main)
     {
         Squad squad = soldier.Squad;
-        if (squad == null) return;
+        if (squad == null || soldier.Dead) return;
 
         _root.Tick(soldier, main);
 
@@ -80,6 +80,7 @@ public static class SoldierTree
         if (!soldier.IsMoving || goalMoved)
         {
             soldier.MoveTo(main.Map, goal);
+            if (!soldier.IsMoving) return BtStatus.Failure; // no route (goal unreachable): let the next branch decide
         }
         return BtStatus.Running;
     }
@@ -236,7 +237,7 @@ public static class SoldierTree
             bool found = CoverSearch.FindFiringSpot(main.Map, soldier.SimPos, soldier.Target.SimPos,
                                                     AiRules.Current.CoverSearchPx, soldier.Stats.RangePx, out spot);
             if (!found) return BtStatus.Failure;
-            return GoTo(soldier, main, spot, 12f);
+            return GoTo(soldier, main, spot, StopRadiusPx); // must exceed the 18 px separation push, or soldiers re-path forever
         }
     }
 

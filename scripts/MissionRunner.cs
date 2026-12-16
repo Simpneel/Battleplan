@@ -19,8 +19,25 @@ public class MissionRunner
 
     public void Start(Main main, MissionScript mission)
     {
-        foreach (SquadSpec spec in mission.Squads) _pending.Add(spec);
+        foreach (SquadSpec spec in mission.Squads)
+        {
+            if (spec == null) continue; // an empty slot in the Inspector list
+            _pending.Add(spec);
+        }
+        foreach (SquadSpec spec in _pending)
+        {
+            if (spec.PartnerName != "" && !HasSquadNamed(spec.PartnerName)) GD.PushWarning("Mission: squad " + spec.SquadName + " names partner '" + spec.PartnerName + "' that does not exist");
+        }
         Tick(main);
+    }
+
+    private bool HasSquadNamed(string name)
+    {
+        foreach (SquadSpec spec in _pending)
+        {
+            if (spec.SquadName == name) return true;
+        }
+        return false;
     }
 
     // A made-up mission for the speed test: 'soldierCount' enemies in squads of 6, all assaulting the zone.
@@ -34,7 +51,7 @@ public class MissionRunner
             spec.Riflemen = 4;
             spec.MachineGunners = 1;
             spec.Medics = 1;
-            Vector2 centrePx = firstSquadPx + new Vector2((i % 8) * 56, (i / 8) * 56);
+            Vector2 centrePx = firstSquadPx + new Vector2((i % 5) * -56, (i / 5) * 56); // grows away from the corner so every squad is on the map
             spec.SpawnMeters = centrePx / Map.CellPx;
             spec.RallyMeters = firstSquadPx / Map.CellPx;
             spec.StartOrder = SquadOrder.Assault;

@@ -103,22 +103,19 @@ public static class SelfCheck
         if (!ok) Fail("Self-check: hit chance or health stats are wrong");
     }
 
-    // The enemy mission script and AI rules load, and the mission brings 15 soldiers (10 riflemen,
-    // 3 machine gunners, 2 medics) like the player's army. Also checks the squad strength-loss maths.
+    // The enemy mission script and AI rules load, every squad has soldiers (and a Flank squad a route).
+    // Also checks the squad strength-loss maths.
     private static void CheckEnemyMission()
     {
         MissionScript mission = GD.Load<MissionScript>("res://data/missions/skirmish.tres");
         bool ok = mission != null && mission.Squads.Count > 0 && AiRules.Current != null;
         if (ok)
         {
-            int riflemen = 0, machineGunners = 0, medics = 0;
             foreach (SquadSpec spec in mission.Squads)
             {
-                riflemen += spec.Riflemen;
-                machineGunners += spec.MachineGunners;
-                medics += spec.Medics;
+                if (spec == null || spec.Riflemen + spec.MachineGunners + spec.Medics <= 0) ok = false; // empty slot or empty squad
+                if (spec != null && spec.StartOrder == SquadOrder.Flank && spec.RouteMeters.Length == 0) ok = false;
             }
-            ok = riflemen == 10 && machineGunners == 3 && medics == 2;
         }
 
         Squad squad = new Squad();

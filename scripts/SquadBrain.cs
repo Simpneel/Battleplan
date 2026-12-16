@@ -190,6 +190,7 @@ public static class SquadBrain
         else if (squad.FractionNear(squad.TargetPoint, 6 * Map.CellPx) >= 0.6f)
         {
             squad.HoldPoint = squad.TargetPoint;
+            squad.AreaRadiusPx = 6 * Map.CellPx;
             SwitchOrder(squad, main, SquadOrder.Hold, "reached its target");
         }
     }
@@ -264,6 +265,12 @@ public static class SquadBrain
     {
         AiRules rules = AiRules.Current;
 
+        if (ShouldFallBack(squad, rules.FallBackStrength)) // attacked while waiting: retreat like everyone else
+        {
+            squad.FlankWaiting = false;
+            SwitchOrder(squad, main, SquadOrder.FallBack, "attacked while waiting to flank");
+            return;
+        }
         if (squad.PartnerName != "" && squad.Partner == null) return; // partner not on the map yet
         if (squad.Partner != null && squad.Partner.AliveCount == 0)
         {
@@ -345,6 +352,7 @@ public static class SquadBrain
         {
             if (other == squad || other.IsEnemy != squad.IsEnemy || !other.RequestingHelp || other.AliveCount == 0) continue;
             float distance = other.Centre.DistanceTo(squad.Centre);
+            if (distance < 10 * Map.CellPx) continue; // already beside it: joining again would only make soldiers shuffle
             if (distance <= nearestDistance)
             {
                 nearestDistance = distance;

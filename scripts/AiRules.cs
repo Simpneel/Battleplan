@@ -19,7 +19,7 @@ public partial class AiRules : Resource
     [Export(PropertyHint.Range, "0,1,0.05")] public float FallBackStrength = 0.4f;      // Assault, Ambush and Flank retreat below this
     [Export(PropertyHint.Range, "0,1,0.05")] public float HoldFallBackStrength = 0.3f;  // Hold stands longer
     [Export(PropertyHint.Range, "0,1,0.05")] public float FallBackLoss10Seconds = 0.3f; // ...or after losing this share in 10 s
-    [Export] public float BoundSeconds = 4f;            // while falling back, half the squad moves and half covers; they swap this often
+    [Export(PropertyHint.Range, "0.5,30,0.5")] public float BoundSeconds = 4f;           // while falling back, half the squad moves and half covers; they swap this often
     [Export] public float FallBackTimeoutSeconds = 40f; // give up reaching the rally point after this long and hold where we are
 
     [ExportGroup("Hold")]
