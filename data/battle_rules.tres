@@ -4,9 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-ZoneRadiusMeters = 28.2
 CaptureSeconds = 30.0
-HoldSeconds = 60.0
 NeutralDecayPercentPerSecond = 1.0
 HealHpPerMedic = 4.0
 HealIntervalSeconds = 10.0

@@ -10,7 +10,9 @@ public enum Side
 }
 
 // =====================================================================================================
-// Objective — the circular capture zone in the middle of the map.
+// Objective — one circular capture zone. A map has several: they are the children of the "Zones" node in
+// the scene, and Main.cs collects them into Main.Zones. Each zone has its own name, radius and bonus in the
+// Inspector.
 //
 // Every tick it counts the soldiers of each side inside the circle and applies the capture rules
 // (the agreed capture rules):
@@ -19,53 +21,43 @@ public enum Side
 //   - Other side inside but not outnumbering .... paused.
 //   - Other side outnumbers the dominant side ... progress drains to 0, then the other side becomes dominant.
 //   - Nobody inside and not captured yet ........ progress slowly drops (NeutralDecayPercentPerSecond).
-//   - At 100% the dominant side holds the zone. Holding it for HoldSeconds with no enemy inside wins.
-// The numbers (radius, capture time, hold time, decay) come from data/battle_rules.tres (BattleRules.cs).
-// It also draws the circle, the progress ring and the centre dot.
+//   - At 100% the dominant side holds the zone ("captured"). It stays captured until an enemy outnumbers it.
+// The capture time and decay come from data/battle_rules.tres (BattleRules.cs). Winning the battle is
+// decided in Main.cs (all zones held by the player). It also draws the circle, the progress ring and the name.
 // =====================================================================================================
 public partial class Objective : Node2D
 {
-    // The rules in use (normally data/battle_rules.tres; SelfCheck.cs swaps in fixed test values).
-    public BattleRules Rules { get; private set; }
+    [Export] public string ZoneName = "Zone";
+    [Export] public float RadiusMeters = 10f;
+    [Export] public int BonusTroops = 0; // soldiers the player receives, at this zone, the first time they capture it
 
-    // The zone's radius in pixels, from the rules file.
+    // The rules in use (data/battle_rules.tres).
+    public BattleRules Rules { get; } = BattleRules.Current;
+
+    // The zone's radius in pixels.
     public float RadiusPx
     {
-        get { return Rules.ZoneRadiusPx; }
+        get { return RadiusMeters * Map.CellPx; }
     }
 
     // Direction from the zone centre toward the friendly spawn (Main.cs sets it). Enemy soldiers stand on
     // the opposite half of the zone.
-    public Vector2 FriendlySideDir = new Vector2(-1, 1);
+    public Vector2 FriendlySideDir = new Vector2(0, 1);
 
     // The zone's state. Other scripts can read these, but only this script changes them ("private set").
     public Side Dominant { get; private set; }               // side building progress right now
     public float Progress { get; private set; }              // 0 to 1 (0% to 100%)
     public Side HeldBy { get; private set; }                 // set when progress reaches 100%
-    public float HoldLeft { get; private set; }              // seconds of holding still needed to win
-    public Side Winner { get; private set; }                 // set when the hold timer runs out
     public int FriendlyInside { get; private set; }
     public int EnemyInside { get; private set; }
+    public bool BonusPaid;                                   // Main.cs sets it once the bonus troops have arrived
 
     private readonly List<int> _soldiersInside = new List<int>(); // reused every tick
     private Main _main;
 
-    // A "constructor": runs when the zone object is created, before anything else.
-    public Objective()
-    {
-        UseRules(BattleRules.Current);
-    }
-
-    // Switches to a different set of rules and restarts the hold timer. Only SelfCheck.cs calls this directly.
-    public void UseRules(BattleRules rules)
-    {
-        Rules = rules;
-        HoldLeft = rules.HoldSeconds;
-    }
-
     public override void _Ready()
     {
-        _main = GetParent<Main>();
+        _main = GetParent().GetParent<Main>();
     }
 
     // Godot calls this every tick (after Main.cs has updated the soldier snapshot).
@@ -78,11 +70,10 @@ public partial class Objective : Node2D
             // Remember the old state so we can log what changed.
             Side oldDominant = Dominant;
             Side oldHeldBy = HeldBy;
-            Side oldWinner = Winner;
 
             Step(FriendlyInside, EnemyInside, (float)delta);
 
-            LogChanges(oldDominant, oldHeldBy, oldWinner);
+            LogChanges(oldDominant, oldHeldBy);
         }
 
         QueueRedraw(); // the drawing changes with the progress
@@ -103,7 +94,6 @@ public partial class Objective : Node2D
     }
 
     // Applies the capture rules for one tick. 'seconds' is how long the tick lasts (1/30 s).
-    // Public so SelfCheck.cs can test the rules without a running battle.
     public void Step(int friendlyInside, int enemyInside, float seconds)
     {
         // Neutral zone: the side with more soldiers inside becomes dominant. A tie (or empty zone) does nothing.
@@ -139,13 +129,9 @@ public partial class Objective : Node2D
         }
         else if (theirs > mine)
         {
-            // Outnumbered: progress drains. If the zone was held, it's lost and the hold timer resets.
+            // Outnumbered: progress drains. A held zone is lost.
             Progress -= seconds / Rules.CaptureSeconds;
-            if (HeldBy != Side.None)
-            {
-                HeldBy = Side.None;
-                HoldLeft = Rules.HoldSeconds;
-            }
+            HeldBy = Side.None;
             // Drained to 0: the other side takes over and starts building its own progress.
             if (Progress <= 0)
             {
@@ -166,46 +152,35 @@ public partial class Objective : Node2D
             }
         }
         // Otherwise both sides are inside and the dominant side isn't outnumbered: progress is paused.
-
-        // Holding the zone: count down while no enemy of the holder is inside.
-        if (HeldBy != Side.None && theirs == 0)
-        {
-            HoldLeft = Mathf.Max(0, HoldLeft - seconds);
-            if (HoldLeft == 0) Winner = HeldBy;
-        }
     }
 
-    private void LogChanges(Side oldDominant, Side oldHeldBy, Side oldWinner)
+    private void LogChanges(Side oldDominant, Side oldHeldBy)
     {
         if (Dominant != oldDominant && Dominant != Side.None)
         {
-            GameLog.Add("Zone: " + SideLabel(Dominant) + " now capturing");
+            GameLog.Add(ZoneName + ": " + SideLabel(Dominant) + " now capturing");
         }
         if (HeldBy != oldHeldBy)
         {
-            if (HeldBy != Side.None) GameLog.Add("Zone: captured by " + SideLabel(HeldBy) + ", " + Rules.HoldSeconds + " s hold timer started");
-            else GameLog.Add("Zone: " + SideLabel(oldHeldBy) + " lost the zone");
-        }
-        if (Winner != oldWinner)
-        {
-            GameLog.Add("Zone: held for " + Rules.HoldSeconds + " s by " + SideLabel(Winner));
+            if (HeldBy != Side.None) GameLog.Add(ZoneName + ": captured by " + SideLabel(HeldBy));
+            else GameLog.Add(ZoneName + ": " + SideLabel(oldHeldBy) + " lost the zone");
         }
     }
 
     // A fixed spot inside the zone for soldier number 'serial', on its own side's half of the zone, so the
     // two sides face each other instead of standing mixed together.
     // How: the spots are laid out in a spiral (the "golden angle" pattern sunflowers use, which spreads points
-    // evenly) of radius 0.3 x zone radius, centred 0.3 x zone radius from the middle toward that side's spawn.
+    // evenly) of radius 0.45 x zone radius, centred 0.45 x zone radius from the middle toward that side's spawn.
     public Vector2 SpotFor(int serial, bool isEnemy)
     {
         int spotNumber = serial % 40; // 40 spots per side, reused if there are more soldiers
 
         Vector2 towardOwnSide = FriendlySideDir;
         if (isEnemy) towardOwnSide = -FriendlySideDir;
-        Vector2 spiralCentre = Position + towardOwnSide * (RadiusPx * 0.3f);
+        Vector2 spiralCentre = Position + towardOwnSide * (RadiusPx * 0.45f);
 
         const float goldenAngle = 2.39996f; // radians (about 137.5 degrees)
-        float distanceFromCentre = RadiusPx * 0.3f * Mathf.Sqrt((spotNumber + 1) / 40f);
+        float distanceFromCentre = RadiusPx * 0.45f * Mathf.Sqrt((spotNumber + 1) / 40f);
         return spiralCentre + Vector2.FromAngle(spotNumber * goldenAngle) * distanceFromCentre;
     }
 
@@ -248,5 +223,6 @@ public partial class Objective : Node2D
         }
 
         DrawCircle(Vector2.Zero, 10, outline); // centre marker
+        DrawString(ThemeDB.FallbackFont, new Vector2(-RadiusPx, -RadiusPx - 12), ZoneName, HorizontalAlignment.Center, RadiusPx * 2, 28, outline);
     }
 }

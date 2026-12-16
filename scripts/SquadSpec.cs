@@ -25,6 +25,7 @@ public partial class SquadSpec : Resource
     // Assault: capture the zone (true) or walk to TargetMeters (false). Hold and Ambush: the area's middle is the
     // zone's centre (true) or TargetMeters (false).
     [Export] public bool TargetIsZone = true;
+    [Export] public int ZoneIndex = 0;   // which zone to assault (0 = first child of the scene's Zones node)
     [Export] public Vector2 TargetMeters;
     [Export] public float AreaRadiusMeters = 8f;    // Hold and Ambush: soldiers pick firing spots inside this radius
     [Export] public float TriggerDistanceMeters = 25f; // Ambush: open fire when a spotted enemy comes this close

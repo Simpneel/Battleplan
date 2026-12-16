@@ -19,7 +19,6 @@ public partial class Hud : CanvasLayer
     private const double RefreshEverySeconds = 0.25; // text updates 4 times a second (every frame is wasteful)
 
     private Main _main;
-    private Objective _objective;
     private SelectionManager _selection;
 
     private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel;
@@ -37,7 +36,6 @@ public partial class Hud : CanvasLayer
     public override void _Ready()
     {
         _main = GetParent<Main>();
-        _objective = _main.GetNode<Objective>("Objective");
         _selection = _main.GetNode<SelectionManager>("Selection");
 
         _timeLabel = GetNode<Label>("Time");
@@ -61,11 +59,6 @@ public partial class Hud : CanvasLayer
         _retreatConfirm.Confirmed += OnRetreatConfirmed;
         GetNode<Button>("ResultsPanel/Box/Buttons/RestartButton").Pressed += OnPlayAgainPressed;
         GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += OnQuitPressed;
-
-        // The start panel's text is written in the scene with a placeholder, {hold_seconds}, so the hold time
-        // shown always matches data/battle_rules.tres.
-        Label startText = GetNode<Label>("StartPanel/Box/Body");
-        startText.Text = startText.Text.Replace("{hold_seconds}", BattleRules.Current.HoldSeconds.ToString());
 
         GameLog.Added += OnLogLineAdded;
     }
@@ -139,9 +132,10 @@ public partial class Hud : CanvasLayer
         _friendlyHpLabel.Text = "Friendly HP " + _main.FriendlyPool.ToString("0.0") + "%";
         _enemyHpLabel.Text = "Enemy HP " + _main.EnemyPool.ToString("0.0") + "%";
 
-        _objectiveBar.Value = _objective.Progress * 100;
-        _objectiveBarFill.BgColor = Objective.SideColor(_objective.Dominant);
-        _objectiveLabel.Text = ObjectiveStatusText();
+        Objective focus = FocusZone();
+        _objectiveBar.Value = focus.Progress * 100;
+        _objectiveBarFill.BgColor = Objective.SideColor(focus.Dominant);
+        _objectiveLabel.Text = ObjectiveStatusText(focus);
         _selectionLabel.Text = SelectionInfoText(_selection.Selected);
 
         _startPanel.Visible = !_main.Started;
@@ -191,11 +185,33 @@ public partial class Hud : CanvasLayer
         _resultsPanel.Show();
     }
 
-    // The text above the objective bar, e.g. "Friendly capturing 45% (contested, paused)".
-    private string ObjectiveStatusText()
+    // The zone the bar shows: the one with the most soldiers inside right now; if all are empty, the first
+    // zone you don't hold yet (or the last zone if you hold them all).
+    private Objective FocusZone()
     {
-        Objective zone = _objective;
+        Objective busiest = null;
+        int mostInside = 0;
+        foreach (Objective zone in _main.Zones)
+        {
+            int inside = zone.FriendlyInside + zone.EnemyInside;
+            if (inside > mostInside)
+            {
+                mostInside = inside;
+                busiest = zone;
+            }
+        }
+        if (busiest != null) return busiest;
 
+        foreach (Objective zone in _main.Zones)
+        {
+            if (zone.HeldBy != Side.Friendly) return zone;
+        }
+        return _main.Zones[_main.Zones.Count - 1];
+    }
+
+    // The text above the objective bar, e.g. "Zones 1 / 3  |  Zone B: Friendly capturing 45% (contested, paused)".
+    private string ObjectiveStatusText(Objective zone)
+    {
         if (_main.BattleWinner != Side.None)
         {
             if (_main.BattleWinner == Side.Friendly) return "VICTORY: " + _main.EndReason;
@@ -203,10 +219,12 @@ public partial class Hud : CanvasLayer
         }
         if (!_main.Started) return "Planning - press Start";
 
+        string summary = "Zones " + _main.ZonesHeldByPlayer + " / " + _main.Zones.Count + "  |  " + zone.ZoneName + ": ";
+        if (zone.HeldBy != Side.None) return summary + SideWord(zone.HeldBy) + " holds it";
         if (zone.Dominant == Side.None)
         {
-            if (zone.FriendlyInside > 0) return "Objective: contested";
-            return "Objective: neutral";
+            if (zone.FriendlyInside > 0) return summary + "contested";
+            return summary + "neutral";
         }
 
         // How many of the dominant side are inside ("mine") versus the other side ("theirs").
@@ -221,12 +239,7 @@ public partial class Hud : CanvasLayer
         string situation = "";
         if (theirs > mine) situation = " (losing)";
         else if (theirs > 0) situation = " (contested, paused)";
-
-        if (zone.HeldBy != Side.None)
-        {
-            return SideWord(zone.HeldBy) + " holds the zone: " + Mathf.CeilToInt(zone.HoldLeft) + " s left" + situation;
-        }
-        return SideWord(zone.Dominant) + " capturing " + (zone.Progress * 100).ToString("0") + "%" + situation;
+        return summary + SideWord(zone.Dominant) + " capturing " + (zone.Progress * 100).ToString("0") + "%" + situation;
     }
 
     private static string SideWord(Side side)

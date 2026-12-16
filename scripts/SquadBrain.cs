@@ -180,10 +180,10 @@ public static class SquadBrain
         {
             Side ownSide = Side.Friendly;
             if (squad.IsEnemy) ownSide = Side.Enemy;
-            if (main.Objective.HeldBy == ownSide)
+            if (squad.Zone.HeldBy == ownSide)
             {
-                squad.HoldPoint = main.Objective.Position;
-                squad.AreaRadiusPx = main.Objective.RadiusPx * 0.5f;
+                squad.HoldPoint = squad.Zone.Position;
+                squad.AreaRadiusPx = squad.Zone.RadiusPx * 0.5f;
                 SwitchOrder(squad, main, SquadOrder.Hold, "zone captured");
             }
         }
@@ -328,6 +328,7 @@ public static class SquadBrain
 
         squad.TargetPoint = target.TargetPoint;
         squad.TargetIsZone = target.TargetIsZone;
+        squad.Zone = target.Zone;
         squad.HoldPoint = target.HoldPoint;
         squad.AreaRadiusPx = target.AreaRadiusPx;
         squad.TriggerDistancePx = target.TriggerDistancePx;

@@ -40,27 +40,6 @@ public class MissionRunner
         return false;
     }
 
-    // A made-up mission for the speed test: 'soldierCount' enemies in squads of 6, all assaulting the zone.
-    public void StartStress(Main main, int soldierCount, Vector2 firstSquadPx)
-    {
-        int squadCount = soldierCount / 6;
-        for (int i = 0; i < squadCount; i++)
-        {
-            SquadSpec spec = new SquadSpec();
-            spec.SquadName = "Stress " + i;
-            spec.Riflemen = 4;
-            spec.MachineGunners = 1;
-            spec.Medics = 1;
-            Vector2 centrePx = firstSquadPx + new Vector2((i % 5) * -56, (i / 5) * 56); // grows away from the corner so every squad is on the map
-            spec.SpawnMeters = centrePx / Map.CellPx;
-            spec.RallyMeters = firstSquadPx / Map.CellPx;
-            spec.StartOrder = SquadOrder.Assault;
-            spec.TargetIsZone = true;
-            _pending.Add(spec);
-        }
-        Tick(main);
-    }
-
     public void Tick(Main main)
     {
         for (int i = _pending.Count - 1; i >= 0; i--)
@@ -84,10 +63,14 @@ public class MissionRunner
         squad.Name = spec.SquadName;
         squad.IsEnemy = true;
         squad.Order = spec.StartOrder;
-        squad.TargetIsZone = spec.TargetIsZone;
         squad.TargetPoint = spec.TargetMeters * Map.CellPx;
         squad.HoldPoint = squad.TargetPoint;
-        if (spec.TargetIsZone) squad.HoldPoint = main.Objective.Position;
+        squad.TargetIsZone = spec.TargetIsZone && main.Zones.Count > 0;
+        if (squad.TargetIsZone)
+        {
+            squad.Zone = main.Zones[Mathf.Clamp(spec.ZoneIndex, 0, main.Zones.Count - 1)];
+            squad.HoldPoint = squad.Zone.Position;
+        }
         squad.AreaRadiusPx = spec.AreaRadiusMeters * Map.CellPx;
         squad.TriggerDistancePx = spec.TriggerDistanceMeters * Map.CellPx;
         squad.RallyPoint = spec.RallyMeters * Map.CellPx;

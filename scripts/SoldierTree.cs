@@ -214,7 +214,7 @@ public static class SoldierTree
         {
             Squad squad = soldier.Squad;
             Vector2 goal = squad.TargetPoint + soldier.AiOffset;
-            if (squad.TargetIsZone) goal = main.Objective.SpotFor(soldier.Serial, soldier.IsEnemy);
+            if (squad.TargetIsZone) goal = squad.Zone.SpotFor(soldier.Serial, soldier.IsEnemy);
             return GoTo(soldier, main, goal, StopRadiusPx);
         }
     }

@@ -232,8 +232,9 @@ public static class Combat
         }
         else if (soldier.Behavior == Behavior.Capture)
         {
-            // Each soldier has its own spot on its side's half of the zone. Walk there if more than 1.5 m away.
-            Vector2 spot = main.Map.NearestWalkable(main.Objective.SpotFor(soldier.Serial, soldier.IsEnemy));
+            // Each soldier has its own spot on its side's half of the nearest zone its side does not hold yet. Walk there if more than 1.5 m away.
+            Objective zone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
+            Vector2 spot = main.Map.NearestWalkable(zone.SpotFor(soldier.Serial, soldier.IsEnemy));
             if (!soldier.IsMoving && soldier.SimPos.DistanceSquaredTo(spot) > 24 * 24)
             {
                 soldier.MoveTo(main.Map, spot);

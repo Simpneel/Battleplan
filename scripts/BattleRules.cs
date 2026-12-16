@@ -3,7 +3,7 @@ using Godot;
 // =====================================================================================================
 // BattleRules — the battle's tunable rules, stored in data/battle_rules.tres.
 //
-// To change the capture zone, healing or cover, double-click data/battle_rules.tres in Godot's FileSystem
+// To change capture speed, healing or cover, double-click data/battle_rules.tres in Godot's FileSystem
 // panel and edit the numbers in the Inspector — no code needed. Distances are in METRES (1 m = 16 px).
 // The numbers written below are only the starting values used if the file is missing a value.
 //
@@ -13,10 +13,7 @@ using Godot;
 public partial class BattleRules : Resource
 {
     [ExportGroup("Capture zone")]
-    // A quarter of the 100 x 100 m map's area: radius = square root of (100 x 100 / 4 / pi) = 28.2 m.
-    [Export] public float ZoneRadiusMeters = 28.2f;
     [Export] public float CaptureSeconds = 30f;              // time to go from 0% to 100% captured
-    [Export] public float HoldSeconds = 60f;                 // hold the captured zone this long to win
     [Export] public float NeutralDecayPercentPerSecond = 1f; // how fast unfinished progress drops when nobody is inside
 
     [ExportGroup("Healing")]
@@ -43,11 +40,6 @@ public partial class BattleRules : Resource
             }
             return _current;
         }
-    }
-
-    public float ZoneRadiusPx
-    {
-        get { return ZoneRadiusMeters * Map.CellPx; }
     }
 
     public float CoverReachPx

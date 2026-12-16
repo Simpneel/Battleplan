@@ -33,6 +33,7 @@ public class Squad
     public SquadOrder Order;
     public double OrderStartTime;      // battle time when the current order began
     public Vector2 TargetPoint;        // Assault goal when TargetIsZone is false
+    public Objective Zone;      // the capture zone it assaults (when TargetIsZone)
     public bool TargetIsZone;          // Assault: capture the capture zone
     public Vector2 HoldPoint;          // middle of the Hold / Ambush area
     public float AreaRadiusPx;         // size of that area
