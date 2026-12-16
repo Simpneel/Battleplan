@@ -696,8 +696,9 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Plan before the fight: the battle is paused.
 
-Select soldiers and press 1-4 to set their behaviour,
-or right-click to give move orders - they start moving when the battle starts.
+Select soldiers (or press Q / W / E for all riflemen / machine guns / medics),
+press 1-4 to set a stance, or right-click to give move orders -
+they start moving when the battle starts.
 
 Capture all four zones (Camp, Fort, Moat, Keep) to win, or wipe out the enemy.
 Capturing Camp or Fort brings 8 reinforcements (2 of them medics)."
