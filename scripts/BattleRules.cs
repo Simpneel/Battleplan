@@ -38,7 +38,7 @@ public partial class BattleRules : Resource
     [Export] public float RushCloseMeters = 12f;             // Rush: gets this close to the enemy before stopping
     [Export] public float RushExposedModifier = 1.2f;        // a moving Rusher is hit this much more often
     [Export] public float FallBackSpeedBonus = 0.15f;        // Fall back: extra walking speed
-    [Export] public float FlankArcFraction = 0.5f;           // Flank: sideways distance of the arc, as a share of the distance to the target
+    [Export] public float FlankArcFraction = 0.35f;           // Flank: sideways distance of the arc, as a share of the distance to the target
 
     private static BattleRules _current;
 

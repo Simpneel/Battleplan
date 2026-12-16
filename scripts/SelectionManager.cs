@@ -184,10 +184,10 @@ public partial class SelectionManager : Node2D
             }
             if (leader == null) return text + "Nothing selected";
 
-            text += "Now: " + CurrentOrderText(leader);
+            text += CurrentOrderText(leader);
             if (leader.OrderQueue != null)
             {
-                for (int i = 0; i < leader.OrderQueue.Count; i++) text += "\nThen " + (i + 1) + ": " + QueuedOrderText(leader.OrderQueue[i]);
+                for (int i = 0; i < leader.OrderQueue.Count; i++) text += "\n- " + QueuedOrderText(leader.OrderQueue[i]);
             }
             return text;
         }
@@ -265,8 +265,7 @@ public partial class SelectionManager : Node2D
             // First walk along an arc to a waypoint beside the target (no shooting), then attack-move to the target.
             Vector2 waypoint = FlankWaypoint(middle, point, Input.IsKeyPressed(Key.Alt));
             AddMarker(waypoint, false);
-            IssuePointOrder(waypoint, (point - waypoint).Normalized(), PointOrderKind.Walk, queue);
-            IssuePointOrder(point, forward, PointOrderKind.AttackMove, true);
+            IssueFlank(waypoint, point, forward, queue);
             AddMarker(point, true);
             GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "flanking toward (" + MetresText(point) + ") m");
             return;
@@ -288,6 +287,35 @@ public partial class SelectionManager : Node2D
     }
 
     private enum PointOrderKind { Walk, AttackMove, FallBack }
+
+    // Flank: every soldier walks to its place in a formation at the waypoint, then attack-moves to the SAME place
+    // (same rank and file) in a formation at the target. Both formations face the same way, so nobody swaps
+    // sides or crosses the others' paths on the way round.
+    private void IssueFlank(Vector2 waypoint, Vector2 target, Vector2 forward, bool queue)
+    {
+        float groupSpeedPx = SlowestSpeedPx(_selected);
+        List<Vector2> waypointSlots = MoveFormationSlots(waypoint, _selected.Count, forward);
+        List<Vector2> targetSlots = MoveFormationSlots(target, _selected.Count, forward);
+        List<Soldier> notYetPlaced = new List<Soldier>(_selected);
+        for (int i = 0; i < waypointSlots.Count; i++)
+        {
+            Soldier soldier = ClosestTo(notYetPlaced, waypointSlots[i]);
+            notYetPlaced.Remove(soldier);
+
+            PlayerOrder walk = new PlayerOrder();
+            walk.IsMove = true;
+            walk.Point = waypointSlots[i];
+            walk.GroupSpeedPx = groupSpeedPx;
+            GiveOrder(soldier, walk, queue);
+
+            PlayerOrder attack = new PlayerOrder();
+            attack.Behavior = Behavior.Advance;
+            attack.HasGoal = true;
+            attack.Goal = targetSlots[i];
+            GiveOrder(soldier, attack, true);
+        }
+        if (GetTree().Paused) PathQueue.Process(_map, double.MaxValue);
+    }
 
     // Gives every selected soldier its own place in a formation around 'point' and an order to go there.
     private void IssuePointOrder(Vector2 point, Vector2 forward, PointOrderKind kind, bool queue)

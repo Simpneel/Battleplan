@@ -22,4 +22,4 @@ RushSpeedBonus = 0.3
 RushCloseMeters = 12.0
 RushExposedModifier = 1.2
 FallBackSpeedBonus = 0.15
-FlankArcFraction = 0.5
+FlankArcFraction = 0.35
