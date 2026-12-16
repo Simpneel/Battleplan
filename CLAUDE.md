@@ -2,6 +2,9 @@
 
 Godot 4.7.2 (.NET), C#. 2D top-down tactical RTS prototype. Windows. No other design or architecture docs exist: this file is the only spec.
 
+## Vision (decided 2026-12-16)
+Incremental top-down pixel RTS (replay battles, meta upgrades carry over; soldiers do not). Solo developer, full autonomy. Alpha = single-player campaign, 3-5 maps, 50-80+ soldiers in squads, defend and attack objectives, difficulty levels from entry-level to extremely hard. Multiplayer and a roguelike mode come after gold. Target gold: about mid-March 2027. Plan: enemy AI becomes a per-soldier C# behaviour tree and `EnemyCommander` is removed (not started). Player keys 1-4 stay.
+
 ## Session start (mandatory, in this order)
 1. Invoke skill `ponytail:ponytail` with args `full`. Do this before reading code, planning or editing. Keep it on all session.
 2. Then read the code you will touch.
