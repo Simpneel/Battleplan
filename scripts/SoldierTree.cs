@@ -175,7 +175,7 @@ public static class SoldierTree
         }
     }
 
-    // Medics stand about 8 m behind the squad, on the side away from the enemy (toward the rally point).
+    // Medics stand a few metres (MedicBehindMeters) behind the squad, on the side away from the enemy (toward the rally point).
     private class ActMedic : BtNode
     {
         public override BtStatus Tick(Soldier soldier, Main main)

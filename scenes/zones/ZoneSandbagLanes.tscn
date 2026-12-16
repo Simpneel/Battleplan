@@ -6,57 +6,57 @@
 
 [node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = -464
-offset_top = 240
+offset_top = 272
 offset_right = -272
-offset_bottom = 256
+offset_bottom = 288
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = -192
-offset_top = 240
+offset_top = 272
 offset_right = -64
-offset_bottom = 256
+offset_bottom = 288
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = 64
-offset_top = 240
+offset_top = 272
 offset_right = 192
-offset_bottom = 256
+offset_bottom = 288
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags4" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = 272
-offset_top = 240
+offset_top = 272
 offset_right = 464
-offset_bottom = 256
+offset_bottom = 288
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags5" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = -304
-offset_top = 320
+offset_top = 352
 offset_right = -176
-offset_bottom = 336
+offset_bottom = 368
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags6" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = -64
-offset_top = 320
+offset_top = 352
 offset_right = 64
-offset_bottom = 336
+offset_bottom = 368
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags7" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = 176
-offset_top = 320
+offset_top = 352
 offset_right = 304
-offset_bottom = 336
+offset_bottom = 368
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 

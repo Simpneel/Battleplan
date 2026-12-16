@@ -21,5 +21,5 @@ ReinforceRatio = 2.0
 ReinforceRadiusMeters = 40.0
 ReinforceHelpStrength = 0.5
 ReinforceMinStrength = 0.5
-MedicBehindMeters = 8.0
+MedicBehindMeters = 3.0
 CoverSearchMeters = 6.0

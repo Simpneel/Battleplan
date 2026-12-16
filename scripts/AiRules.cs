@@ -38,7 +38,7 @@ public partial class AiRules : Resource
     [Export(PropertyHint.Range, "0,1,0.05")] public float ReinforceMinStrength = 0.5f;  // squads weaker than this don't go to help
 
     [ExportGroup("Soldiers")]
-    [Export] public float MedicBehindMeters = 8f;       // medics stand this far behind their squad
+    [Export] public float MedicBehindMeters = 3f;       // medics stand this far behind their squad
     [Export] public float CoverSearchMeters = 6f;       // how far a soldier looks for a better firing spot
 
     private static AiRules _current;

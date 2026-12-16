@@ -236,10 +236,17 @@ public partial class Hud : CanvasLayer
             theirs = zone.EnemyInside;
         }
 
+        string percent = (zone.Progress * 100).ToString("0");
+        if (theirs > mine)
+        {
+            // The dominant side is outnumbered, so its progress drains.
+            Side pushingBack = Side.Friendly;
+            if (zone.Dominant == Side.Friendly) pushingBack = Side.Enemy;
+            return summary + SideWord(pushingBack) + " pushing back " + SideWord(zone.Dominant) + " (" + percent + "% left)";
+        }
         string situation = "";
-        if (theirs > mine) situation = " (losing)";
-        else if (theirs > 0) situation = " (contested, paused)";
-        return summary + SideWord(zone.Dominant) + " capturing " + (zone.Progress * 100).ToString("0") + "%" + situation;
+        if (theirs > 0) situation = " (contested, paused)";
+        return summary + SideWord(zone.Dominant) + " capturing " + percent + "%" + situation;
     }
 
     private static string SideWord(Side side)

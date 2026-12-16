@@ -9,12 +9,12 @@ SquadName = "Camp Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
-SpawnMeters = Vector2(53, 262)
+SpawnMeters = Vector2(54, 267.5)
 RallyMeters = Vector2(60, 243)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(53, 262)
-AreaRadiusMeters = 8.0
+TargetMeters = Vector2(54, 267.5)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 25.0
 
 [sub_resource type="Resource" id="Spec1"]
@@ -23,12 +23,12 @@ SquadName = "Camp Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(67, 264)
+SpawnMeters = Vector2(66, 268)
 RallyMeters = Vector2(68, 247)
 StartOrder = 3
 TargetIsZone = false
-TargetMeters = Vector2(67, 264)
-AreaRadiusMeters = 6.0
+TargetMeters = Vector2(66, 268)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 22.0
 
 [sub_resource type="Resource" id="Spec2"]
@@ -37,12 +37,12 @@ SquadName = "Fort Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
-SpawnMeters = Vector2(83, 197)
+SpawnMeters = Vector2(84, 202.5)
 RallyMeters = Vector2(90, 178)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(83, 197)
-AreaRadiusMeters = 8.0
+TargetMeters = Vector2(84, 202.5)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 25.0
 
 [sub_resource type="Resource" id="Spec3"]
@@ -51,12 +51,12 @@ SquadName = "Fort Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(97, 199)
+SpawnMeters = Vector2(96, 203)
 RallyMeters = Vector2(98, 182)
 StartOrder = 3
 TargetIsZone = false
-TargetMeters = Vector2(97, 199)
-AreaRadiusMeters = 6.0
+TargetMeters = Vector2(96, 203)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 22.0
 
 [sub_resource type="Resource" id="Spec4"]
@@ -65,12 +65,12 @@ SquadName = "Moat Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
-SpawnMeters = Vector2(53, 132)
+SpawnMeters = Vector2(54, 137.5)
 RallyMeters = Vector2(60, 113)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(53, 132)
-AreaRadiusMeters = 8.0
+TargetMeters = Vector2(54, 137.5)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 25.0
 
 [sub_resource type="Resource" id="Spec5"]
@@ -79,12 +79,12 @@ SquadName = "Moat Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(67, 134)
+SpawnMeters = Vector2(66, 138)
 RallyMeters = Vector2(68, 117)
 StartOrder = 3
 TargetIsZone = false
-TargetMeters = Vector2(67, 134)
-AreaRadiusMeters = 6.0
+TargetMeters = Vector2(66, 138)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 22.0
 
 [sub_resource type="Resource" id="Spec6"]
@@ -93,12 +93,12 @@ SquadName = "Keep Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
-SpawnMeters = Vector2(68, 67)
+SpawnMeters = Vector2(69, 72.5)
 RallyMeters = Vector2(75, 48)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(68, 67)
-AreaRadiusMeters = 8.0
+TargetMeters = Vector2(69, 72.5)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 25.0
 
 [sub_resource type="Resource" id="Spec7"]
@@ -107,12 +107,12 @@ SquadName = "Keep Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(82, 69)
+SpawnMeters = Vector2(81, 73)
 RallyMeters = Vector2(83, 52)
 StartOrder = 3
 TargetIsZone = false
-TargetMeters = Vector2(82, 69)
-AreaRadiusMeters = 6.0
+TargetMeters = Vector2(81, 73)
+AreaRadiusMeters = 3.0
 TriggerDistanceMeters = 22.0
 
 [resource]
