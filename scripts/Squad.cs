@@ -58,6 +58,8 @@ public class Squad
     public double ContestSince = -1;   // Hold/Ambush: when an enemy first stood in a zone this squad defends, or -1
     public double CounterSince = -1;   // Hold: when the counter-attack condition first became true, or -1
     public double ReleaseTime = -1;    // Ambush: battle time the squad opened fire (for logs and tests)
+    public bool IsReserve;             // waits until EnemyStrategy sends it somewhere
+    public bool Committed;             // a reserve that has been sent
     public bool LastStand;             // already fell back once: holds its ground now instead of retreating again
 
     private readonly float[] _strengthHistory = new float[10]; // the last 10 once-a-second strengths

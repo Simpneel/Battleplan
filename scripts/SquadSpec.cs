@@ -30,6 +30,10 @@ public partial class SquadSpec : Resource
     [Export] public float AreaRadiusMeters = 8f;    // Hold and Ambush: soldiers pick firing spots inside this radius
     [Export] public float TriggerDistanceMeters = 25f; // Ambush: open fire when a spotted enemy comes this close
 
+    [ExportGroup("Strategy")]
+    // A reserve waits (Hold) far behind the front until EnemyStrategy sends it to the zone that needs it.
+    [Export] public bool IsReserve = false;
+
     [ExportGroup("Flank")]
     // Waypoints to walk through, in order. The squad waits until the partner squad (by name) has been fighting
     // for a while, then follows them and finally assaults its target.

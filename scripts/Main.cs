@@ -98,6 +98,7 @@ public partial class Main : Node2D
     {
         Combat.Reset();
         SquadBrain.Reset();
+        EnemyStrategy.Reset();
         PathQueue.Reset();
         AiRules.Current = AiRulesFile; // null means "load the default file"
         GameLog.Reset();
@@ -247,6 +248,7 @@ public partial class Main : Node2D
             PayCaptureBonuses();
             Mission.Tick(this);
             SquadBrain.Tick(this, (float)delta);
+            EnemyStrategy.Tick(this, (float)delta);
             PathQueue.Process(Map, PathBudgetMilliseconds);
             if (GameLog.SummaryDue(false)) GameLog.FlushSummary(Combat.CountAlive(false), Combat.CountAlive(true));
         }

@@ -448,6 +448,12 @@ public static class SquadBrain
 
     // ---- Changing order ----
 
+    // For EnemyStrategy: gives a squad a new order at once, ignoring the minimum time in an order.
+    public static void Command(Squad squad, Main main, SquadOrder newOrder, string reason)
+    {
+        SwitchOrder(squad, main, newOrder, reason);
+    }
+
     // Changes the order and writes one line in the log: "AI Alpha: Assault -> Fall back (strength 38%)".
     private static void SwitchOrder(Squad squad, Main main, SquadOrder newOrder, string reason)
     {

@@ -32,6 +32,17 @@ public partial class AiRules : Resource
     [Export] public float ContestMarginMeters = 3f;    // an enemy this far outside the zone circle already counts as inside
     [Export] public float ContestSeconds = 2f;         // ...for this long before the squad moves in
 
+    [ExportGroup("Strategy")]
+    [Export] public float StrategySeconds = 1f;         // EnemyStrategy thinks this often
+    [Export] public float StrategyRadiusMeters = 30f;   // soldiers this close to a zone count as being at it
+    [Export] public float PressureMemorySeconds = 6f;   // spotting flickers, so the biggest recent count is kept this long
+    [Export] public float MinPressure = 6f;             // a reserve is sent when (player soldiers - DefenceWeight x defenders) reaches this
+    [Export] public float DefenceWeight = 1f;
+    [Export] public float PincerSeconds = 8f;           // defenders engaged this long: the reserve flanks instead of walking straight in
+    [Export] public float PincerOffsetMeters = 22f;     // how far to the side the flank waypoint is
+    [Export] public float RetakeRatio = 1.2f;           // retake a zone when the reserve is this many times the player soldiers near it
+    [Export] public float RetakeDelaySeconds = 20f;     // ...once the player has held it this long
+
     [ExportGroup("Flank")]
     [Export] public float FlankFixSeconds = 10f;                                         // partner squad must be fighting this long first
     [Export(PropertyHint.Range, "0,1,0.05")] public float FlankAbortLoss10Seconds = 0.2f; // a flanking squad that loses this much falls back
@@ -80,6 +91,11 @@ public partial class AiRules : Resource
     public float ContestRadiusPx
     {
         get { return ContestRadiusMeters * Map.CellPx; }
+    }
+
+    public float StrategyRadiusPx
+    {
+        get { return StrategyRadiusMeters * Map.CellPx; }
     }
 
     public float MedicBehindPx

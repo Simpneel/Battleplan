@@ -74,6 +74,7 @@ public class MissionRunner
         squad.AreaRadiusPx = spec.AreaRadiusMeters * Map.CellPx;
         squad.TriggerDistancePx = spec.TriggerDistanceMeters * Map.CellPx;
         squad.RallyPoint = spec.RallyMeters * Map.CellPx;
+        squad.IsReserve = spec.IsReserve;
         squad.PartnerName = spec.PartnerName;
         squad.FlankWaiting = spec.StartOrder == SquadOrder.Flank;
         squad.Route = new Vector2[spec.RouteMeters.Length];
