@@ -27,6 +27,19 @@ public partial class BattleRules : Resource
     [Export] public float CoverReachMeters = 2.5f;           // how close the cover must be to count
     [Export(PropertyHint.Range, "0,1,0.05")] public float HoldModifier = 0.8f; // soldiers on Hold ("dug in")
 
+    [ExportGroup("Player stances")]
+    [Export] public float DefendCoverSearchMeters = 6f;      // Defend: how far a soldier walks to find cover
+    [Export] public float DugInSeconds = 3f;                 // Defend: standing still this long makes a soldier dug in
+    [Export(PropertyHint.Range, "0,1,0.05")] public float DugInHitModifier = 0.65f; // dug in: enemies hit this much as often
+    [Export] public float DugInAccuracyBonus = 1.15f;        // dug in: the soldier's own hit chance is multiplied by this
+    [Export] public float BoundSeconds = 3f;                 // Advance and Fall back: half the soldiers move this long, then swap
+    [Export(PropertyHint.Range, "0.3,1,0.05")] public float AdvanceStopFraction = 0.6f; // Advance with no goal stops closing at this share of weapon range
+    [Export] public float RushSpeedBonus = 0.3f;             // Rush: extra walking speed (0.3 = 30% faster)
+    [Export] public float RushCloseMeters = 12f;             // Rush: gets this close to the enemy before stopping
+    [Export] public float RushExposedModifier = 1.2f;        // a moving Rusher is hit this much more often
+    [Export] public float FallBackSpeedBonus = 0.15f;        // Fall back: extra walking speed
+    [Export] public float FlankArcFraction = 0.5f;           // Flank: sideways distance of the arc, as a share of the distance to the target
+
     private static BattleRules _current;
 
     // The rules from data/battle_rules.tres, loaded the first time they're asked for.

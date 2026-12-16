@@ -151,7 +151,7 @@ public static class Combat
         {
             // Collect every spotted enemy within range (Attack looks further, to find someone to chase).
             float searchRadius = soldier.Stats.RangePx;
-            if (soldier.Behavior == Behavior.Attack) searchRadius = Mathf.Max(SeekRangePx, soldier.Stats.RangePx);
+            if (soldier.Behavior == Behavior.Attack || soldier.Behavior == Behavior.Advance) searchRadius = Mathf.Max(SeekRangePx, soldier.Stats.RangePx);
 
             UnitIndex units = main.Units;
             units.Near(soldier.SimPos, searchRadius, _nearby);
@@ -209,6 +209,7 @@ public static class Combat
     {
         if (soldier.ManualMove) return true;
         if (soldier.Behavior == Behavior.Attack && soldier.AttackTarget != null && !soldier.AttackTarget.Dead) return true;
+        if (soldier.Behavior == Behavior.Advance && soldier.HasAdvanceGoal) return true;
         if (soldier.Behavior == Behavior.Capture)
         {
             if (soldier.CommandZone == null) soldier.CommandZone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
@@ -237,8 +238,9 @@ public static class Combat
 
         if (soldier.Behavior == Behavior.Attack)
         {
+            // Rush: keep running until close (BattleRules.RushCloseMeters), not just until the weapon reaches.
             bool nothingToChase = soldier.Target == null;
-            bool canShootFromHere = soldier.TargetInRange && soldier.TargetClearShot;
+            bool canShootFromHere = soldier.TargetInRange && soldier.TargetClearShot && IsWithin(soldier, BattleRules.Current.RushCloseMeters * Map.CellPx);
             if (nothingToChase || canShootFromHere)
             {
                 if (soldier.IsMoving) soldier.Stop();
@@ -264,7 +266,100 @@ public static class Combat
                 soldier.MoveTo(main.Map, spot);
             }
         }
+        else if (soldier.Behavior == Behavior.Advance)
+        {
+            AdvanceStep(soldier, main);
+        }
+        else if (soldier.Behavior == Behavior.Defend)
+        {
+            if (!soldier.DefendSpotChosen) ChooseDefendSpot(soldier, main);
+        }
         // Fire at will and Hold don't move.
+    }
+
+    private static bool IsWithin(Soldier soldier, float distancePx)
+    {
+        if (soldier.Target == null) return false;
+        return soldier.SimPos.DistanceSquaredTo(soldier.Target.SimPos) <= distancePx * distancePx;
+    }
+
+    // ---- Advance: moving in bounds ----
+
+    private const float ArrivalPx = 48f; // an Advance goal counts as reached within 3 m
+
+    // Walks toward the goal point (attack-move, fall back) or, without one, toward the nearest spotted enemy.
+    // While this soldier has a clear shot the soldiers take turns: half (by serial number) move for BoundSeconds
+    // while the other half stand and shoot, then they swap, so the group keeps firing while it closes in.
+    // With no enemy to shoot at everyone just walks.
+    private static void AdvanceStep(Soldier soldier, Main main)
+    {
+        BattleRules rules = BattleRules.Current;
+        Vector2 goal;
+        if (soldier.HasAdvanceGoal)
+        {
+            if (soldier.SimPos.DistanceTo(soldier.AdvanceGoal) <= ArrivalPx)
+            {
+                // Arrived: an attack-move goes back to fire at will, a fall back digs in.
+                soldier.Stop();
+                if (soldier.FallingBack) soldier.SetBehavior(Behavior.Defend);
+                else soldier.SetBehavior(Behavior.FireAtWill);
+                return;
+            }
+            goal = soldier.AdvanceGoal;
+        }
+        else if (soldier.Target != null)
+        {
+            goal = soldier.Target.SimPos;
+            if (IsWithin(soldier, rules.AdvanceStopFraction * soldier.Stats.RangePx) && soldier.TargetClearShot)
+            {
+                if (soldier.IsMoving) soldier.Stop();
+                return;
+            }
+        }
+        else
+        {
+            if (soldier.IsMoving) soldier.Stop(); // nobody in sight and nowhere to go
+            return;
+        }
+
+        bool engaged = soldier.Target != null && soldier.TargetInRange && soldier.TargetClearShot;
+        if (engaged)
+        {
+            int movingHalf = (int)(main.BattleTime / rules.BoundSeconds) & 1;
+            if ((soldier.Serial & 1) != movingHalf)
+            {
+                if (soldier.IsMoving) soldier.Stop(); // this half covers the other half
+                return;
+            }
+        }
+
+        bool goalMoved = soldier.MoveGoal.DistanceSquaredTo(goal) > 32 * 32;
+        if (!soldier.IsMoving || goalMoved) soldier.MoveTo(main.Map, goal);
+    }
+
+    // ---- Defend: find cover ----
+
+    private static readonly List<Vector2> _defendSpots = new List<Vector2>(); // spots chosen in the current batch
+    private static double _defendBatchTime = -10;
+
+    // Steps to the best cover within BattleRules.DefendCoverSearchMeters, against the enemy we can see or else
+    // the direction we were last sent. Soldiers ordered at the same moment spread over different spots.
+    private static void ChooseDefendSpot(Soldier soldier, Main main)
+    {
+        soldier.DefendSpotChosen = true;
+        if (main.BattleTime - _defendBatchTime > 1.0)
+        {
+            _defendSpots.Clear();
+            _defendBatchTime = main.BattleTime;
+        }
+
+        Vector2 threat = soldier.SimPos + soldier.Facing * 30f * Map.CellPx;
+        if (soldier.Target != null) threat = soldier.Target.SimPos;
+
+        float radiusPx = BattleRules.Current.DefendCoverSearchMeters * Map.CellPx;
+        Vector2 spot = CoverSearch.FindHoldSpot(main.Map, soldier.SimPos, radiusPx, threat, _defendSpots);
+        _defendSpots.Add(spot);
+        if (soldier.SimPos.DistanceSquaredTo(spot) > 24 * 24) soldier.MoveTo(main.Map, spot);
     }
 
     // Fog of war for enemies: show them only while spotted. (Visible is a Godot property; ShownToPlayer
@@ -325,6 +420,7 @@ public static class Combat
     {
         float cover = main.Map.CoverModifier(target.SimPos, shooter.SimPos);
         float hitChance = HitChance(shooter.Stats, cover, ActionModifier(target));
+        if (shooter.IsDugIn) hitChance *= BattleRules.Current.DugInAccuracyBonus;
         if (GD.Randf() >= hitChance) return; // missed
 
         float damage = shooter.Stats.BulletDamage;
@@ -359,7 +455,10 @@ public static class Combat
 
     private static float ActionModifier(Soldier target)
     {
-        if (target.Behavior == Behavior.Hold && !target.IsMoving) return BattleRules.Current.HoldModifier;
+        BattleRules rules = BattleRules.Current;
+        if (target.Behavior == Behavior.Hold && !target.IsMoving) return rules.HoldModifier;
+        if (target.IsDugIn) return rules.DugInHitModifier;
+        if (target.Behavior == Behavior.Attack && target.IsMoving) return rules.RushExposedModifier;
         return 1f;
     }
 

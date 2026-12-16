@@ -144,7 +144,9 @@ public static class GameLog
         switch (behavior)
         {
             case Behavior.Hold: return "Hold position";
-            case Behavior.Attack: return "Attack";
+            case Behavior.Attack: return "Rush";
+            case Behavior.Defend: return "Defend";
+            case Behavior.Advance: return "Advance";
             case Behavior.Capture: return "Capture";
             default: return "Fire at will";
         }

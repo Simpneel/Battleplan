@@ -12,7 +12,11 @@ using System.Collections.Generic;
 //                            all at the pace of the slowest one
 //   Right click on enemy ... selected soldiers attack that enemy
 //                            (either right click shows a shrinking ring where you clicked: green = move, red = attack)
-//   Keys 1-4 ............... set the selected soldiers' behaviour (Fire at will, Hold, Attack, Capture)
+//   Keys 1-4 ............... stance: Defend (cover, dug in), Advance (bounds), Rush (run at the enemy), Capture
+//   S ...................... Fire at will (stop and shoot)
+//   Q, W, E ................ select all riflemen / machine gunners / medics (Shift adds)
+//   A, R, F + left click ... attack-move / fall back / flank to that point (Esc or right click cancels; Alt flips flank side)
+//   Shift + any command .... queue it after the current one
 //   F3 ..................... debug view on/off
 //
 // Right clicks come from CameraController's RightClicked signal (the camera decides whether a right
@@ -71,7 +75,11 @@ public partial class SelectionManager : Node2D
         }
         else if (inputEvent is InputEventMouseButton mouseButton && mouseButton.ButtonIndex == MouseButton.Left)
         {
-            if (mouseButton.Pressed)
+            if (mouseButton.Pressed && _pending != PendingOrder.None)
+            {
+                ApplyPendingOrder(GetGlobalMousePosition()); // this click picks the order's point
+            }
+            else if (mouseButton.Pressed)
             {
                 _leftButtonDown = true;
                 _pressScreenPosition = mouseButton.Position;
@@ -116,11 +124,29 @@ public partial class SelectionManager : Node2D
             return;
         }
 
+        if (keyCode == Key.Escape)
+        {
+            _pending = PendingOrder.None;
+            QueueRedraw();
+            return;
+        }
+
+        // Q, W, E: select every soldier of one class (Shift adds to the selection).
+        if (keyCode == Key.Q) { SelectClass(UnitClass.Rifleman); return; }
+        if (keyCode == Key.W) { SelectClass(UnitClass.MachineGunner); return; }
+        if (keyCode == Key.E) { SelectClass(UnitClass.Medic); return; }
+
+        // A, R, F: point orders. The next left click gives the point.
+        if (keyCode == Key.A) { StartPendingOrder(PendingOrder.AttackMove); return; }
+        if (keyCode == Key.R) { StartPendingOrder(PendingOrder.FallBack); return; }
+        if (keyCode == Key.F) { StartPendingOrder(PendingOrder.Flank); return; }
+
         Behavior behavior;
-        if (keyCode == Key.Key1) behavior = Behavior.FireAtWill;
-        else if (keyCode == Key.Key2) behavior = Behavior.Hold;
+        if (keyCode == Key.Key1) behavior = Behavior.Defend;
+        else if (keyCode == Key.Key2) behavior = Behavior.Advance;
         else if (keyCode == Key.Key3) behavior = Behavior.Attack;
         else if (keyCode == Key.Key4) behavior = Behavior.Capture;
+        else if (keyCode == Key.S) behavior = Behavior.FireAtWill;
         else return; // some other key
 
         if (_selected.Count == 0) return;
@@ -129,6 +155,139 @@ public partial class SelectionManager : Node2D
         order.Behavior = behavior;
         foreach (Soldier soldier in _selected) GiveOrder(soldier, order, queue);
         GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "set to " + GameLog.BehaviorName(behavior));
+    }
+
+    // ---- Select by class, and point orders (attack-move, fall back, flank) ----
+
+    private enum PendingOrder { None, AttackMove, FallBack, Flank }
+    private PendingOrder _pending = PendingOrder.None;
+
+    private void SelectClass(UnitClass unitClass)
+    {
+        bool addToSelection = Input.IsKeyPressed(Key.Shift);
+        if (!addToSelection)
+        {
+            foreach (Soldier soldier in _selected) soldier.Selected = false;
+            _selected.Clear();
+        }
+        foreach (Soldier soldier in Soldier.All)
+        {
+            if (!soldier.IsEnemy && soldier.Class == unitClass) AddToSelection(soldier);
+        }
+        GameLog.Add("Selected all " + GameLog.ClassName(unitClass) + "s (" + _selected.Count + " selected)");
+    }
+
+    private void StartPendingOrder(PendingOrder kind)
+    {
+        RemoveDeadFromSelection();
+        if (_selected.Count == 0) return;
+        _pending = kind;
+        string hint = "Attack-move";
+        if (kind == PendingOrder.FallBack) hint = "Fall back";
+        else if (kind == PendingOrder.Flank) hint = "Flank (hold Alt for the other side)";
+        GameLog.Add(hint + ": left-click a point (Esc or right-click cancels)");
+        QueueRedraw();
+    }
+
+    // The player left-clicked a point while an order was waiting for one.
+    private void ApplyPendingOrder(Vector2 point)
+    {
+        RemoveDeadFromSelection();
+        PendingOrder kind = _pending;
+        _pending = PendingOrder.None;
+        QueueRedraw();
+        if (_selected.Count == 0) return;
+
+        bool queue = Input.IsKeyPressed(Key.Shift);
+        Vector2 middle = GroupMiddle(_selected);
+        Vector2 forward = TravelDirection(_selected, point);
+
+        if (kind == PendingOrder.Flank)
+        {
+            // First walk along an arc to a waypoint beside the target (no shooting), then attack-move to the target.
+            Vector2 waypoint = FlankWaypoint(middle, point, Input.IsKeyPressed(Key.Alt));
+            AddMarker(waypoint, false);
+            IssuePointOrder(waypoint, (point - waypoint).Normalized(), PointOrderKind.Walk, queue);
+            IssuePointOrder(point, forward, PointOrderKind.AttackMove, true);
+            AddMarker(point, true);
+            GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "flanking toward (" + MetresText(point) + ") m");
+            return;
+        }
+
+        if (kind == PendingOrder.FallBack)
+        {
+            AddMarker(point, false);
+            IssuePointOrder(point, forward, PointOrderKind.FallBack, queue);
+            GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "falling back to (" + MetresText(point) + ") m");
+        }
+        else
+        {
+            AddMarker(point, true);
+            IssuePointOrder(point, forward, PointOrderKind.AttackMove, queue);
+            GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "attack-moving to (" + MetresText(point) + ") m");
+        }
+        if (GetTree().Paused) PathQueue.Process(_map, double.MaxValue);
+    }
+
+    private enum PointOrderKind { Walk, AttackMove, FallBack }
+
+    // Gives every selected soldier its own place in a formation around 'point' and an order to go there.
+    private void IssuePointOrder(Vector2 point, Vector2 forward, PointOrderKind kind, bool queue)
+    {
+        float groupSpeedPx = SlowestSpeedPx(_selected);
+        List<Soldier> notYetPlaced = new List<Soldier>(_selected);
+        foreach (Vector2 slot in MoveFormationSlots(point, notYetPlaced.Count, forward))
+        {
+            Soldier soldier = ClosestTo(notYetPlaced, slot);
+            notYetPlaced.Remove(soldier);
+
+            PlayerOrder order = new PlayerOrder();
+            if (kind == PointOrderKind.Walk)
+            {
+                order.IsMove = true;
+                order.Point = slot;
+                order.GroupSpeedPx = groupSpeedPx;
+            }
+            else
+            {
+                order.Behavior = Behavior.Advance;
+                order.HasGoal = true;
+                order.Goal = slot;
+                order.FallingBack = kind == PointOrderKind.FallBack;
+            }
+            GiveOrder(soldier, order, queue);
+        }
+    }
+
+    // A point beside the way to the target, half-way there and sideways by FlankArcFraction of the distance.
+    // Takes the left side unless that spot is not walkable (or Alt is held to flip), then the right.
+    private Vector2 FlankWaypoint(Vector2 from, Vector2 target, bool flipSide)
+    {
+        Vector2 toTarget = target - from;
+        Vector2 sideways = new Vector2(-toTarget.Y, toTarget.X).Normalized() * toTarget.Length() * BattleRules.Current.FlankArcFraction;
+        Vector2 middle = (from + target) / 2;
+        Vector2 first = middle + sideways;
+        Vector2 second = middle - sideways;
+        if (flipSide)
+        {
+            Vector2 swap = first;
+            first = second;
+            second = swap;
+        }
+        if (!_map.IsWalkable(first) && _map.IsWalkable(second)) return second;
+        return _map.NearestWalkable(first);
+    }
+
+    private static Vector2 GroupMiddle(List<Soldier> soldiers)
+    {
+        Vector2 middle = Vector2.Zero;
+        foreach (Soldier soldier in soldiers) middle += soldier.SimPos;
+        return middle / soldiers.Count;
+    }
+
+    private static string MetresText(Vector2 point)
+    {
+        return (point.X / Map.CellPx).ToString("0") + ", " + (point.Y / Map.CellPx).ToString("0");
     }
 
     // Gives one soldier an order. Without 'queue' it replaces everything the soldier was doing or had queued
@@ -225,6 +384,11 @@ public partial class SelectionManager : Node2D
     // Called when the player right-clicks (without dragging) at 'point' on the map.
     private void OnRightClick(Vector2 point)
     {
+        if (_pending != PendingOrder.None)
+        {
+            _pending = PendingOrder.None; // a right-click cancels a waiting order
+            return;
+        }
         RemoveDeadFromSelection();
         if (_selected.Count == 0) return;
         bool queue = Input.IsKeyPressed(Key.Shift); // Shift: add to the soldiers' queue instead of replacing their orders

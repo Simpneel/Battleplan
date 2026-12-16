@@ -15,14 +15,16 @@ public enum UnitClass
     Medic,
 }
 
-// The standing order a soldier follows until it gets a new one. The player sets these with keys 1-4;
-// the enemy AI (EnemyCommander.cs) sets them for enemy soldiers. Combat.cs carries them out.
+// The standing order a soldier follows until it gets a new one. The player sets these with keys 1-4 and S
+// (see SelectionManager); the enemy AI sets Hold or FireAtWill on its soldiers. Combat.cs carries them out.
 public enum Behavior
 {
-    FireAtWill, // key 1: stay where you are and shoot whatever is in range
-    Hold,       // key 2: same as FireAtWill, but dug in (harder to hit)
-    Attack,     // key 3: walk toward the nearest spotted enemy until it's in range, then shoot
+    FireAtWill, // key S: stay where you are and shoot whatever is in range (the default)
+    Hold,       // enemy AI only: same as FireAtWill, but harder to hit (BattleRules.HoldModifier)
+    Attack,     // key 3, "Rush": run at the nearest spotted enemy and get close (also used to attack one named enemy)
     Capture,    // key 4: walk to a spot in the capture zone, then shoot from there
+    Defend,     // key 1: step to cover, then dig in (harder to hit, hits better); never chases
+    Advance,    // key 2: move toward a goal point or the nearest enemy in bounds, half moving while half fire
 }
 
 // The stats of one soldier class, ready for the game to use (distances already converted to pixels).

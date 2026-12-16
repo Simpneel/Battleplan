@@ -43,7 +43,13 @@ public partial class Soldier : Node2D
 
     public Behavior Behavior = Behavior.FireAtWill;
     public Soldier AttackTarget;  // a specific enemy to attack (set by right-clicking an enemy), or null
-    public List<PlayerOrder> OrderQueue; // orders the player queued with Shift, done one after another (null = none)
+    public Vector2 AdvanceGoal;   // Advance: the point to walk to (only used while HasAdvanceGoal)
+    public bool HasAdvanceGoal;
+    public bool FallingBack;      // the Advance goal is a retreat (faster; dig in on arrival)
+    public bool DefendSpotChosen; // Defend: has this soldier already picked its cover spot?
+    public float StillSeconds;    // Defend: how long the soldier has stood still
+    public Vector2 Facing = Vector2.Up; // the way the soldier was last sent (cover is searched against this direction)
+    public List<PlayerOrder> OrderQueue;// orders the player queued with Shift, done one after another (null = none)
     public Objective CommandZone; // the zone a Capture command is working on (it ends when that zone is ours)
     public float GroupSpeedPx;// while walking with a selected group: the slowest member's speed (0 = use our own)
     public bool ManualMove;// walking to a spot the player right-clicked: no shooting until it arrives
@@ -193,6 +199,9 @@ public partial class Soldier : Node2D
     // clicked spot): the latest command wins. Queued orders are kept; whoever gives an unqueued order clears them.
     public void ExecuteOrder(Map map, PlayerOrder order)
     {
+        Vector2 toGoal = (order.IsMove ? order.Point : order.Goal) - SimPos;
+        if (toGoal.Length() > 1f && (order.IsMove || order.HasGoal)) Facing = toGoal.Normalized();
+
         if (order.IsMove)
         {
             // A move cancels Attack and Capture. Fire at will and Hold carry on after arriving.
@@ -207,6 +216,18 @@ public partial class Soldier : Node2D
         GroupSpeedPx = 0;
         Stop(); // forget the old route; Combat plans a new one if the behaviour needs walking
         SetBehavior(order.Behavior, order.AttackTarget);
+        if (order.HasGoal)
+        {
+            AdvanceGoal = order.Goal;
+            HasAdvanceGoal = true;
+            FallingBack = order.FallingBack;
+        }
+    }
+
+    // Defend: standing still long enough to be dug in (harder to hit, hits better).
+    public bool IsDugIn
+    {
+        get { return Behavior == Behavior.Defend && StillSeconds >= BattleRules.Current.DugInSeconds; }
     }
 
     // Gives the soldier a new behaviour. 'attackTarget' is only used with Behavior.Attack.
@@ -214,6 +235,10 @@ public partial class Soldier : Node2D
     {
         Behavior = newBehavior;
         CommandZone = null;
+        HasAdvanceGoal = false;
+        FallingBack = false;
+        DefendSpotChosen = false;
+        StillSeconds = 0;
 
         if (newBehavior == Behavior.Attack) AttackTarget = attackTarget;
         else AttackTarget = null;
@@ -250,6 +275,14 @@ public partial class Soldier : Node2D
         if (GroupSpeedPx > 0 && !IsMoving) GroupSpeedPx = 0; // the group walk is over: back to our own speed
         float speedPx = Stats.SpeedPx;
         if (GroupSpeedPx > 0 && GroupSpeedPx < speedPx) speedPx = GroupSpeedPx;
+        if (Behavior == Behavior.Attack) speedPx *= 1f + BattleRules.Current.RushSpeedBonus;
+        else if (FallingBack) speedPx *= 1f + BattleRules.Current.FallBackSpeedBonus;
+
+        if (Behavior == Behavior.Defend)
+        {
+            if (IsMoving) StillSeconds = 0;
+            else StillSeconds += (float)delta;
+        }
         float distanceLeftThisTick = speedPx * (float)delta;
 
         // Keep walking until we've used up this tick's distance or reached the end of the path.
@@ -438,7 +471,9 @@ public partial class Soldier : Node2D
 
         string letter = "F"; // Fire at will
         if (Behavior == Behavior.Hold) letter = "H";
-        if (Behavior == Behavior.Attack) letter = "A";
+        if (Behavior == Behavior.Attack) letter = "R";
+        if (Behavior == Behavior.Defend) letter = "D";
+        if (Behavior == Behavior.Advance) letter = "A";
         if (Behavior == Behavior.Capture) letter = "C";
         if (ManualMove) letter = "M"; // walking to a clicked spot
         DrawString(ThemeDB.FallbackFont, new Vector2(-4, -11), letter, HorizontalAlignment.Left, -1, 10);

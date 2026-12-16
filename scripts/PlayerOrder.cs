@@ -13,4 +13,7 @@ public class PlayerOrder
     public float GroupSpeedPx;        // walking pace of the group this move was given to (the slowest soldier's)
     public Behavior Behavior;
     public Soldier AttackTarget;      // only for Behavior.Attack aimed at one enemy
+    public bool HasGoal;              // Behavior.Advance with a point to walk to (attack-move, fall back)
+    public Vector2 Goal;
+    public bool FallingBack;          // the goal is a retreat: faster, and the soldier digs in on arrival
 }

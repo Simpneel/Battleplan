@@ -596,9 +596,15 @@ Shift + any command  -  queue it after the current one
 Right drag / Arrow keys  -  pan camera
 Mouse wheel  -  zoom
 
-Behaviour for selected soldiers:
-1  Fire at will      2  Hold position
-3  Attack              4  Capture zone
+Q riflemen  W machine guns  E medics  -  select all
+
+Stance for selected soldiers:
+1  Defend (cover, dug in)   2  Advance (bounds)
+3  Rush (fast, exposed)      4  Capture zone
+S  Fire at will (stop)
+
+Point orders (then left click the point):
+A  attack-move   R  fall back   F  flank (Alt = other side)
 
 F3  -  debug view (behaviour, target lines)"
 
