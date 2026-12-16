@@ -19,6 +19,10 @@
 
 [ext_resource type="Script" path="res://scripts/Bullets.cs" id="15"]
 [ext_resource type="Script" path="res://scripts/Fog.cs" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneSandbagLanes.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneVillage.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneMoat.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneCompound.tscn" id="23"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0, 0, 0, 0.6)
@@ -88,7 +92,7 @@ BonusTroops = 8
 BonusMedics = 2
 
 [node name="Zone2" type="Node2D" parent="Zones"]
-position = Vector2(1440, 2400)
+position = Vector2(1440, 3040)
 script = ExtResource("14")
 ZoneName = "Fort"
 RadiusMeters = 10.0
@@ -96,11 +100,20 @@ BonusTroops = 8
 BonusMedics = 2
 
 [node name="Zone3" type="Node2D" parent="Zones"]
-position = Vector2(960, 800)
+position = Vector2(960, 2000)
+script = ExtResource("14")
+ZoneName = "Moat"
+RadiusMeters = 10.0
+BonusTroops = 0
+BonusMedics = 0
+
+[node name="Zone4" type="Node2D" parent="Zones"]
+position = Vector2(1200, 960)
 script = ExtResource("14")
 ZoneName = "Keep"
 RadiusMeters = 10.0
 BonusTroops = 0
+BonusMedics = 0
 
 
 [node name="Map" type="Node2D" parent="."]
@@ -109,59 +122,71 @@ SizeCells = Vector2i(150, 350)
 
 [node name="Obstacles" type="Node2D" parent="Map"]
 
-[node name="FortWall" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
+[node name="CampArea" parent="Map/Obstacles" instance=ExtResource("20")]
+position = Vector2(960, 4080)
+
+[node name="FortArea" parent="Map/Obstacles" instance=ExtResource("21")]
+position = Vector2(1440, 3040)
+
+[node name="MoatArea" parent="Map/Obstacles" instance=ExtResource("22")]
+position = Vector2(960, 2000)
+
+[node name="KeepArea" parent="Map/Obstacles" instance=ExtResource("23")]
+position = Vector2(1200, 960)
+
+[node name="LongWall" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
 offset_left = 0
-offset_top = 3248
+offset_top = 3568
 offset_right = 480
-offset_bottom = 3280
+offset_bottom = 3600
 mouse_filter = 2
 color = Color(0.5, 0.48, 0.44, 1)
 
-[node name="FortWall2" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
+[node name="LongWall2" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
 offset_left = 640
-offset_top = 3248
+offset_top = 3568
 offset_right = 1680
-offset_bottom = 3280
+offset_bottom = 3600
 mouse_filter = 2
 color = Color(0.5, 0.48, 0.44, 1)
 
-[node name="FortWall3" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
+[node name="LongWall3" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
 offset_left = 1840
-offset_top = 3248
+offset_top = 3568
 offset_right = 2400
-offset_bottom = 3280
+offset_bottom = 3600
 mouse_filter = 2
 color = Color(0.5, 0.48, 0.44, 1)
 
 [node name="Sandbags" type="ColorRect" parent="Map/Obstacles" groups=["blocks_bullets"]]
 offset_left = 416
-offset_top = 3360
+offset_top = 3680
 offset_right = 544
-offset_bottom = 3376
+offset_bottom = 3696
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags2" type="ColorRect" parent="Map/Obstacles" groups=["blocks_bullets"]]
 offset_left = 576
-offset_top = 3360
+offset_top = 3680
 offset_right = 704
-offset_bottom = 3376
+offset_bottom = 3696
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags3" type="ColorRect" parent="Map/Obstacles" groups=["blocks_bullets"]]
 offset_left = 1616
-offset_top = 3360
+offset_top = 3680
 offset_right = 1744
-offset_bottom = 3376
+offset_bottom = 3696
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags4" type="ColorRect" parent="Map/Obstacles" groups=["blocks_bullets"]]
 offset_left = 1776
-offset_top = 3360
+offset_top = 3680
 offset_right = 1904
-offset_bottom = 3376
+offset_bottom = 3696
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
@@ -205,364 +230,268 @@ offset_bottom = 1488
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
-[node name="Sandbags10" type="ColorRect" parent="Map/Obstacles" groups=["blocks_bullets"]]
-offset_left = 1056
-offset_top = 1728
-offset_right = 1184
-offset_bottom = 1744
-mouse_filter = 2
-color = Color(0.6, 0.52, 0.36, 1)
-
-[node name="Sandbags11" type="ColorRect" parent="Map/Obstacles" groups=["blocks_bullets"]]
-offset_left = 1952
-offset_top = 1728
-offset_right = 2080
-offset_bottom = 1744
-mouse_filter = 2
-color = Color(0.6, 0.52, 0.36, 1)
-
 [node name="Building" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 352
-offset_top = 3856
-offset_right = 608
-offset_bottom = 4016
+offset_left = 1792
+offset_top = 3808
+offset_right = 2016
+offset_bottom = 3968
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
 [node name="Building2" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 1408
-offset_top = 4112
-offset_right = 1632
-offset_bottom = 4272
+offset_left = 240
+offset_top = 1920
+offset_right = 464
+offset_bottom = 2080
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
 [node name="Building3" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 768
-offset_top = 2144
-offset_right = 992
-offset_bottom = 2336
+offset_left = 1888
+offset_top = 720
+offset_right = 2080
+offset_bottom = 880
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
 [node name="Building4" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 1856
-offset_top = 2480
-offset_right = 2048
-offset_bottom = 2640
+offset_left = 288
+offset_top = 640
+offset_right = 512
+offset_bottom = 832
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
 [node name="Building5" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 336
-offset_top = 528
-offset_right = 560
-offset_bottom = 752
-mouse_filter = 2
-color = Color(0.35, 0.33, 0.3, 1)
-
-[node name="Building6" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 1360
-offset_top = 848
-offset_right = 1584
-offset_bottom = 1008
-mouse_filter = 2
-color = Color(0.35, 0.33, 0.3, 1)
-
-[node name="Building7" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 1600
-offset_top = 3680
-offset_right = 1792
-offset_bottom = 3808
-mouse_filter = 2
-color = Color(0.35, 0.33, 0.3, 1)
-
-[node name="Building8" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]
-offset_left = 160
-offset_top = 2560
-offset_right = 352
-offset_bottom = 2720
+offset_left = 240
+offset_top = 3040
+offset_right = 432
+offset_bottom = 3200
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
 [node name="Boulder" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1562, 405)
-texture = ExtResource("6")
+position = Vector2(2218, 2607)
+texture = ExtResource("7")
 
 [node name="Boulder2" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(877, 324)
+position = Vector2(443, 2866)
 texture = ExtResource("7")
 
 [node name="Boulder3" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(89, 2428)
+position = Vector2(217, 4534)
 texture = ExtResource("6")
 
 [node name="Boulder4" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(141, 3166)
-texture = ExtResource("7")
-
-[node name="Boulder5" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(119, 1238)
-texture = ExtResource("7")
-
-[node name="Boulder6" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(695, 807)
+position = Vector2(1996, 353)
 texture = ExtResource("6")
 
-[node name="Boulder7" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1370, 3137)
+[node name="Boulder5" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
+position = Vector2(456, 1354)
+texture = ExtResource("6")
+
+[node name="Boulder6" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
+position = Vector2(1867, 1827)
 texture = ExtResource("7")
+
+[node name="Boulder7" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
+position = Vector2(693, 393)
+texture = ExtResource("6")
 
 [node name="Boulder8" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1709, 3160)
-texture = ExtResource("7")
+position = Vector2(503, 5097)
+texture = ExtResource("9")
 
 [node name="Boulder9" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1191, 2977)
-texture = ExtResource("8")
+position = Vector2(2214, 753)
+texture = ExtResource("6")
 
 [node name="Boulder10" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(867, 1391)
+position = Vector2(452, 2849)
 texture = ExtResource("7")
 
 [node name="Boulder11" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1677, 1366)
-texture = ExtResource("8")
+position = Vector2(2339, 3319)
+texture = ExtResource("6")
 
 [node name="Boulder12" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1260, 4900)
-texture = ExtResource("9")
+position = Vector2(240, 5540)
+texture = ExtResource("7")
 
 [node name="Boulder13" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(691, 5488)
-texture = ExtResource("6")
+position = Vector2(1059, 53)
+texture = ExtResource("8")
 
 [node name="Boulder14" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1228, 923)
-texture = ExtResource("8")
+position = Vector2(1992, 2162)
+texture = ExtResource("6")
 
 [node name="Boulder15" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(94, 3742)
-texture = ExtResource("8")
+position = Vector2(216, 3263)
+texture = ExtResource("7")
 
 [node name="Boulder16" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(816, 1960)
-texture = ExtResource("9")
+position = Vector2(325, 2162)
+texture = ExtResource("7")
 
 [node name="Boulder17" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(2015, 5290)
-texture = ExtResource("9")
+position = Vector2(188, 265)
+texture = ExtResource("6")
 
 [node name="Boulder18" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1672, 363)
-texture = ExtResource("8")
+position = Vector2(92, 5391)
+texture = ExtResource("7")
 
 [node name="Boulder19" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(925, 3744)
-texture = ExtResource("6")
-
-[node name="Boulder20" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(2257, 1990)
-texture = ExtResource("6")
-
-[node name="Boulder21" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1184, 1221)
-texture = ExtResource("8")
-
-[node name="Boulder22" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(310, 1386)
+position = Vector2(1775, 2193)
 texture = ExtResource("9")
 
+[node name="Boulder20" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
+position = Vector2(1976, 3340)
+texture = ExtResource("8")
+
+[node name="Boulder21" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
+position = Vector2(2345, 707)
+texture = ExtResource("9")
+
+[node name="Boulder22" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
+position = Vector2(2201, 1142)
+texture = ExtResource("6")
+
 [node name="Boulder23" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(2200, 2780)
+position = Vector2(165, 2303)
 texture = ExtResource("7")
 
 [node name="Boulder24" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1078, 3076)
-texture = ExtResource("7")
-
-[node name="Boulder25" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1966, 4838)
+position = Vector2(145, 987)
 texture = ExtResource("8")
-
-[node name="Boulder26" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1695, 5524)
-texture = ExtResource("9")
-
-[node name="Boulder27" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(2298, 845)
-texture = ExtResource("7")
-
-[node name="Boulder28" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(363, 3687)
-texture = ExtResource("6")
-
-[node name="Boulder29" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(1005, 2067)
-texture = ExtResource("8")
-
-[node name="Boulder30" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_bullets"]]
-position = Vector2(2287, 3866)
-texture = ExtResource("6")
 
 [node name="Tree" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1095, 4877)
+position = Vector2(221, 775)
 texture = ExtResource("11")
 
 [node name="Tree2" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1155, 2242)
+position = Vector2(336, 196)
 texture = ExtResource("10")
 
 [node name="Tree3" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(161, 1169)
+position = Vector2(748, 187)
 texture = ExtResource("10")
 
 [node name="Tree4" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(263, 3364)
+position = Vector2(180, 3058)
 texture = ExtResource("10")
 
 [node name="Tree5" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(243, 2036)
+position = Vector2(2160, 4127)
 texture = ExtResource("10")
 
 [node name="Tree6" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(168, 1164)
+position = Vector2(1903, 5124)
 texture = ExtResource("11")
 
 [node name="Tree7" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(356, 1412)
-texture = ExtResource("11")
+position = Vector2(203, 2650)
+texture = ExtResource("10")
 
 [node name="Tree8" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1445, 2655)
+position = Vector2(2090, 2336)
 texture = ExtResource("10")
 
 [node name="Tree9" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1118, 2709)
-texture = ExtResource("10")
+position = Vector2(2072, 3207)
+texture = ExtResource("11")
 
 [node name="Tree10" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(345, 4198)
-texture = ExtResource("11")
-
-[node name="Tree11" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1148, 3875)
+position = Vector2(910, 69)
 texture = ExtResource("10")
 
-[node name="Tree12" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(492, 5331)
+[node name="Tree11" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
+position = Vector2(1747, 2175)
 texture = ExtResource("11")
 
+[node name="Tree12" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
+position = Vector2(201, 4201)
+texture = ExtResource("10")
+
 [node name="Tree13" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(351, 3041)
+position = Vector2(744, 491)
 texture = ExtResource("10")
 
 [node name="Tree14" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1543, 509)
-texture = ExtResource("11")
+position = Vector2(2209, 1432)
+texture = ExtResource("10")
 
 [node name="Tree15" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(853, 1247)
+position = Vector2(1809, 1918)
 texture = ExtResource("11")
 
 [node name="Tree16" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1527, 3434)
+position = Vector2(1522, 4500)
 texture = ExtResource("10")
 
 [node name="Tree17" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1775, 1269)
+position = Vector2(2112, 2152)
 texture = ExtResource("11")
 
 [node name="Tree18" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(853, 162)
-texture = ExtResource("10")
-
-[node name="Tree19" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(464, 3388)
-texture = ExtResource("11")
-
-[node name="Tree20" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(875, 1234)
-texture = ExtResource("10")
-
-[node name="Tree21" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1128, 1891)
-texture = ExtResource("11")
-
-[node name="Tree22" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1497, 5041)
+position = Vector2(841, 5015)
 texture = ExtResource("10")
 
 [node name="Bush" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1150, 3656)
+position = Vector2(1706, 5320)
 texture = ExtResource("12")
 
 [node name="Bush2" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(2003, 671)
+position = Vector2(1972, 631)
 texture = ExtResource("12")
 
 [node name="Bush3" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1877, 4200)
+position = Vector2(660, 1198)
 texture = ExtResource("12")
 
 [node name="Bush4" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(2133, 2429)
+position = Vector2(1613, 4011)
 texture = ExtResource("12")
 
 [node name="Bush5" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(208, 5298)
+position = Vector2(667, 3402)
 texture = ExtResource("12")
 
 [node name="Bush6" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(203, 889)
+position = Vector2(1899, 107)
 texture = ExtResource("12")
 
 [node name="Bush7" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1116, 3672)
+position = Vector2(1870, 4462)
 texture = ExtResource("12")
 
 [node name="Bush8" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1577, 1962)
+position = Vector2(1572, 4521)
 texture = ExtResource("12")
 
 [node name="Bush9" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(51, 4476)
+position = Vector2(2174, 488)
 texture = ExtResource("12")
 
 [node name="Bush10" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1041, 4881)
+position = Vector2(311, 2539)
 texture = ExtResource("12")
 
 [node name="Bush11" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(67, 1191)
+position = Vector2(904, 3185)
 texture = ExtResource("12")
 
 [node name="Bush12" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1832, 1825)
+position = Vector2(2159, 5490)
 texture = ExtResource("12")
 
 [node name="Bush13" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(2002, 341)
+position = Vector2(768, 5095)
 texture = ExtResource("12")
 
 [node name="Bush14" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(2154, 3709)
-texture = ExtResource("12")
-
-[node name="Bush15" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1985, 4917)
-texture = ExtResource("12")
-
-[node name="Bush16" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1276, 2931)
-texture = ExtResource("12")
-
-[node name="Bush17" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(2094, 4348)
-texture = ExtResource("12")
-
-[node name="Bush18" type="Sprite2D" parent="Map/Obstacles" groups=["blocks_vision"]]
-position = Vector2(1862, 838)
+position = Vector2(836, 463)
 texture = ExtResource("12")
 
 [node name="Soldiers" type="Node2D" parent="." unique_id=461965597]
@@ -762,7 +691,7 @@ text = "Plan before the fight: the battle is paused.
 Select soldiers and press 1-4 to set their behaviour,
 or right-click to give move orders - they start moving when the battle starts.
 
-Capture all three zones (Camp, Fort, Keep) to win, or wipe out the enemy.
+Capture all four zones (Camp, Fort, Moat, Keep) to win, or wipe out the enemy.
 Capturing Camp or Fort brings 8 reinforcements (2 of them medics)."
 horizontal_alignment = 1
 

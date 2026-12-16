@@ -65,13 +65,7 @@ public partial class Map : Node2D
         _cellBlocks = new Blocks[SizeCells.X * SizeCells.Y];
         _solid = new bool[SizeCells.X * SizeCells.Y];
 
-        foreach (Node node in GetNode("Obstacles").GetChildren())
-        {
-            if (node is ColorRect || node is Sprite2D)
-            {
-                AddObstacle((CanvasItem)node);
-            }
-        }
+        AddObstaclesIn(GetNode("Obstacles"));
 
         // Water tiles can't be walked on. In tiles.png the water tile is the 4th tile: atlas position (3, 0).
         TileMapLayer ground = GetNode<TileMapLayer>("../Ground");
@@ -88,6 +82,16 @@ public partial class Map : Node2D
         }
 
         AddWallClearance();
+    }
+
+    // Adds every obstacle under a node. A plain Node2D child (a saved zone chunk from scenes/zones) is searched too.
+    private void AddObstaclesIn(Node parent)
+    {
+        foreach (Node node in parent.GetChildren())
+        {
+            if (node is ColorRect || node is Sprite2D) AddObstacle((CanvasItem)node);
+            else if (node is Node2D) AddObstaclesIn(node);
+        }
     }
 
     // Makes the cells right next to an obstacle (or water) more expensive to walk through, so routes keep a

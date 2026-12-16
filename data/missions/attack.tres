@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Spec0"]
 script = ExtResource("1")
 SquadName = "Camp Garrison"
-Riflemen = 9
+Riflemen = 8
 MachineGunners = 2
 Medics = 1
 SpawnMeters = Vector2(53, 262)
@@ -20,8 +20,8 @@ TriggerDistanceMeters = 25.0
 [sub_resource type="Resource" id="Spec1"]
 script = ExtResource("1")
 SquadName = "Camp Ambush"
-Riflemen = 10
-MachineGunners = 2
+Riflemen = 7
+MachineGunners = 1
 Medics = 1
 SpawnMeters = Vector2(67, 264)
 RallyMeters = Vector2(68, 247)
@@ -34,59 +34,87 @@ TriggerDistanceMeters = 22.0
 [sub_resource type="Resource" id="Spec2"]
 script = ExtResource("1")
 SquadName = "Fort Garrison"
-Riflemen = 9
+Riflemen = 8
 MachineGunners = 2
 Medics = 1
-SpawnMeters = Vector2(83, 157)
-RallyMeters = Vector2(90, 138)
+SpawnMeters = Vector2(83, 197)
+RallyMeters = Vector2(90, 178)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(83, 157)
+TargetMeters = Vector2(83, 197)
 AreaRadiusMeters = 8.0
 TriggerDistanceMeters = 25.0
 
 [sub_resource type="Resource" id="Spec3"]
 script = ExtResource("1")
 SquadName = "Fort Ambush"
-Riflemen = 10
-MachineGunners = 2
+Riflemen = 7
+MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(97, 159)
-RallyMeters = Vector2(98, 142)
+SpawnMeters = Vector2(97, 199)
+RallyMeters = Vector2(98, 182)
 StartOrder = 3
 TargetIsZone = false
-TargetMeters = Vector2(97, 159)
+TargetMeters = Vector2(97, 199)
 AreaRadiusMeters = 6.0
 TriggerDistanceMeters = 22.0
 
 [sub_resource type="Resource" id="Spec4"]
 script = ExtResource("1")
-SquadName = "Keep Garrison"
-Riflemen = 9
+SquadName = "Moat Garrison"
+Riflemen = 8
 MachineGunners = 2
 Medics = 1
-SpawnMeters = Vector2(53, 57)
-RallyMeters = Vector2(60, 38)
+SpawnMeters = Vector2(53, 132)
+RallyMeters = Vector2(60, 113)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(53, 57)
+TargetMeters = Vector2(53, 132)
 AreaRadiusMeters = 8.0
 TriggerDistanceMeters = 25.0
 
 [sub_resource type="Resource" id="Spec5"]
 script = ExtResource("1")
-SquadName = "Keep Ambush"
-Riflemen = 10
-MachineGunners = 2
+SquadName = "Moat Ambush"
+Riflemen = 7
+MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(67, 59)
-RallyMeters = Vector2(68, 42)
+SpawnMeters = Vector2(67, 134)
+RallyMeters = Vector2(68, 117)
 StartOrder = 3
 TargetIsZone = false
-TargetMeters = Vector2(67, 59)
+TargetMeters = Vector2(67, 134)
+AreaRadiusMeters = 6.0
+TriggerDistanceMeters = 22.0
+
+[sub_resource type="Resource" id="Spec6"]
+script = ExtResource("1")
+SquadName = "Keep Garrison"
+Riflemen = 8
+MachineGunners = 2
+Medics = 1
+SpawnMeters = Vector2(68, 67)
+RallyMeters = Vector2(75, 48)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(68, 67)
+AreaRadiusMeters = 8.0
+TriggerDistanceMeters = 25.0
+
+[sub_resource type="Resource" id="Spec7"]
+script = ExtResource("1")
+SquadName = "Keep Ambush"
+Riflemen = 7
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(82, 69)
+RallyMeters = Vector2(83, 52)
+StartOrder = 3
+TargetIsZone = false
+TargetMeters = Vector2(82, 69)
 AreaRadiusMeters = 6.0
 TriggerDistanceMeters = 22.0
 
 [resource]
 script = ExtResource("2")
-Squads = Array[ExtResource("1")]([SubResource("Spec0"), SubResource("Spec1"), SubResource("Spec2"), SubResource("Spec3"), SubResource("Spec4"), SubResource("Spec5")])
+Squads = Array[ExtResource("1")]([SubResource("Spec0"), SubResource("Spec1"), SubResource("Spec2"), SubResource("Spec3"), SubResource("Spec4"), SubResource("Spec5"), SubResource("Spec6"), SubResource("Spec7")])
