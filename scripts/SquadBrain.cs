@@ -149,6 +149,7 @@ public static class SquadBrain
         }
 
         if (now - squad.OrderStartTime < rules.MinSecondsInOrder) return;
+        if (TryContestZone(squad, main, now)) return;
         if (TryReinforce(squad, main)) return;
 
         switch (squad.Order)
@@ -160,6 +161,51 @@ public static class SquadBrain
             case SquadOrder.FallBack: ThinkFallBack(squad, main, now); break;
             case SquadOrder.Reinforce: ThinkReinforce(squad, main); break;
         }
+    }
+
+    // A Hold or Ambush squad defends the capture zone next to its area: when a spotted enemy has stood in (or
+    // just beside) a zone its side does not hold for ContestSeconds, the squad assaults that zone.
+    // It then goes back to Hold by itself once its side holds the zone (see ThinkAssault).
+    private static bool TryContestZone(Squad squad, Main main, double now)
+    {
+        if (squad.Order != SquadOrder.Hold && squad.Order != SquadOrder.Ambush) return false;
+        if (squad.LastStand) return false;
+        AiRules rules = AiRules.Current;
+        Side ownSide = Side.Friendly;
+        if (squad.IsEnemy) ownSide = Side.Enemy;
+
+        Objective contested = null;
+        foreach (Objective zone in main.Zones)
+        {
+            if (zone.HeldBy == ownSide) continue;
+            if (zone.Position.DistanceTo(squad.HoldPoint) > rules.ContestRadiusPx) continue;
+            float reach = zone.RadiusPx + rules.ContestMarginMeters * Map.CellPx;
+            foreach (Soldier other in Soldier.All)
+            {
+                if (other.IsEnemy == squad.IsEnemy || !Combat.Spotted(other)) continue;
+                if (other.SimPos.DistanceSquaredTo(zone.Position) <= reach * reach)
+                {
+                    contested = zone;
+                    break;
+                }
+            }
+            if (contested != null) break;
+        }
+
+        if (contested == null)
+        {
+            squad.ContestSince = -1;
+            return false;
+        }
+        if (squad.ContestSince < 0) squad.ContestSince = now;
+        if (now - squad.ContestSince < rules.ContestSeconds) return false;
+
+        squad.ContestSince = -1;
+        squad.Zone = contested;
+        squad.TargetIsZone = true;
+        if (squad.Order == SquadOrder.Ambush) ReleaseAmbush(squad, now); // fire is open from now on
+        SwitchOrder(squad, main, SquadOrder.Assault, "defending " + contested.ZoneName);
+        return true;
     }
 
     // Retreat when too weak, or after losing too much too quickly. A squad that has already fallen back once

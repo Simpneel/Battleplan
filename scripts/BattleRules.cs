@@ -34,9 +34,10 @@ public partial class BattleRules : Resource
     [Export] public float DugInAccuracyBonus = 1.15f;        // dug in: the soldier's own hit chance is multiplied by this
     [Export] public float BoundSeconds = 3f;                 // Advance and Fall back: half the soldiers move this long, then swap
     [Export(PropertyHint.Range, "0.3,1,0.05")] public float AdvanceStopFraction = 0.6f; // Advance with no goal stops closing at this share of weapon range
-    [Export] public float RushSpeedBonus = 0.3f;             // Rush: extra walking speed (0.3 = 30% faster)
+    [Export] public float RushSpeedBonus = 0.2f;             // Rush: extra walking speed (0.2 = 20% faster)
     [Export] public float RushCloseMeters = 12f;             // Rush: gets this close to the enemy before stopping
-    [Export] public float RushExposedModifier = 1.2f;        // a moving Rusher is hit this much more often
+    [Export] public float RushExposedModifier = 1.4f;        // a moving Rusher is hit this much more often
+    [Export(PropertyHint.Range, "0.3,1,0.05")] public float AdvanceMovingModifier = 0.85f; // a moving Advance soldier is hit this much as often (the others cover it)
     [Export] public float FallBackSpeedBonus = 0.15f;        // Fall back: extra walking speed
     [Export] public float FlankArcFraction = 0.35f;           // Flank: sideways distance of the arc, as a share of the distance to the target
 

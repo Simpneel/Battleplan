@@ -241,7 +241,14 @@ public static class Combat
             // Rush: keep running until close (BattleRules.RushCloseMeters), not just until the weapon reaches.
             bool nothingToChase = soldier.Target == null;
             bool canShootFromHere = soldier.TargetInRange && soldier.TargetClearShot && IsWithin(soldier, BattleRules.Current.RushCloseMeters * Map.CellPx);
-            if (nothingToChase || canShootFromHere)
+            if (nothingToChase)
+            {
+                // Nobody spotted: run toward the nearest zone its side does not hold, until an enemy shows up.
+                Objective zone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
+                Vector2 spot = main.Map.NearestWalkable(zone.SpotFor(soldier.Serial, soldier.IsEnemy));
+                if (!soldier.IsMoving && soldier.SimPos.DistanceSquaredTo(spot) > 24 * 24) soldier.MoveTo(main.Map, spot);
+            }
+            else if (canShootFromHere)
             {
                 if (soldier.IsMoving) soldier.Stop();
             }
@@ -459,6 +466,7 @@ public static class Combat
         if (target.Behavior == Behavior.Hold && !target.IsMoving) return rules.HoldModifier;
         if (target.IsDugIn) return rules.DugInHitModifier;
         if (target.Behavior == Behavior.Attack && target.IsMoving) return rules.RushExposedModifier;
+        if (target.Behavior == Behavior.Advance && target.IsMoving) return rules.AdvanceMovingModifier;
         return 1f;
     }
 

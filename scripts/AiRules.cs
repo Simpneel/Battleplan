@@ -27,6 +27,11 @@ public partial class AiRules : Resource
     [Export] public float CounterAttackRangeMeters = 15f;   // ...and within this distance of the hold area's edge...
     [Export] public float CounterAttackSeconds = 10f;       // ...for this long
 
+    [ExportGroup("Contest a zone")]
+    [Export] public float ContestRadiusMeters = 25f;   // a Hold or Ambush squad defends zones this close to its area
+    [Export] public float ContestMarginMeters = 3f;    // an enemy this far outside the zone circle already counts as inside
+    [Export] public float ContestSeconds = 2f;         // ...for this long before the squad moves in
+
     [ExportGroup("Flank")]
     [Export] public float FlankFixSeconds = 10f;                                         // partner squad must be fighting this long first
     [Export(PropertyHint.Range, "0,1,0.05")] public float FlankAbortLoss10Seconds = 0.2f; // a flanking squad that loses this much falls back
@@ -70,6 +75,11 @@ public partial class AiRules : Resource
     public float CounterAttackRangePx
     {
         get { return CounterAttackRangeMeters * Map.CellPx; }
+    }
+
+    public float ContestRadiusPx
+    {
+        get { return ContestRadiusMeters * Map.CellPx; }
     }
 
     public float MedicBehindPx
