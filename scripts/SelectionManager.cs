@@ -95,7 +95,12 @@ public partial class SelectionManager : Node2D
         if (keyCode == Key.F3)
         {
             Soldier.DebugView = !Soldier.DebugView;
-            if (Soldier.DebugView) GameLog.Add("Debug view on");
+            if (Soldier.DebugView)
+            {
+                GameLog.Add("Debug view on (a white cross follows the mouse as the game sees it)");
+                GameLog.Add("Window " + DisplayServer.WindowGetSize() + ", game view " + GetViewport().GetVisibleRect().Size
+                            + ", screen scale " + DisplayServer.ScreenGetScale());
+            }
             else GameLog.Add("Debug view off");
             return;
         }
@@ -262,6 +267,7 @@ public partial class SelectionManager : Node2D
     // Ages the rings (this node keeps running while the game is paused, so rings also show during planning).
     public override void _Process(double delta)
     {
+        if (Soldier.DebugView) QueueRedraw(); // keeps the debug mouse cross moving
         if (_markers.Count == 0) return;
         for (int i = _markers.Count - 1; i >= 0; i--)
         {
@@ -296,6 +302,15 @@ public partial class SelectionManager : Node2D
     public override void _Draw()
     {
         foreach (ClickMarker marker in _markers) DrawMarker(marker);
+
+        if (Soldier.DebugView)
+        {
+            // Debug: where the game thinks the mouse is. If this is not under the real cursor, input is mis-mapped.
+            Vector2 mouse = GetGlobalMousePosition();
+            float arm = 12f / GetViewport().GetCamera2D().Zoom.X;
+            DrawLine(mouse - new Vector2(arm, 0), mouse + new Vector2(arm, 0), Colors.White, 1f / GetViewport().GetCamera2D().Zoom.X);
+            DrawLine(mouse - new Vector2(0, arm), mouse + new Vector2(0, arm), Colors.White, 1f / GetViewport().GetCamera2D().Zoom.X);
+        }
 
         if (!_isDragging) return;
         Rect2 box = SelectionBox();
