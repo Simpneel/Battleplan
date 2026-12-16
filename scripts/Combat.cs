@@ -28,7 +28,6 @@ public static class Combat
 {
     public const int SenseEveryTicks = 6;          // 30 ticks/s ÷ 6 = each soldier senses 5 times a second
     public const float HealFlashSeconds = 1.5f;    // length of the green healing animation
-    private const float MaxVisionPx = 20 * 16f;    // the longest vision of any class (20 m)
     private const float SeekRangePx = 60 * 16f;    // Attack behaviour looks this far (60 m) for enemies to chase
 
     // One possible target found while sensing: its index in the UnitIndex and its squared distance.
@@ -43,6 +42,23 @@ public static class Combat
     private static readonly List<Candidate> _candidates = new List<Candidate>();
     private static readonly System.Comparison<Candidate> _nearestFirst = CompareCandidates;
 
+    // The longest vision of any class, read from the unit data files (so changing a class's vision in its
+    // .tres file also changes how far soldiers are looked for when spotting).
+    private static float _maxVisionPx;
+
+    private static float MaxVisionPx
+    {
+        get
+        {
+            if (_maxVisionPx == 0)
+            {
+                _maxVisionPx = Mathf.Max(UnitStats.For(UnitClass.Rifleman).VisionPx,
+                                         Mathf.Max(UnitStats.For(UnitClass.MachineGunner).VisionPx, UnitStats.For(UnitClass.Medic).VisionPx));
+            }
+            return _maxVisionPx;
+        }
+    }
+
     private static long _tick;        // how many ticks this battle has run
     private static float _healTimer;  // seconds since the last heal
 
@@ -51,6 +67,8 @@ public static class Combat
     {
         _tick = 0;
         _healTimer = 0;
+        _defendSpots.Clear();
+        _defendBatchTime = -10; // else the next battle's early BattleTime is "before" the old batch and the list never clears
     }
 
     public static void Tick(Main main, float seconds)
@@ -505,7 +523,7 @@ public static class Combat
                     mostWounded = soldier;
                 }
             }
-            if (mostWounded == null) return; // the whole side is at full health
+            if (mostWounded == null) continue; // the whole side is at full health
 
             float healed = Mathf.Min(healPerMedic, biggestMissing);
             mostWounded.Health += healed;
