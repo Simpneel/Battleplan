@@ -1,42 +1,74 @@
-# Battleplan — notes for Claude Code sessions
+# Battleplan
 
-A 2D top-down tactical RTS prototype in **Godot 4.7.2 (.NET) with C#**. 
+Godot 4.7.2 (.NET), C#. 2D top-down tactical RTS prototype. Windows. No other design or architecture docs exist: this file is the only spec.
 
-## Before any coding work
-- **Turn ponytail on at `full` first** (invoke the `ponytail:ponytail` skill with `full`), before reading code,
-  planning or editing. Stay in it for the whole session.
+## Session start (mandatory, in this order)
+1. Invoke skill `ponytail:ponytail` with args `full`. Do this before reading code, planning or editing. Keep it on all session.
+2. Then read the code you will touch.
 
-## Team and code style
-- The programming lead is the only programmer of eight; everyone else is **new to coding** and learns from this
-  codebase. Write all C# for beginners: a "what this file does" header per file, plain `if`/`switch`, explicit
-  types, descriptive names, methods split by job, no LINQ / lambdas / pattern matching / switch expressions /
-  nullable markers (`<Nullable>disable</Nullable>`).
-- **Never trade measured performance for simplicity** — explain it instead with a `Performance:` comment.
-  Speed-critical: `UnitIndex` grid, `Map.Raycast`, `Fog` view cache, `Soldier.SeparateAll`, batched `Bullets`,
-  opt-in console log (`GameLog`). Game rules use `SimPos`, never `Position`.
-- Tuning numbers belong in data files the team edits in the Inspector, not in code: unit stats in
-  `data/units/*.tres`, battle rules (zone, healing, cover, Hold) in `data/battle_rules.tres`.
+## Rules
+- Code style (users are 7 non-programmers learning from this repo):
+  - One header comment per file: what the file does.
+  - Plain `if`/`switch`, explicit types, descriptive names, small single-purpose methods.
+  - Forbidden: LINQ, lambdas, pattern matching, switch expressions, nullable annotations (`<Nullable>disable</Nullable>`).
+- Never trade measured performance for simplicity. If code is written a fast-but-odd way, keep it and add a `Performance:` comment saying why.
+  Speed-critical code: `UnitIndex` grid, `Map.Raycast`, `Fog` view cache, `Soldier.SeparateAll`, batched `Bullets`, opt-in `GameLog` console echo.
+- Game rules read `Soldier.SimPos` (30 Hz truth). `Position` is render-only, interpolated.
+- Tuning numbers go in data files, not code: `data/units/*.tres` (per class: health, speed, vision, range, accuracy, damage, fire rate), `data/battle_rules.tres` (zone, healing, cover, Hold).
+- Edit C# with Edit/Write tools. Never write C# through Python or heredoc string escaping: `\n` has corrupted files before.
+- Obstacles must be children of `Map/Obstacles`. Groups `blocks_vision` and `blocks_bullets` set what they block.
+- Do not run `dotnet build` while Godot is running: Godot locks the DLL.
 
 ## Git
-- Commit locally when work is done; **push only for major changes** (a milestone or a new system), or when asked.
-- Commits use the user's GitHub noreply email (already set in git config). Never commit `.godot/` or builds.
+- Commit locally when a piece of work is done.
+- Push only for a milestone or new system, or when the user asks.
+- Never commit `.godot/` or builds. Commit email is already configured (GitHub noreply).
 
-## Tools and commands (Windows, Git Bash paths)
-- Godot console: `/c/Users/sethi/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe`
-- Build C#: `dotnet build`
-- Self-check (runs at every debug start): `<godot> --headless --path . --quit-after 30 -- --log-console`
-  → look for "Self-check passed".
-- Tests in `tests/` (see each file's header for what a pass looks like; excluded from exports):
-  - `<godot> --path . --fixed-fps 60 --script res://tests/ui_flow.gd` — start/retreat/results/play again (needs a window).
-  - `<godot> --headless --path . --fixed-fps 60 --script res://tests/zone_victory.gd` — capture and 60 s hold.
-  - `<godot> --headless --path . --script res://tests/front_of_cover.gd` — sight lines in front of cover.
-- Stress test (300 vs 300): `<godot> --headless --path . --max-fps 0 -- --stress=batched` (or `=none`).
-  Prints `STRESS ... simTick=... fogRedraw ...`. Window runs are capped at 60 fps by the driver; use headless for numbers.
-- The game log only prints to the console with `-- --log-console` (printing costs ~13 ms per line).
-- Export: `<godot> --headless --path . --export-debug "Windows Desktop" ../Battleplan_builds/Battleplan_playtest/Battleplan.exe`
-  then add `README_PLAYTEST.txt` and zip. Builds live in `../Battleplan_builds/`, outside the repo.
+## How the game works
+Main.tscn is the whole battle. Scripts in `scripts/`:
+- `Main`: spawns 15 vs 15 (10 rifle, 3 MG, 2 medic), runs the tick, decides the winner. Starts paused (planning) until Start.
+- `Combat` (static): all soldier behaviour. `Soldier`: data, walking, drawing. `UnitIndex`: per-tick spatial grid. `UnitClass`/`UnitClassStats`: class enum, behaviours, stats loaded from `.tres`.
+- `Map`: per-cell walk/sight/bullet blocking, A* pathing, raycast, line of sight, cover modifier. `Objective`: capture zone. `Fog`: player's fog of war. `Bullets`: drawn tracers. `EnemyCommander`: enemy AI, sets behaviours twice a second.
+- `SelectionManager`, `CameraController`, `Hud`, `GameLog`: input and UI. `SelfCheck`, `StressTest`: tests built into the game.
 
-## Gotchas
-- Write C# with the editor tool, not via Python/heredoc string escaping (`\n` has broken files before).
-- Running Godot locks the built DLL; don't `dotnet build` while a test is running.
-- New obstacles must be children of `Map/Obstacles`; groups `blocks_vision` / `blocks_bullets` decide what they block.
+Units: 16 px = 1 m. Map 1600x1600 px (100x100 m). Pathing and sight use 1 m cells. Data files use metres; code converts to px.
+
+Tick: 30/s. Order each tick:
+1. Main: remember positions, `UnitIndex.Snapshot`, `Soldier.SeparateAll`, `Combat.Tick`.
+2. Objective counts soldiers in zone, updates capture.
+3. Each soldier walks along its path.
+4. EnemyCommander (every 0.5 s).
+`Camera`, `Selection`, `HUD`, `Fog` nodes have process mode Always so they work while paused.
+
+Combat (per soldier):
+- Every 6 ticks (staggered): sense. Spot (any opponent within its vision with line of sight marks me spotted; spotted lasts 12 ticks and lets the whole enemy side shoot me). Choose target (nearest spotted enemy; prefer one in range with no bullet-blocking cover). Decide movement.
+- Every tick: if standing still with a living in-range target, count down fire timer. On fire: launch tracer; if the ray is not blocked by cover, roll hit chance = accuracy x cover modifier x Hold modifier; a hit subtracts `BulletDamage` (5) from the target's own `Health` (100 max). Health 0 means dead immediately.
+- Soldiers never shoot while walking.
+- Medics: every 10 s each medic heals the most wounded living ally by 4 HP.
+- Squad health = sum of living soldiers' Health as % of starting total. `Main.RecalculatePools` stores it as `FriendlyPool`/`EnemyPool`, updated at the end of `Combat.Tick`.
+
+Behaviours (keys 1-4): FireAtWill (stay, shoot), Hold (same, hit x0.8 while still), Attack (walk toward a target until clear shot, looks 60 m), Capture (walk to own side's spot in zone, shoot). Right-click ground = one-off move (cancels Attack/Capture). Right-click enemy = attack that enemy.
+
+Cover (multiplies chance to be hit): within 2.5 m and 60 degrees toward the shooter, full cover (stops bullets) x0.25, light cover (blocks sight only) x0.5. Cover directly on the line of fire blocks the shot.
+
+Blocking: building/wall block walk, sight, bullets. Boulder/sandbags block walk, bullets. Tree/bush block walk, sight. Water blocks walk only.
+
+Vision 20 m (medic 16 m) is shorter than weapon range (rifle 35, MG 45, medic 20). Fog hides unspotted enemies.
+
+Win: hold capture zone 60 s (timer runs only while no enemy inside), or kill all enemies. Lose: enemy holds zone, all friendlies dead, or retreat. Zone: circle radius 28.2 m at map centre. Capture 0 to 100% in 30 s; paused when both sides inside and nobody outnumbers; drains when outnumbered; falls 1%/s when empty and unfinished.
+
+Enemy AI: enemy holds zone -> inside Hold, outside Capture. Otherwise MGs Hold, others Capture.
+
+Not built: suppression, smoke, flanking, abilities, hit effects, per-soldier order indicator, AI retreat/regroup.
+
+## Commands (Git Bash)
+`G=/c/Users/sethi/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe`
+- Build: `dotnet build`
+- Self-check (also runs on every debug start). Pass = line "Self-check passed": `$G --headless --path . --quit-after 30 -- --log-console`
+- UI flow (needs a window): `$G --path . --fixed-fps 60 --script res://tests/ui_flow.gd`
+- Zone capture and 60 s hold: `$G --headless --path . --fixed-fps 60 --script res://tests/zone_victory.gd`
+- Sight lines in front of cover: `$G --headless --path . --script res://tests/front_of_cover.gd`
+- Each test file's header says what a pass looks like. Tests are excluded from exports.
+- Stress 300 vs 300: `$G --headless --path . --max-fps 0 -- --stress=batched` (or `=none`). Prints a `STRESS ...` line. Use headless for numbers: windowed runs are capped at 60 fps.
+- Game log reaches the console only with `-- --log-console` (about 13 ms per printed line).
+- Export: `$G --headless --path . --export-debug "Windows Desktop" ../Battleplan_builds/Battleplan_playtest/Battleplan.exe`, then add `README_PLAYTEST.txt` and zip. Builds live in `../Battleplan_builds/`, outside the repo.
