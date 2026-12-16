@@ -95,6 +95,9 @@ public partial class SelectionManager : Node2D
         if (keyCode == Key.F3)
         {
             Soldier.DebugView = !Soldier.DebugView;
+            // Soldiers and this node only redraw while debug is on, so redraw once now to wipe (or show) the debug marks.
+            QueueRedraw();
+            foreach (Soldier soldier in Soldier.All) soldier.QueueRedraw();
             if (Soldier.DebugView)
             {
                 GameLog.Add("Debug view on (a white cross follows the mouse as the game sees it)");
