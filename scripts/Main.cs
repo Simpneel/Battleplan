@@ -18,6 +18,10 @@ public partial class Main : Node2D
     public const int SoldiersPerSide = 15;
     private const string MissionPath = "res://data/missions/skirmish.tres";
 
+    // Difficulty and mission: drop another AiRules / MissionScript .tres here in the Inspector (empty = defaults).
+    [Export] public AiRules AiRulesFile;
+    [Export] public MissionScript MissionFile;
+
     // Each side's total Health as a percentage (0 to 100) of its starting total, and how many soldiers it started with.
     // Only RecalculatePools changes the percentages.
     public float FriendlyPool { get; private set; } = 100f;
@@ -76,6 +80,7 @@ public partial class Main : Node2D
     {
         Combat.Reset();
         SquadBrain.Reset();
+        AiRules.Current = AiRulesFile; // null means "load the default file"
         GameLog.Time = 0;
         Map = GetNode<Map>("Map");
         Objective = GetNode<Objective>("Objective");
@@ -104,7 +109,9 @@ public partial class Main : Node2D
         }
         else
         {
-            Mission.Start(this, GD.Load<MissionScript>(MissionPath));
+            MissionScript mission = MissionFile;
+            if (mission == null) mission = GD.Load<MissionScript>(MissionPath);
+            Mission.Start(this, mission);
         }
 
         // Debug builds (running from the editor) test themselves at startup.

@@ -43,9 +43,10 @@ public partial class AiRules : Resource
 
     private static AiRules _current;
 
-    // The rules from data/ai_rules.tres, loaded the first time they're asked for.
+    // The rules in use: data/ai_rules.tres unless Main.AiRulesFile picked another file (a difficulty).
     public static AiRules Current
     {
+        set { _current = value; }
         get
         {
             if (_current == null)
