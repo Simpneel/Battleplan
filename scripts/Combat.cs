@@ -100,7 +100,8 @@ public static class Combat
         }
 
         ChooseTarget(soldier, main);
-        DecideMovement(soldier, main);
+        if (soldier.UsesTree && main.EnemyAiEnabled) SoldierTree.Run(soldier, main);
+        else DecideMovement(soldier, main);
     }
 
     // Is any opponent, within its own vision range, able to see 'soldier'?
@@ -261,6 +262,13 @@ public static class Combat
 
         // Soldiers don't shoot while walking, and need a living target in range.
         if (soldier.IsMoving || target == null || target.Dead || !soldier.TargetInRange)
+        {
+            soldier.BurstLeft = 0;
+            return;
+        }
+
+        // Ambush: wait in silence until the squad opens fire.
+        if (soldier.HoldFire)
         {
             soldier.BurstLeft = 0;
             return;

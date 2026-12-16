@@ -46,6 +46,17 @@ public partial class Soldier : Node2D
     public bool ManualMove;       // walking to a spot the player right-clicked: no shooting until it arrives
     public Vector2 MoveGoal;      // where the soldier was last told to walk
 
+    // ---- Enemy AI (see SoldierTree.cs and SquadBrain.cs). Player soldiers leave these alone. ----
+
+    public bool UsesTree;         // true: SoldierTree decides where this soldier goes, instead of its Behavior
+    public Squad Squad;           // the squad this soldier belongs to (enemy soldiers only)
+    public int SquadIndex;        // this soldier's number inside its squad
+    public Vector2 AiOffset;      // this soldier's place in the squad's block, relative to where the squad is heading
+    public Vector2 AiGoal;        // the firing spot picked for Hold / Ambush
+    public bool HasAiGoal;        // is AiGoal valid?
+    public bool HoldFire;         // Ambush: don't shoot yet
+    public double AiNextSearchTime; // battle time before which this soldier doesn't search for a firing spot again
+
     // ---- Filled in by Combat.cs when the soldier "looks around" (5 times a second) ----
 
     public Soldier Target;            // who this soldier is aiming at, or null

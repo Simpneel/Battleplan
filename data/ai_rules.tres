@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AiRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/AiRules.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+ThinkSeconds = 1.0
+MinSecondsInOrder = 5.0
+ContactRadiusMeters = 45.0
+FallBackStrength = 0.4
+HoldFallBackStrength = 0.3
+FallBackLoss10Seconds = 0.3
+BoundSeconds = 4.0
+FallBackTimeoutSeconds = 40.0
+CounterAttackRatio = 0.5
+CounterAttackRangeMeters = 15.0
+CounterAttackSeconds = 10.0
+FlankFixSeconds = 10.0
+FlankAbortLoss10Seconds = 0.2
+ReinforceRatio = 2.0
+ReinforceRadiusMeters = 40.0
+ReinforceHelpStrength = 0.5
+ReinforceMinStrength = 0.5
+MedicBehindMeters = 8.0
+CoverSearchMeters = 6.0

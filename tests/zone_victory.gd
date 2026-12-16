@@ -1,6 +1,6 @@
 extends SceneTree
 # ==================================================================================================
-# Zone victory: with the enemy AI switched off, friendly soldiers capture the zone and hold it for 60 s.
+# Zone victory: with the enemy AI switched off (enemies just stand and shoot), friendly soldiers capture the zone and hold it for 60 s.
 #
 # Checks that capturing, the hold timer, the VICTORY result and the results screen all work end to end.
 #
@@ -17,7 +17,7 @@ func _initialize() -> void:
 	change_scene_to_file("res://scenes/Main.tscn")
 	for f in 3: await process_frame
 	var m = root.get_child(root.get_child_count() - 1)
-	m.get_node("EnemyCommander").process_mode = Node.PROCESS_MODE_DISABLED
+	m.EnemyAiEnabled = false
 	m.StartBattle()
 	for s in m.get_node("Soldiers").get_children():
 		if not s.IsEnemy: s.SetBehavior(3, null)

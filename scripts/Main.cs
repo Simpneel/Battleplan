@@ -3,9 +3,10 @@ using Godot;
 // =====================================================================================================
 // Main — runs the battle. It's attached to the top node of scenes/Main.tscn.
 //
-//   - At the start it spawns both armies, runs the self-check and pauses the game for PLANNING.
+//   - At the start it spawns your army and the enemy squads of the mission script (MissionRunner.cs), runs the
+//     self-check and pauses the game for PLANNING.
 //   - StartBattle() (the Start button) un-pauses it. From then on, 30 times a second, _PhysicsProcess runs
-//     one "tick" of the game (order: remember positions, snapshot, separate, Combat.Tick, zone, walk, enemy AI).
+//     one "tick" of the game (order: remember positions, snapshot, separate, Combat.Tick, mission spawns, squad brain, zone, walk).
 //   - The battle is OVER when a side holds the zone long enough, a side has no soldiers left, or the player
 //     retreats. Then the game pauses again and the HUD shows the results.
 //
@@ -15,6 +16,7 @@ using Godot;
 public partial class Main : Node2D
 {
     public const int SoldiersPerSide = 15;
+    private const string MissionPath = "res://data/missions/skirmish.tres";
 
     // Each side's total Health as a percentage (0 to 100) of its starting total, and how many soldiers it started with.
     // Only RecalculatePools changes the percentages.
@@ -22,14 +24,17 @@ public partial class Main : Node2D
     public float EnemyPool { get; private set; } = 100f;
     public int FriendlyStart;
     public int EnemyStart;
-    private float _friendlyMaxHealth = 1f;
-    private float _enemyMaxHealth = 1f;
+    private float _friendlyMaxHealth;
+    private float _enemyMaxHealth;
 
     // Other parts of the battle that many scripts need. Main finds them once in _Ready.
     public Map Map;
     public Objective Objective;
     public Bullets Bullets;
     public UnitIndex Units;   // snapshot of all soldiers, rebuilt every tick (see UnitIndex.cs)
+    public MissionRunner Mission = new MissionRunner(); // spawns the enemy squads (see MissionRunner.cs)
+    public Vector2 PlayerSpawn;  // where your army starts (the enemy AI expects attacks from this direction)
+    public bool EnemyAiEnabled = true; // tests switch the enemy AI off; enemies then just stand and shoot
 
     // Battle phase. "{ get; private set; }" means other scripts can read these but only Main changes them.
     public bool Started { get; private set; }
@@ -45,7 +50,7 @@ public partial class Main : Node2D
         {
             if (Retreated) return Side.Enemy;
             if (Objective.Winner != Side.None) return Objective.Winner;
-            if (EnemyPool <= 0) return Side.Friendly;
+            if (EnemyPool <= 0 && Mission.PendingCount == 0) return Side.Friendly;
             if (FriendlyPool <= 0) return Side.Enemy;
             return Side.None;
         }
@@ -60,7 +65,7 @@ public partial class Main : Node2D
             float holdSeconds = BattleRules.Current.HoldSeconds;
             if (Objective.Winner == Side.Friendly) return "You held the zone for " + holdSeconds + " s";
             if (Objective.Winner == Side.Enemy) return "The enemy held the zone for " + holdSeconds + " s";
-            if (EnemyPool <= 0) return "Enemy wiped out";
+            if (EnemyPool <= 0 && Mission.PendingCount == 0) return "Enemy wiped out";
             if (FriendlyPool <= 0) return "Your forces were wiped out";
             return "";
         }
@@ -70,6 +75,7 @@ public partial class Main : Node2D
     public override void _Ready()
     {
         Combat.Reset();
+        SquadBrain.Reset();
         GameLog.Time = 0;
         Map = GetNode<Map>("Map");
         Objective = GetNode<Objective>("Objective");
@@ -89,15 +95,24 @@ public partial class Main : Node2D
             friendlySpawn = new Vector2(300, 1300);
             enemySpawn = new Vector2(1300, 300);
         }
-        SpawnArmies(friendlySpawn, enemySpawn, perSide);
+        PlayerSpawn = friendlySpawn;
         Objective.FriendlySideDir = (friendlySpawn - Objective.Position).Normalized();
+        SpawnFriendlyArmy(friendlySpawn, perSide);
+        if (stressMode != null)
+        {
+            Mission.StartStress(this, perSide, enemySpawn);
+        }
+        else
+        {
+            Mission.Start(this, GD.Load<MissionScript>(MissionPath));
+        }
 
         // Debug builds (running from the editor) test themselves at startup.
         if (OS.IsDebugBuild() && SelfCheck.Run(Map))
         {
             GameLog.Add("Self-check passed");
         }
-        GameLog.Add("Planning: " + perSide + " vs " + perSide + ". Set behaviours and orders, then press Start.");
+        GameLog.Add("Planning: " + FriendlyStart + " vs " + EnemyStart + ". Set behaviours and orders, then press Start.");
 
         // Planning phase: pause the battle. The camera, selection and HUD keep working because their
         // process_mode is set to "Always" in the scene.
@@ -112,37 +127,35 @@ public partial class Main : Node2D
         }
     }
 
-    // Adds the soldiers to the "Soldiers" node in square blocks. Friendly and enemy soldiers are added in
-    // turns (friendly 0, enemy 0, friendly 1, enemy 1, ...), which gives them alternating Serial numbers.
-    private void SpawnArmies(Vector2 friendlySpawn, Vector2 enemySpawn, int perSide)
+    // Adds your soldiers to the "Soldiers" node in one square block. (The enemy squads are spawned by MissionRunner.)
+    private void SpawnFriendlyArmy(Vector2 friendlySpawn, int perSide)
     {
         Node soldiersNode = GetNode("Soldiers");
         var friendlySlots = SelectionManager.FormationSlots(friendlySpawn, perSide);
-        var enemySlots = SelectionManager.FormationSlots(enemySpawn, perSide);
         for (int i = 0; i < perSide; i++)
         {
             Soldier friendly = new Soldier();
             friendly.Position = friendlySlots[i];
             friendly.Class = UnitStats.ClassForSpawnIndex(i);
             soldiersNode.AddChild(friendly);
-
-            Soldier enemy = new Soldier();
-            enemy.Position = enemySlots[i];
-            enemy.Class = UnitStats.ClassForSpawnIndex(i);
-            enemy.IsEnemy = true;
-            soldiersNode.AddChild(enemy);
+            _friendlyMaxHealth += friendly.Stats.MaxHealth;
         }
         FriendlyStart = perSide;
-        EnemyStart = perSide;
+        RecalculatePools();
+    }
 
-        // Remember what each side's total Health was at the start, then work out the percentages.
-        _friendlyMaxHealth = 0;
-        _enemyMaxHealth = 0;
-        foreach (Soldier soldier in Soldier.All)
-        {
-            if (soldier.IsEnemy) _enemyMaxHealth += soldier.Stats.MaxHealth;
-            else _friendlyMaxHealth += soldier.Stats.MaxHealth;
-        }
+    // One line about every enemy squad's order and strength (the tests print it).
+    public string EnemySquadSummary()
+    {
+        return SquadBrain.Summary();
+    }
+
+    // MissionRunner calls this for every enemy squad it spawns, so the enemy's "starting total" grows with
+    // each attack wave.
+    public void RegisterEnemySpawn(float health, int count)
+    {
+        _enemyMaxHealth += health;
+        EnemyStart += count;
         RecalculatePools();
     }
 
@@ -158,7 +171,8 @@ public partial class Main : Node2D
             else friendlyHealth += soldier.Health;
         }
         FriendlyPool = friendlyHealth / _friendlyMaxHealth * 100f;
-        EnemyPool = enemyHealth / _enemyMaxHealth * 100f;
+        EnemyPool = 100f;
+        if (_enemyMaxHealth > 0) EnemyPool = enemyHealth / _enemyMaxHealth * 100f;
     }
 
     // Returns "batched" or "none" if the game was started with "-- --stress=...", otherwise null.
@@ -203,6 +217,8 @@ public partial class Main : Node2D
             BattleTime += delta;
             GameLog.Time = BattleTime;
             Combat.Tick(this, (float)delta);
+            Mission.Tick(this);
+            SquadBrain.Tick(this, (float)delta);
         }
         else
         {

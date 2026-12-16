@@ -19,7 +19,6 @@
 
 [ext_resource type="Script" path="res://scripts/Bullets.cs" id="15"]
 [ext_resource type="Script" path="res://scripts/Fog.cs" id="16"]
-[ext_resource type="Script" path="res://scripts/EnemyCommander.cs" id="17"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0, 0, 0, 0.6)
@@ -267,9 +266,6 @@ script = ExtResource("15")
 [node name="Fog" type="Sprite2D" parent="."]
 process_mode = 3
 script = ExtResource("16")
-
-[node name="EnemyCommander" type="Node" parent="."]
-script = ExtResource("17")
 
 [node name="Selection" type="Node2D" parent="." unique_id=1718288407]
 process_mode = 3

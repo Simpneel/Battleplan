@@ -1,0 +1,268 @@
+using Godot;
+
+// =====================================================================================================
+// SoldierTree — the behaviour tree every enemy soldier runs ("layer 3" of the enemy AI), and the small
+// condition and action nodes it is built from.
+//
+// Combat.Sense calls SoldierTree.Run for each enemy soldier on its sensing turn (5 times a second).
+// The tree reads the soldier's squad order (set by SquadBrain.cs) and decides where the soldier should be:
+// stand still, or walk somewhere. Walking and standing are the soldier's only levers; aiming and shooting
+// stay in Combat.cs (a soldier shoots when it stands still with a target in range).
+//
+// The tree, top to bottom (the first branch that works wins):
+//   1. FallBack order ........ move to the rally point; one half of the squad covers while the other moves
+//   2. Medic ................. stand a few metres behind the squad
+//   3. Flank order ........... wait, then walk the route (no stopping to shoot)
+//   4. Has a clear shot ...... stand and fire
+//   5. Assault order ......... if the target is in range but blocked, step to a spot with a clear shot;
+//                              otherwise walk toward the objective
+//   6. Hold / Ambush order ... go to the firing spot chosen for this soldier
+//   7. Reinforce order ....... walk to the squad being helped
+//   8. Otherwise ............. stand
+// =====================================================================================================
+public static class SoldierTree
+{
+    private const float StopRadiusPx = 28f; // a soldier within this distance of its goal counts as arrived
+
+    private static readonly BtNode _root = BuildTree();
+
+    // Runs the tree for one soldier, then sets how dug in it is: soldiers in a Hold or Ambush squad use
+    // the Hold behaviour (harder to hit while standing still), everyone else Fire at will.
+    public static void Run(Soldier soldier, Main main)
+    {
+        Squad squad = soldier.Squad;
+        if (squad == null) return;
+
+        _root.Tick(soldier, main);
+
+        if (squad.Order == SquadOrder.Hold || squad.Order == SquadOrder.Ambush) soldier.Behavior = Behavior.Hold;
+        else soldier.Behavior = Behavior.FireAtWill;
+    }
+
+    private static BtNode BuildTree()
+    {
+        BtSelector assaultMoves = new BtSelector();
+        assaultMoves.Add(new BtSequence().Add(new CondTargetBlocked()).Add(new ActReposition()));
+        assaultMoves.Add(new ActAdvance());
+
+        BtSelector root = new BtSelector();
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.FallBack, SquadOrder.FallBack)).Add(new ActFallBack()));
+        root.Add(new BtSequence().Add(new CondClass(UnitClass.Medic)).Add(new ActMedic()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Flank, SquadOrder.Flank)).Add(new ActFlank()));
+        root.Add(new BtSequence().Add(new CondHasClearShot()).Add(new ActStand()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(assaultMoves));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new ActGoToSpot()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Reinforce, SquadOrder.Reinforce)).Add(new ActReinforce()));
+        root.Add(new ActStand());
+        return root;
+    }
+
+    // ---- Shared helpers ----
+
+    private static bool HasClearShot(Soldier soldier)
+    {
+        return soldier.Target != null && !soldier.Target.Dead && soldier.TargetInRange && soldier.TargetClearShot;
+    }
+
+    // Walks the soldier toward 'goal' (the nearest walkable spot to it). Returns Success once it has arrived
+    // and stopped, Running while it walks. It only asks for a new route when the soldier isn't walking or the
+    // goal has moved more than 2 m, so calling it five times a second doesn't search for a path every time.
+    private static BtStatus GoTo(Soldier soldier, Main main, Vector2 goal, float stopRadiusPx)
+    {
+        goal = main.Map.NearestWalkable(goal);
+        if (soldier.SimPos.DistanceSquaredTo(goal) <= stopRadiusPx * stopRadiusPx)
+        {
+            if (soldier.IsMoving) soldier.Stop();
+            return BtStatus.Success;
+        }
+
+        bool goalMoved = soldier.MoveGoal.DistanceSquaredTo(goal) > 32 * 32;
+        if (!soldier.IsMoving || goalMoved)
+        {
+            soldier.MoveTo(main.Map, goal);
+        }
+        return BtStatus.Running;
+    }
+
+    // ---- Conditions ----
+
+    // True if the soldier's squad has one of these two orders (give the same order twice to test for one).
+    private class CondOrder : BtNode
+    {
+        private readonly SquadOrder _first;
+        private readonly SquadOrder _second;
+
+        public CondOrder(SquadOrder first, SquadOrder second)
+        {
+            _first = first;
+            _second = second;
+        }
+
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            SquadOrder order = soldier.Squad.Order;
+            if (order == _first || order == _second) return BtStatus.Success;
+            return BtStatus.Failure;
+        }
+    }
+
+    private class CondClass : BtNode
+    {
+        private readonly UnitClass _unitClass;
+
+        public CondClass(UnitClass unitClass)
+        {
+            _unitClass = unitClass;
+        }
+
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (soldier.Class == _unitClass) return BtStatus.Success;
+            return BtStatus.Failure;
+        }
+    }
+
+    // Is there a target in weapon range with no bullet-stopping cover in the way?
+    private class CondHasClearShot : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (HasClearShot(soldier)) return BtStatus.Success;
+            return BtStatus.Failure;
+        }
+    }
+
+    // Is there a target in weapon range, but cover blocks the shot?
+    private class CondTargetBlocked : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (soldier.Target != null && !soldier.Target.Dead && soldier.TargetInRange && !soldier.TargetClearShot)
+            {
+                return BtStatus.Success;
+            }
+            return BtStatus.Failure;
+        }
+    }
+
+    // ---- Actions ----
+
+    private class ActStand : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (soldier.IsMoving) soldier.Stop();
+            return BtStatus.Success;
+        }
+    }
+
+    // Retreat to the rally point. In each pair of soldiers one covers (stands and fires if it has a shot)
+    // while the other moves; they swap every AiRules.BoundSeconds.
+    private class ActFallBack : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            Squad squad = soldier.Squad;
+            int swaps = (int)(main.BattleTime / AiRules.Current.BoundSeconds);
+            int group = (soldier.SquadIndex + swaps) % 2;
+            if (group == 0 && HasClearShot(soldier))
+            {
+                if (soldier.IsMoving) soldier.Stop();
+                return BtStatus.Success;
+            }
+            return GoTo(soldier, main, squad.RallyPoint + soldier.AiOffset, StopRadiusPx);
+        }
+    }
+
+    // Medics stand about 8 m behind the squad, on the side away from the enemy (toward the rally point).
+    private class ActMedic : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            Squad squad = soldier.Squad;
+            if (squad.Order == SquadOrder.Flank && squad.FlankWaiting)
+            {
+                if (soldier.IsMoving) soldier.Stop();
+                return BtStatus.Success;
+            }
+
+            Vector2 behind = squad.Centre + (squad.RallyPoint - squad.Centre).Normalized() * AiRules.Current.MedicBehindPx;
+            return GoTo(soldier, main, behind, 3 * StopRadiusPx);
+        }
+    }
+
+    // Wait for the partner squad to start fighting, then walk the route waypoint by waypoint.
+    private class ActFlank : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            Squad squad = soldier.Squad;
+            if (squad.FlankWaiting || squad.RouteIndex >= squad.Route.Length)
+            {
+                if (soldier.IsMoving) soldier.Stop();
+                return BtStatus.Success;
+            }
+            return GoTo(soldier, main, squad.Route[squad.RouteIndex] + soldier.AiOffset, StopRadiusPx);
+        }
+    }
+
+    // Walk toward the squad's objective: this soldier's own spot in the capture zone, or the target point.
+    private class ActAdvance : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            Squad squad = soldier.Squad;
+            Vector2 goal = squad.TargetPoint + soldier.AiOffset;
+            if (squad.TargetIsZone) goal = main.Objective.SpotFor(soldier.Serial, soldier.IsEnemy);
+            return GoTo(soldier, main, goal, StopRadiusPx);
+        }
+    }
+
+    // The target is in range but cover blocks the shot: look for a nearby spot with a clear shot and step
+    // there. Fails (so the soldier simply advances) if there is none, and searches at most every 1.5 s.
+    private class ActReposition : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            double now = main.BattleTime;
+            if (now < soldier.AiNextSearchTime)
+            {
+                if (soldier.IsMoving) return BtStatus.Running; // still walking to the spot found earlier
+                return BtStatus.Failure;
+            }
+            soldier.AiNextSearchTime = now + 1.5;
+
+            Vector2 spot;
+            bool found = CoverSearch.FindFiringSpot(main.Map, soldier.SimPos, soldier.Target.SimPos,
+                                                    AiRules.Current.CoverSearchPx, soldier.Stats.RangePx, out spot);
+            if (!found) return BtStatus.Failure;
+            return GoTo(soldier, main, spot, 12f);
+        }
+    }
+
+    // Go to the firing spot SquadBrain picked for this soldier (or, if none, its place in the hold area).
+    private class ActGoToSpot : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            Squad squad = soldier.Squad;
+            Vector2 goal = squad.HoldPoint + soldier.AiOffset;
+            if (soldier.HasAiGoal) goal = soldier.AiGoal;
+            return GoTo(soldier, main, goal, StopRadiusPx);
+        }
+    }
+
+    private class ActReinforce : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            Squad target = soldier.Squad.ReinforceTarget;
+            if (target == null || target.AliveCount == 0)
+            {
+                if (soldier.IsMoving) soldier.Stop();
+                return BtStatus.Success;
+            }
+            return GoTo(soldier, main, target.Centre + soldier.AiOffset, StopRadiusPx);
+        }
+    }
+}

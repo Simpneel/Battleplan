@@ -25,6 +25,7 @@ public static class SelfCheck
         CheckCover(map);
         CheckDamageMaths();
         CheckCaptureRules();
+        CheckEnemyMission();
         CheckRaycastAgainstSlowMethod(map);
         CheckPathfinding(map);
         CheckSpacingAndNearbySearch();
@@ -100,6 +101,32 @@ public static class SelfCheck
         ok &= Mathf.IsEqualApprox(Combat.HitChance(rifleman, 0.5f, 0.8f), rifleman.Accuracy * 0.4f);
         ok &= rifleman.MaxHealth > 0 && rifleman.BulletDamage > 0;
         if (!ok) Fail("Self-check: hit chance or health stats are wrong");
+    }
+
+    // The enemy mission script and AI rules load, and the mission brings 15 soldiers (10 riflemen,
+    // 3 machine gunners, 2 medics) like the player's army. Also checks the squad strength-loss maths.
+    private static void CheckEnemyMission()
+    {
+        MissionScript mission = GD.Load<MissionScript>("res://data/missions/skirmish.tres");
+        bool ok = mission != null && mission.Squads.Count > 0 && AiRules.Current != null;
+        if (ok)
+        {
+            int riflemen = 0, machineGunners = 0, medics = 0;
+            foreach (SquadSpec spec in mission.Squads)
+            {
+                riflemen += spec.Riflemen;
+                machineGunners += spec.MachineGunners;
+                medics += spec.Medics;
+            }
+            ok = riflemen == 10 && machineGunners == 3 && medics == 2;
+        }
+
+        Squad squad = new Squad();
+        squad.Strength = 0.8f;
+        squad.RecordStrength();
+        squad.Strength = 0.5f;
+        ok &= Mathf.IsEqualApprox(squad.LossLast10Seconds(), 0.5f); // from the full 1.0 it started at
+        if (!ok) Fail("Self-check: enemy mission or AI rules are wrong");
     }
 
     // Plays the capture rules through a made-up sequence of who is in the zone. It uses the standard rule

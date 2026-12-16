@@ -1,0 +1,103 @@
+using Godot;
+using System.Collections.Generic;
+
+// The standing orders a squad can have. SquadBrain.cs decides when a squad switches between them and
+// SoldierTree.cs decides what each soldier does to carry the current one out.
+public enum SquadOrder
+{
+    Assault,   // advance to the target and capture it; stop and fire when a soldier has a clear shot
+    Hold,      // take cover positions in an area and fire from them
+    Flank,     // walk a route round the enemy (waits first until the partner squad is fighting)
+    Ambush,    // wait in cover without firing until the enemy is close or has spotted us
+    FallBack,  // retreat to the rally point, half the squad covering while half moves
+    Reinforce, // go and join another squad that needs help
+}
+
+// =====================================================================================================
+// Squad — the shared data of one group of soldiers ("layer 2" of the enemy AI).
+//
+// This class only STORES things. SquadBrain.cs fills in the per-second numbers and changes the order;
+// SoldierTree.cs reads them to decide what each soldier does. Places are in pixels.
+// =====================================================================================================
+public class Squad
+{
+    // ---- Who ----
+    public string Name;
+    public bool IsEnemy;
+    public List<Soldier> Members = new List<Soldier>(); // living soldiers only (SquadBrain removes the dead)
+    public int StartCount;
+    public float StartHealth;                           // total starting Health of all members
+
+    // ---- The order and what it needs ----
+    public SquadOrder Order;
+    public double OrderStartTime;      // battle time when the current order began
+    public Vector2 TargetPoint;        // Assault goal when TargetIsZone is false
+    public bool TargetIsZone;          // Assault: capture the capture zone
+    public Vector2 HoldPoint;          // middle of the Hold / Ambush area
+    public float AreaRadiusPx;         // size of that area
+    public float TriggerDistancePx;    // Ambush: open fire when a spotted enemy is this close
+    public Vector2 RallyPoint;         // where FallBack goes
+    public Vector2[] Route = new Vector2[0]; // Flank waypoints
+    public int RouteIndex;             // the waypoint being walked to
+    public string PartnerName = "";    // Flank: the squad to wait for
+    public Squad Partner;              // ...once found
+    public bool FlankWaiting;          // Flank not started yet: waiting for the partner to start fighting
+    public Squad ReinforceTarget;      // Reinforce: the squad being joined
+
+    // ---- Worked out once a second by SquadBrain.UpdateStats ----
+    public Vector2 Centre;             // average position of the members
+    public float Strength = 1f;        // current total Health / StartHealth
+    public int Contacts;               // spotted enemies near the squad
+    public Vector2 ContactCentre;      // their average position (last known, updated while there are contacts)
+    public int EngagedCount;           // members that have a clear shot at a target right now
+    public double LastEngagedTime = -1000;
+    public double EngagedSince = -1;   // battle time when the current fight began, or -1 if not fighting
+    public bool RequestingHelp;
+    public double CounterSince = -1;   // Hold: when the counter-attack condition first became true, or -1
+    public double ReleaseTime = -1;    // Ambush: battle time the squad opened fire (for logs and tests)
+    public bool LastStand;             // already fell back once: holds its ground now instead of retreating again
+
+    private readonly float[] _strengthHistory = new float[10]; // the last 10 once-a-second strengths
+    private int _historyIndex;
+
+    public Squad()
+    {
+        for (int i = 0; i < _strengthHistory.Length; i++) _strengthHistory[i] = 1f;
+    }
+
+    public int AliveCount
+    {
+        get { return Members.Count; }
+    }
+
+    // Saves this second's strength. Call once a second.
+    public void RecordStrength()
+    {
+        _strengthHistory[_historyIndex] = Strength;
+        _historyIndex = (_historyIndex + 1) % _strengthHistory.Length;
+    }
+
+    // How much strength was lost over the last 10 seconds (the highest recent strength minus the current one).
+    public float LossLast10Seconds()
+    {
+        float highest = Strength;
+        for (int i = 0; i < _strengthHistory.Length; i++)
+        {
+            if (_strengthHistory[i] > highest) highest = _strengthHistory[i];
+        }
+        return highest - Strength;
+    }
+
+    // The share of living members within 'radiusPx' of 'point' (0 to 1).
+    public float FractionNear(Vector2 point, float radiusPx)
+    {
+        if (Members.Count == 0) return 0;
+        int near = 0;
+        float radiusSquared = radiusPx * radiusPx;
+        foreach (Soldier member in Members)
+        {
+            if (member.SimPos.DistanceSquaredTo(point) <= radiusSquared) near++;
+        }
+        return (float)near / Members.Count;
+    }
+}
