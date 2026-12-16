@@ -61,6 +61,15 @@ Enemy AI: "inside" means within 90% of the zone radius. If the enemy holds the z
 
 Not built: suppression, smoke, flanking, abilities, hit effects, per-soldier order indicator, AI retreat/regroup.
 
+Layout and misc facts:
+- Friendly army spawns around (200, 1400) px, enemy around (1400, 200) px, in square blocks 1.5 m apart. Soldiers spawn alternately friendly/enemy.
+- Window 1600x900. Right 360 px is the side panel (controls, selection info, log). Physics rate is 30 ticks/s (`project.godot`).
+- Fog: 100x100 image over the map, redrawn 5x/s from friendly soldiers' vision (cached per cell, max 24 new views per redraw). It is only the visual overlay; which enemies are shown is decided by `Combat` spotting.
+- Capture spots (`Objective.SpotFor`): 40 per side on a golden-angle spiral in that side's half of the zone, chosen by `serial % 40`.
+- `Combat.Tick` runs only while no winner exists. `UnitIndex` is a snapshot from the start of the tick, so a soldier killed this tick still counts in that tick's zone count and in `Units`; `Combat.Act` skips dead shooters.
+- Quirks (not fixed): if both sides hit 0 in the same tick the friendly side wins (enemy checked first). `Soldier._nextSerial` is static and never reset, so serial parity decides side and each side only uses 20 of the 40 capture spots. The pool is stored (not computed on read), so tests that need a wipe-out must kill soldiers and call `RecalculatePools`.
+- A stale playtest build may exist in `../Battleplan_builds/` from before the hitscan change.
+
 ## Commands (Git Bash)
 `G=/c/Users/sethi/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe`
 - Build: `dotnet build`
