@@ -138,7 +138,7 @@ public partial class Hud : CanvasLayer
         _objectiveBarFill.BgColor = Objective.SideColor(focus.Dominant);
         _objectiveLabel.Text = ObjectiveStatusText(focus);
         _selectionLabel.Text = SelectionInfoText(_selection.Selected);
-        _pendingLabel.Text = _selection.PendingText;
+        _pendingLabel.Text = _selection.OrdersText;
 
         _startPanel.Visible = !_main.Started;
         _retreatButton.Visible = _main.Started && _main.BattleWinner == Side.None;

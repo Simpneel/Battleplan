@@ -162,16 +162,62 @@ public partial class SelectionManager : Node2D
     private enum PendingOrder { None, AttackMove, FallBack, Flank }
     private PendingOrder _pending = PendingOrder.None;
 
-    // For the HUD's PENDING ORDER section.
-    public string PendingText
+    // For the HUD's ORDERS section: the order the selected soldiers are on now, then what is queued after it.
+    // Soldiers can have different queues; this shows the one with the most queued orders.
+    public string OrdersText
     {
         get
         {
-            if (_pending == PendingOrder.AttackMove) return "Attack-move: left-click the point to advance to (Esc or right-click cancels)";
-            if (_pending == PendingOrder.FallBack) return "Fall back: left-click the point to retreat to (Esc or right-click cancels)";
-            if (_pending == PendingOrder.Flank) return "Flank: left-click the target point (Alt = other side; Esc or right-click cancels)";
-            return "None";
+            string text = "";
+            if (_pending == PendingOrder.AttackMove) text = "Waiting for a click: attack-move point (Esc cancels)\n";
+            else if (_pending == PendingOrder.FallBack) text = "Waiting for a click: fall back point (Esc cancels)\n";
+            else if (_pending == PendingOrder.Flank) text = "Waiting for a click: flank target (Alt = other side, Esc cancels)\n";
+
+            Soldier leader = null;
+            foreach (Soldier soldier in _selected)
+            {
+                if (soldier.Dead) continue;
+                if (leader == null) leader = soldier;
+                int queued = soldier.OrderQueue == null ? 0 : soldier.OrderQueue.Count;
+                int leaderQueued = leader.OrderQueue == null ? 0 : leader.OrderQueue.Count;
+                if (queued > leaderQueued) leader = soldier;
+            }
+            if (leader == null) return text + "Nothing selected";
+
+            text += "Now: " + CurrentOrderText(leader);
+            if (leader.OrderQueue != null)
+            {
+                for (int i = 0; i < leader.OrderQueue.Count; i++) text += "\nThen " + (i + 1) + ": " + QueuedOrderText(leader.OrderQueue[i]);
+            }
+            return text;
         }
+    }
+
+    private static string CurrentOrderText(Soldier soldier)
+    {
+        if (soldier.ManualMove) return "Move to " + MetresText(soldier.MoveGoal);
+        if (soldier.Behavior == Behavior.Advance && soldier.HasAdvanceGoal)
+        {
+            if (soldier.FallingBack) return "Fall back to " + MetresText(soldier.AdvanceGoal);
+            return "Attack-move to " + MetresText(soldier.AdvanceGoal);
+        }
+        if (soldier.Behavior == Behavior.Attack && soldier.AttackTarget != null && !soldier.AttackTarget.Dead)
+        {
+            return "Attack a " + GameLog.ClassName(soldier.AttackTarget.Class);
+        }
+        return GameLog.BehaviorName(soldier.Behavior);
+    }
+
+    private static string QueuedOrderText(PlayerOrder order)
+    {
+        if (order.IsMove) return "Move to " + MetresText(order.Point);
+        if (order.HasGoal)
+        {
+            if (order.FallingBack) return "Fall back to " + MetresText(order.Goal);
+            return "Attack-move to " + MetresText(order.Goal);
+        }
+        if (order.AttackTarget != null) return "Attack a " + GameLog.ClassName(order.AttackTarget.Class);
+        return GameLog.BehaviorName(order.Behavior);
     }
 
     private void SelectClass(UnitClass unitClass)
