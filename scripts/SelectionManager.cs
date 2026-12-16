@@ -214,6 +214,9 @@ public partial class SelectionManager : Node2D
             soldier.ManualMove = true;
             soldier.MoveTo(_map, slot);
         }
+
+        // While the game is paused (planning) no tick runs, so work out all the routes right now.
+        if (GetTree().Paused) PathQueue.Process(_map, double.MaxValue);
     }
 
     private static Soldier ClosestTo(List<Soldier> soldiers, Vector2 point)

@@ -20,6 +20,7 @@ using System.Collections.Generic;
 public partial class Main : Node2D
 {
     private const string MissionPath = "res://data/missions/attack.tres";
+    private const double PathBudgetMilliseconds = 6; // time per tick (of 33) that route searches may use, see PathQueue.cs
 
     // Your army: how many soldiers and where they start (in metres from the top left corner of the map).
     [Export] public int PlayerSoldiers = 50;
@@ -97,6 +98,7 @@ public partial class Main : Node2D
     {
         Combat.Reset();
         SquadBrain.Reset();
+        PathQueue.Reset();
         AiRules.Current = AiRulesFile; // null means "load the default file"
         GameLog.Time = 0;
         Map = GetNode<Map>("Map");
@@ -245,6 +247,7 @@ public partial class Main : Node2D
             PayCaptureBonuses();
             Mission.Tick(this);
             SquadBrain.Tick(this, (float)delta);
+            PathQueue.Process(Map, PathBudgetMilliseconds);
         }
         else
         {

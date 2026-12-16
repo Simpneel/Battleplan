@@ -23,7 +23,8 @@ public enum Blocks : byte
 //
 // Other scripts then ask the Map questions:
 //   IsWalkable(point)              can a soldier stand here?
-//   FindPath(from, to)             a list of points to walk around obstacles (Godot's AStarGrid2D does the work)
+//   FindPath(from, to)             a list of points to walk around obstacles (Godot's AStarGrid2D does the work,
+//                                  then straight-line shortcuts are cut; Soldier.MoveTo asks for these via PathQueue)
 //   HasLineOfSight(a, b)           can someone at a see b?
 //   Raycast(a, b, ...)             where does a straight line from a to b first hit something?
 //   CoverModifier(target, shooter) how much cover does the target have against that shooter?
@@ -41,6 +42,16 @@ public partial class Map : Node2D
     // For every cell: what it blocks besides walking. Cell (x, y) is stored at index y * SizeCells.X + x.
     private Blocks[] _cellBlocks;
 
+    // For every cell: can't be walked on (same index as _cellBlocks).
+    // Performance: IsWalkable runs for every standing soldier every tick and for every sample of a path shortcut
+    // test, and an array lookup is much cheaper than asking Godot's grid (a call into the engine each time).
+    private bool[] _solid;
+
+    private const float ShortcutSampleStepPx = 8f;   // how often a path shortcut is checked along its length
+    private const float ShortcutMarginPx = 6f;       // a shortcut must also be clear this far to each side (a soldier is 8 px wide each way)
+    private const int ShortcutJump = 8;              // path points skipped at a time while looking for the farthest visible point
+    private const float NextToWallCost = 3f;         // walking in a cell touching an obstacle costs this many times more
+
     // Sprite pictures already loaded for checking their see-through pixels (one per picture, reused).
     private readonly Dictionary<Texture2D, Image> _spriteImages = new Dictionary<Texture2D, Image>();
 
@@ -52,6 +63,7 @@ public partial class Map : Node2D
         _walkGrid.DiagonalMode = AStarGrid2D.DiagonalModeEnum.OnlyIfNoObstacles; // no cutting corners
         _walkGrid.Update();
         _cellBlocks = new Blocks[SizeCells.X * SizeCells.Y];
+        _solid = new bool[SizeCells.X * SizeCells.Y];
 
         foreach (Node node in GetNode("Obstacles").GetChildren())
         {
@@ -67,8 +79,45 @@ public partial class Map : Node2D
         foreach (Vector2I tile in ground.GetUsedCellsById(0, new Vector2I(3, 0)))
         {
             Rect2I tileCells = new Rect2I(tile * cellsPerTile, Vector2I.One * cellsPerTile);
-            _walkGrid.FillSolidRegion(tileCells.Intersection(_walkGrid.Region));
+            Rect2I waterCells = tileCells.Intersection(_walkGrid.Region);
+            _walkGrid.FillSolidRegion(waterCells);
+            for (int y = waterCells.Position.Y; y < waterCells.End.Y; y++)
+            {
+                for (int x = waterCells.Position.X; x < waterCells.End.X; x++) _solid[y * SizeCells.X + x] = true;
+            }
         }
+
+        AddWallClearance();
+    }
+
+    // Makes the cells right next to an obstacle (or water) more expensive to walk through, so routes keep a
+    // little distance from walls instead of scraping along them. A 1 cell wide gap can still be used.
+    private void AddWallClearance()
+    {
+        for (int y = 0; y < SizeCells.Y; y++)
+        {
+            for (int x = 0; x < SizeCells.X; x++)
+            {
+                if (_solid[y * SizeCells.X + x]) continue;
+                if (TouchesSolidCell(x, y)) _walkGrid.SetPointWeightScale(new Vector2I(x, y), NextToWallCost);
+            }
+        }
+    }
+
+    // Is any of the 8 cells around (x, y) solid?
+    private bool TouchesSolidCell(int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int cellX = x + dx;
+                int cellY = y + dy;
+                if (cellX < 0 || cellY < 0 || cellX >= SizeCells.X || cellY >= SizeCells.Y) continue;
+                if (_solid[cellY * SizeCells.X + cellX]) return true;
+            }
+        }
+        return false;
     }
 
     // ---- Building the grid from the obstacles ----
@@ -164,6 +213,7 @@ public partial class Map : Node2D
     {
         if (!_walkGrid.IsInBoundsv(cell)) return;
         _walkGrid.SetPointSolid(cell);                          // can't walk here
+        _solid[cell.Y * SizeCells.X + cell.X] = true;
         _cellBlocks[cell.Y * SizeCells.X + cell.X] |= blocks;   // add what else it blocks
     }
 
@@ -172,7 +222,8 @@ public partial class Map : Node2D
     public bool IsWalkable(Vector2 point)
     {
         Vector2I cell = (Vector2I)(point / CellPx).Floor();
-        return _walkGrid.IsInBoundsv(cell) && !_walkGrid.IsPointSolid(cell);
+        if (cell.X < 0 || cell.Y < 0 || cell.X >= SizeCells.X || cell.Y >= SizeCells.Y) return false;
+        return !_solid[cell.Y * SizeCells.X + cell.X];
     }
 
     // Does the cell under 'point' block any of 'what'? For example CellBlocks(p, Blocks.Bullets).
@@ -359,25 +410,87 @@ public partial class Map : Node2D
         return point; // the whole map is blocked (never happens in practice)
     }
 
-    // A walking route from 'from' to 'to' as a list of points (cell centres), not including the starting cell.
-    // The last point is exactly 'to' (moved to the nearest free spot if 'to' is inside an obstacle).
-    // Godot's AStarGrid2D finds the route. (Measured: fine even with 300 soldiers per side.)
-    public Vector2[] FindPath(Vector2 from, Vector2 to)
+    // A walking route from 'from' to 'to' as a list of points, not including the starting cell.
+    // Godot's AStarGrid2D finds the cell-by-cell route (staying a little away from walls, see AddWallClearance),
+    // then Shortcut() removes every point that a straight walk can skip, so soldiers walk in straight lines
+    // and only turn at corners.
+    // 'reachedGoal' is false when 'to' (moved to the nearest free spot if it is inside an obstacle) cannot be
+    // reached: the route then leads to the closest point it can reach and does NOT end at 'to'.
+    public Vector2[] FindPath(Vector2 from, Vector2 to, out bool reachedGoal)
     {
         from = NearestWalkable(from);
         to = NearestWalkable(to);
         Vector2I fromCell = (Vector2I)(from / CellPx).Floor();
         Vector2I toCell = (Vector2I)(to / CellPx).Floor();
+        reachedGoal = true;
 
         // 'true' = if 'to' can't be reached, go as close as possible.
         Vector2[] route = _walkGrid.GetPointPath(fromCell, toCell, true);
-        if (route.Length == 0) return route;            // no route at all
-        if (route.Length == 1) return new Vector2[] { to }; // already in the right cell: just step to 'to'
+        if (route.Length == 0)
+        {
+            reachedGoal = false;            // no route at all
+            return route;
+        }
+        if (route.Length == 1)
+        {
+            reachedGoal = fromCell == toCell;
+            if (reachedGoal) return new Vector2[] { to }; // already in the right cell: just step to 'to'
+            return new Vector2[0];                        // closest reachable cell is where we already stand
+        }
 
-        // Drop the first point (the cell we're standing in) and end exactly at 'to'.
+        // Drop the first point (the cell we're standing in).
         Vector2[] path = new Vector2[route.Length - 1];
         System.Array.Copy(route, 1, path, 0, path.Length);
-        path[path.Length - 1] = to;
-        return path;
+
+        Vector2I lastCell = (Vector2I)(path[path.Length - 1] / CellPx).Floor();
+        reachedGoal = lastCell == toCell;
+        if (reachedGoal) path[path.Length - 1] = to; // end exactly at 'to', not at the cell centre
+
+        return Shortcut(from, path);
+    }
+
+    // Removes route points that a straight walk can skip. From the current anchor point it looks for the
+    // farthest later point that is still in a clear straight line (HasWalkLine), keeps that one and continues from it.
+    // Performance: it first jumps ShortcutJump points at a time and only then steps one by one, so a long open
+    // route costs a few dozen line tests instead of one per point.
+    private Vector2[] Shortcut(Vector2 start, Vector2[] path)
+    {
+        List<Vector2> kept = new List<Vector2>();
+        Vector2 anchor = start;
+        int next = 0;
+        while (next < path.Length)
+        {
+            int farthest = next; // the neighbouring cell is always reachable
+            while (farthest + ShortcutJump < path.Length && HasWalkLine(anchor, path[farthest + ShortcutJump]))
+            {
+                farthest += ShortcutJump;
+            }
+            while (farthest + 1 < path.Length && HasWalkLine(anchor, path[farthest + 1]))
+            {
+                farthest++;
+            }
+            kept.Add(path[farthest]);
+            anchor = path[farthest];
+            next = farthest + 1;
+        }
+        return kept.ToArray();
+    }
+
+    // Is the straight line from 'a' to 'b' free of obstacles, with room for a soldier on both sides?
+    // It checks points every few pixels along the line and ShortcutMarginPx to the left and right of each.
+    private bool HasWalkLine(Vector2 a, Vector2 b)
+    {
+        Vector2 along = b - a;
+        float length = along.Length();
+        if (length < 1f) return true;
+
+        Vector2 side = new Vector2(-along.Y, along.X) / length * ShortcutMarginPx;
+        int steps = Mathf.CeilToInt(length / ShortcutSampleStepPx);
+        for (int i = 0; i <= steps; i++)
+        {
+            Vector2 point = a + along * ((float)i / steps);
+            if (!IsWalkable(point) || !IsWalkable(point + side) || !IsWalkable(point - side)) return false;
+        }
+        return true;
     }
 }

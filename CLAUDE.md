@@ -15,7 +15,7 @@ Incremental top-down pixel RTS (replay battles, meta upgrades carry over; soldie
   - Plain `if`/`switch`, explicit types, descriptive names, small single-purpose methods.
   - Forbidden: LINQ, lambdas, pattern matching, switch expressions, nullable annotations (`<Nullable>disable</Nullable>`).
 - Never trade measured performance for simplicity. If code is written a fast-but-odd way, keep it and add a `Performance:` comment saying why.
-  Speed-critical code: `UnitIndex` grid, `Map.Raycast`, `Fog` view cache, `Soldier.SeparateAll`, batched `Bullets`, opt-in `GameLog` console echo.
+  Speed-critical code: `UnitIndex` grid, `Map.Raycast`, `Fog` view cache, `Soldier.SeparateAll`, `Map._solid` array, `PathQueue`, batched `Bullets`, opt-in `GameLog` console echo.
 - Game rules read `Soldier.SimPos` (30 Hz truth). `Position` is render-only, interpolated.
 - Tuning numbers go in data files, not code: `data/units/*.tres` (per class: health, speed, vision, range, accuracy, damage, fire rate), `data/battle_rules.tres` (capture time, healing, cover, Hold), per-zone radius/name/bonus on each `Objective` node in the scene.
 - Edit C# with Edit/Write tools. Never write C# through Python or heredoc string escaping: `\n` has corrupted files before.
@@ -31,14 +31,14 @@ Incremental top-down pixel RTS (replay battles, meta upgrades carry over; soldie
 Main.tscn is the whole battle. Scripts in `scripts/`:
 - `Main`: spawns the player's army (`PlayerSoldiers` 50 at `PlayerSpawnMeters`, class pattern per 15: 10 rifle, 3 MG, 2 medic) and has `MissionRunner` spawn the enemy squads, runs the tick, decides the winner. Starts paused (planning) until Start. Static state reset on every battle start: `Combat.Reset`, `SquadBrain.Reset`.
 - `Combat` (static): all soldier behaviour. `Soldier`: data, walking, drawing. `UnitIndex`: per-tick spatial grid. `UnitClass`/`UnitClassStats`: class enum, behaviours, stats loaded from `.tres`.
-- `Map`: per-cell walk/sight/bullet blocking, A* pathing, raycast, line of sight, cover modifier. `Objective`: one capture zone (the scene has several under the `Zones` node; `Main.Zones` lists them). `Fog`: player's fog of war. `Bullets`: drawn tracers.
+- `Map`: per-cell walk/sight/bullet blocking, A* pathing, raycast, line of sight, cover modifier. `PathQueue`: spreads route searches over ticks. `Objective`: one capture zone (the scene has several under the `Zones` node; `Main.Zones` lists them). `Fog`: player's fog of war. `Bullets`: drawn tracers.
 - Enemy AI files: `MissionScript`/`SquadSpec`/`MissionRunner`/`AiRules` (layer 1), `Squad`/`SquadBrain` (layer 2), `BehaviorTree`/`SoldierTree`/`CoverSearch` (layer 3).
 - `SelectionManager`, `CameraController`, `Hud`, `GameLog`: input and UI.
 
 Units: 16 px = 1 m. Map 2400x5600 px (150 wide x 350 tall m; `Map.SizeCells` and `CameraController.MapRect` in the scene must match). Pathing and sight use 1 m cells. Data files use metres; code converts to px.
 
 Tick: 30/s. Order each tick:
-1. Main: remember positions, `UnitIndex.Snapshot`, `Soldier.SeparateAll`, `Combat.Tick` (enemy soldiers run `SoldierTree` on their sense turn), `MissionRunner.Tick` (spawn due squads), `SquadBrain.Tick` (thinks once a second).
+1. Main: remember positions, `UnitIndex.Snapshot`, `Soldier.SeparateAll`, `Combat.Tick` (enemy soldiers run `SoldierTree` on their sense turn), `MissionRunner.Tick` (spawn due squads), `SquadBrain.Tick` (thinks once a second), `PathQueue.Process` (6 ms budget).
 2. Each Objective counts soldiers in its zone, updates capture. (Bonus troops for a newly captured zone are spawned in step 1 after `Combat.Tick`.)
 3. Each soldier walks along its path.
 `Camera`, `Selection`, `HUD`, `Fog` nodes have process mode Always so they work while paused.
@@ -53,6 +53,8 @@ Combat (per soldier):
 Behaviours (keys 1-4): FireAtWill (stay, shoot), Hold (same, hit x0.8 while still), Attack (walk toward a target until clear shot, looks 60 m), Capture (walk to own side's spot in zone, shoot). Right-click ground = one-off move (cancels Attack/Capture). Right-click enemy = attack that enemy. Either right click shows a shrinking ring (green move, red attack). Selected soldiers show only a white ring (no range circle). Walk speed: rifle/medic 3.45 m/s, MG 2.76 m/s.
 
 Cover (multiplies chance to be hit): within 2.5 m and 60 degrees toward the shooter, full cover (stops bullets) x0.25, light cover (blocks sight only) x0.5. Cover directly on the line of fire blocks the shot.
+
+Movement: no node map. `Map` builds one Godot `AStarGrid2D` of 1 m cells at startup from `Map/Obstacles` plus water tiles of `Ground` (tile 3,0). Cells touching an obstacle cost 3x so routes keep off walls. `Soldier.MoveTo` only records the goal and joins `PathQueue` (soldier counts as moving, stands still, until its route is ready); `Map.FindPath` then cuts straight-line shortcuts (`HasWalkLine`, 6 px side margin) so soldiers walk straight and turn only at corners. Player right-click orders are served first; while paused (planning) they are computed at once. An AI soldier whose goal is unreachable does not search for it again for 5 s. Measured on a scratch grid (4% scattered blocks, long walls): average route 2.5 ms on 150x350 m, 18 ms on 500x500 m (worst 74 ms), unreachable goal 12 ms / 68 ms. Moving soldiers still do not avoid each other (only standing ones are pushed apart).
 
 Blocking: building/wall block walk, sight, bullets. Boulder/sandbags block walk, bullets. Tree/bush block walk, sight. Water blocks walk only.
 

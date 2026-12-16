@@ -98,10 +98,25 @@ public partial class Soldier : Node2D
     }
 
     // True while the soldier still has path points left to walk to.
-    public bool IsMoving
+    private bool HasPathPoints
     {
         get { return _nextPathPoint < _path.Length; }
     }
+
+    // True while the soldier is walking, or has been told to walk and is waiting in the PathQueue for its route.
+    public bool IsMoving
+    {
+        get { return PathPending || HasPathPoints; }
+    }
+
+    // MoveTo has been called but PathQueue hasn't worked out the route yet.
+    public bool PathPending { get; private set; }
+
+    // An AI soldier whose goal turned out to be unreachable doesn't search for that goal again for a few seconds
+    // (an unreachable goal is the slowest search there is, because the whole map gets explored).
+    private Vector2 _unreachableGoal;
+    private ulong _unreachableUntilMsec;
+    private const ulong UnreachableRetryMsec = 5000;
 
     // Godot calls this when the soldier is added to the scene...
     public override void _EnterTree()
@@ -128,16 +143,46 @@ public partial class Soldier : Node2D
 
     // ---- Orders ----
 
-    // Finds a path to 'point' (around obstacles) and starts walking it.
+    // Orders the soldier to walk to 'point' (around obstacles). The route itself is worked out a moment later
+    // by PathQueue, which calls ComputePath. Until then the soldier stands still but counts as moving.
     public void MoveTo(Map map, Vector2 point)
     {
         MoveGoal = point;
-        _path = map.FindPath(SimPos, point);
+
+        bool sameGoalAsUnreachableOne = point.DistanceSquaredTo(_unreachableGoal) < 32 * 32 && Time.GetTicksMsec() < _unreachableUntilMsec;
+        if (sameGoalAsUnreachableOne && !ManualMove)
+        {
+            Stop();
+            return;
+        }
+
+        _path = new Vector2[0];
         _nextPathPoint = 0;
+        if (!PathPending)
+        {
+            PathPending = true;
+            PathQueue.Request(this);
+        }
+    }
+
+    // PathQueue calls this when it is this soldier's turn: works out the route to MoveGoal and starts walking it.
+    public void ComputePath(Map map)
+    {
+        PathPending = false;
+        bool reachedGoal;
+        _path = map.FindPath(SimPos, MoveGoal, out reachedGoal);
+        _nextPathPoint = 0;
+
+        if (!reachedGoal && !ManualMove)
+        {
+            _unreachableGoal = MoveGoal;
+            _unreachableUntilMsec = Time.GetTicksMsec() + UnreachableRetryMsec;
+        }
     }
 
     public void Stop()
     {
+        PathPending = false;
         _nextPathPoint = _path.Length; // no points left = not moving
     }
 
@@ -181,7 +226,7 @@ public partial class Soldier : Node2D
         float distanceLeftThisTick = Stats.SpeedPx * (float)delta;
 
         // Keep walking until we've used up this tick's distance or reached the end of the path.
-        while (distanceLeftThisTick > 0 && IsMoving)
+        while (distanceLeftThisTick > 0 && HasPathPoints)
         {
             Vector2 nextPoint = _path[_nextPathPoint];
             float distanceToNextPoint = SimPos.DistanceTo(nextPoint);
