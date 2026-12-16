@@ -183,7 +183,7 @@ public partial class Map : Node2D
         return (_cellBlocks[cell.Y * SizeCells.X + cell.X] & what) != 0;
     }
 
-    // The GDD's "position modifier": how much damage a soldier at 'target' takes from a shooter at 'shooter'.
+    // The GDD's "position modifier": how much less likely a shot is to hit a soldier at 'target' takes from a shooter at 'shooter'.
     //   FullCover  (0.25) = something that stops bullets, e.g. a boulder, is right next to the target
     //   LightCover (0.5)  = something that only blocks sight, e.g. a tree, is right next to the target
     //   1                 = open ground

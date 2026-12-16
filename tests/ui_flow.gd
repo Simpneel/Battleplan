@@ -57,7 +57,9 @@ func _initialize() -> void:
 	Input.parse_input_event(ev)
 	for f in 10: await process_frame
 	print("CHECK Enter starts the battle: started=%s paused=%s" % [m.Started, paused])
-	m.EnemyPool = 0.0
+	for s in m.get_node("Soldiers").get_children():
+		if s.IsEnemy and not s.Dead: s.Health = 0.0; s.Kill()
+	m.RecalculatePools()
 	for f in 30: await process_frame
 	print("CHECK wipe-out: winner=%d title=%s reason=%s" % [m.BattleWinner, hud.get_node("ResultsPanel/Box/Title").text, m.EndReason])
 	quit()

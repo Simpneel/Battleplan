@@ -51,14 +51,14 @@ public partial class Soldier : Node2D
     public Soldier Target;            // who this soldier is aiming at, or null
     public bool TargetInRange;        // is the target within weapon range?
     public bool TargetClearShot;      // is there no bullet-stopping cover in the way?
-    public float TargetCover = 1f;    // damage multiplier from the target's cover (1 = open ground)
+    public float TargetCover = 1f;    // hit-chance multiplier from the target's cover (1 = open ground)
     public long LastSeenTick = -1000; // the last tick an opponent could see this soldier ("spotted")
     public bool ShownToPlayer = true; // enemies only: is it currently visible to the player? (fog of war)
 
     // ---- Combat bookkeeping ----
 
-    public float DamageTaken;    // pool damage done while this soldier was the target — decides who dies first
-    public float DamageDealt;    // pool damage this soldier has done to the other side
+    public float Health;         // this soldier's own hit points; at 0 it dies (set from Stats.MaxHealth in _Ready)
+    public float DamageDealt;    // Health this soldier has taken off the other side
     public float HealFlash;      // medics: seconds left of the green "healing" animation
     public float FireCooldown;   // seconds until the next bullet sprite
     public int BurstLeft;        // bullets left in the current burst (machine guns)
@@ -110,6 +110,7 @@ public partial class Soldier : Node2D
         SimPos = Position;
         _previousSimPos = Position;
         Stats = UnitStats.For(Class);
+        Health = Stats.MaxHealth;
         Serial = _nextSerial;
         _nextSerial++;
     }
@@ -312,6 +313,14 @@ public partial class Soldier : Node2D
             DrawRect(new Rect2(-5, -1, 10, 2), Colors.White);
         }
 
+        // Health bar above the soldier, only once it has been hurt (green, turning red as it empties).
+        if (!Dead && Health < Stats.MaxHealth)
+        {
+            float fraction = Health / Stats.MaxHealth;
+            DrawRect(new Rect2(-Radius, -Radius - 5, 2 * Radius, 3), new Color(0, 0, 0, 0.7f));
+            DrawRect(new Rect2(-Radius, -Radius - 5, 2 * Radius * fraction, 3), new Color(1 - fraction, fraction, 0.1f));
+        }
+
         // Selected: white ring, plus a faint circle showing weapon range
         if (_selected)
         {
@@ -319,13 +328,13 @@ public partial class Soldier : Node2D
             DrawArc(Vector2.Zero, Stats.RangePx, 0, Mathf.Tau, 96, new Color(1, 1, 1, 0.22f), 1);
         }
 
-        // Medic healing: a growing green ring and a rising "+0.25%" that fade out
+        // Medic healing: a growing green ring and a rising "+4 HP" that fade out
         if (HealFlash > 0)
         {
             float progress = 1 - HealFlash / Combat.HealFlashSeconds; // 0 at the start, 1 at the end
             Color green = new Color(0.5f, 1f, 0.5f, 1 - progress);
             DrawArc(Vector2.Zero, Radius + 4 + progress * 24, 0, Mathf.Tau, 32, green, 2);
-            string healText = "+" + BattleRules.Current.HealPercentPerMedic.ToString("0.##") + "%";
+            string healText = "+" + BattleRules.Current.HealHpPerMedic.ToString("0.##") + " HP";
             DrawString(ThemeDB.FallbackFont, new Vector2(-16, -14 - progress * 16), healText, HorizontalAlignment.Left, -1, 11, green);
         }
 

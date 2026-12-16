@@ -6,20 +6,24 @@ using Godot;
 //   - At the start it spawns both armies, runs the self-check and pauses the game for PLANNING.
 //   - StartBattle() (the Start button) un-pauses it. From then on, 30 times a second, _PhysicsProcess runs
 //     one "tick" of the game (see ARCHITECTURE.md, section 4 for the full order).
-//   - The battle is OVER when a side holds the zone long enough, a side's HP pool reaches 0, or the player
+//   - The battle is OVER when a side holds the zone long enough, a side has no soldiers left, or the player
 //     retreats. Then the game pauses again and the HUD shows the results.
 //
-// Each side has one shared HP pool, in percent (FriendlyPool / EnemyPool). Combat.cs drains them.
+// Each soldier has its own Health. A side's "pool" (FriendlyPool / EnemyPool) is not stored per side: it is the
+// total Health of that side's living soldiers as a percentage of what they started with. RecalculatePools adds it up.
 // =====================================================================================================
 public partial class Main : Node2D
 {
     public const int SoldiersPerSide = 15;
 
-    // Shared HP pools (0 to 100%) and how many soldiers each side started with.
-    public float FriendlyPool = 100f;
-    public float EnemyPool = 100f;
+    // Each side's total Health as a percentage (0 to 100) of its starting total, and how many soldiers it started with.
+    // Only RecalculatePools changes the percentages.
+    public float FriendlyPool { get; private set; } = 100f;
+    public float EnemyPool { get; private set; } = 100f;
     public int FriendlyStart;
     public int EnemyStart;
+    private float _friendlyMaxHealth = 1f;
+    private float _enemyMaxHealth = 1f;
 
     // Other parts of the battle that many scripts need. Main finds them once in _Ready.
     public Map Map;
@@ -130,6 +134,31 @@ public partial class Main : Node2D
         }
         FriendlyStart = perSide;
         EnemyStart = perSide;
+
+        // Remember what each side's total Health was at the start, then work out the percentages.
+        _friendlyMaxHealth = 0;
+        _enemyMaxHealth = 0;
+        foreach (Soldier soldier in Soldier.All)
+        {
+            if (soldier.IsEnemy) _enemyMaxHealth += soldier.Stats.MaxHealth;
+            else _friendlyMaxHealth += soldier.Stats.MaxHealth;
+        }
+        RecalculatePools();
+    }
+
+    // Adds up every living soldier's Health. Dead soldiers have left Soldier.All, so they count as 0.
+    // Combat.Tick calls this after shooting and healing; the result is read many times a tick, so it is stored.
+    public void RecalculatePools()
+    {
+        float friendlyHealth = 0;
+        float enemyHealth = 0;
+        foreach (Soldier soldier in Soldier.All)
+        {
+            if (soldier.IsEnemy) enemyHealth += soldier.Health;
+            else friendlyHealth += soldier.Health;
+        }
+        FriendlyPool = friendlyHealth / _friendlyMaxHealth * 100f;
+        EnemyPool = enemyHealth / _enemyMaxHealth * 100f;
     }
 
     // Returns "batched" or "none" if the game was started with "-- --stress=...", otherwise null.

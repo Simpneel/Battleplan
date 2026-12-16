@@ -10,12 +10,16 @@ using System.Collections.Generic;
 //     2. Targeting: pick who to shoot — the nearest spotted enemy, preferring one in range with no cover in the way.
 //     3. Movement:  Attack walks toward the target, Capture walks into the zone, the others stay put.
 //   ACT (every tick):
-//     If standing still with a target in range, "fire": drain the other side's HP pool (the GDD formula),
-//     and now and then launch a bullet sprite just for looks.
-// Then: medics heal every few seconds, and soldiers die when their side's pool drops (see ApplyCasualties).
+//     If standing still with a target in range, fire a shot every ShotInterval seconds (machine guns: bursts).
+//     A shot is "hitscan": it is resolved the instant it is fired. If nothing that stops bullets is in the
+//     way, it hits with a chance (accuracy x cover x Hold) and then takes a flat BulletDamage off the
+//     target's own Health. A soldier whose Health reaches 0 dies on the spot.
+// Then: medics heal wounded soldiers every few seconds.
 //
-// Damage model (DESIGN_DECISIONS.md, "option 1a"): the GDD's drain formula alone decides damage. A shot whose
-// line of fire is blocked by bullet-stopping cover drains nothing. Bullets are only visual.
+// Damage model (DESIGN_DECISIONS.md, section 7): every soldier has its own Health (100). Each bullet that hits
+// does 5 damage, whatever the distance or the shooter. The "squad health" shown on screen is just the
+// total of its soldiers' Health as a percentage (Main.RecalculatePools). The bullet sprite is drawn flying
+// to where the shot stopped; the damage has already been dealt when it is fired.
 //
 // This is a "static class": there's only one, and it keeps no per-soldier data of its own — that lives
 // in each Soldier. Healing and the Hold bonus come from data/battle_rules.tres (BattleRules.cs).
@@ -72,8 +76,7 @@ public static class Combat
         }
 
         Heal(main, seconds);
-        ApplyCasualties(main, false);
-        ApplyCasualties(main, true);
+        main.RecalculatePools();
 
         // Forget targets that died this tick straight away (instead of at each soldier's next sensing turn).
         foreach (Soldier soldier in Soldier.All)
@@ -252,6 +255,8 @@ public static class Combat
 
     private static void Act(Soldier soldier, Main main, float seconds)
     {
+        if (soldier.Dead) return; // killed earlier in this same tick
+
         Soldier target = soldier.Target;
 
         // Soldiers don't shoot while walking, and need a living target in range.
@@ -261,22 +266,14 @@ public static class Combat
             return;
         }
 
-        // Damage — the GDD's formula (with suppression left at 0 for now):
-        //   HP lost = MaxDrain x Accuracy x Position_Modifier (cover) x Action_Modifier (Hold) x seconds
-        if (soldier.TargetClearShot)
-        {
-            float damage = DrainPerSecond(soldier.Stats, soldier.TargetCover, ActionModifier(target)) * seconds;
-            if (target.IsEnemy) main.EnemyPool = Mathf.Max(0, main.EnemyPool - damage);
-            else main.FriendlyPool = Mathf.Max(0, main.FriendlyPool - damage);
-            target.DamageTaken += damage;
-            soldier.DamageDealt += damage;
-        }
-
-        // Bullet sprites (looks only): one every ShotInterval seconds, or bursts for machine guns.
+        // One shot every ShotInterval seconds, or bursts for machine guns.
         soldier.FireCooldown -= seconds;
         if (soldier.FireCooldown > 0) return;
 
-        main.Bullets.Fire(soldier.SimPos, target.SimPos, soldier.IsEnemy, soldier.Stats.BulletSize);
+        // Fire the bullet sprite; it says whether bullet-stopping cover is in the way (then the shot can't hit).
+        bool blocked = main.Bullets.Fire(soldier.SimPos, target.SimPos, soldier.IsEnemy, soldier.Stats.BulletSize);
+        if (!blocked) ResolveShot(soldier, target, main);
+
         if (soldier.BurstLeft <= 0) soldier.BurstLeft = soldier.Stats.Burst;
         soldier.BurstLeft--;
         if (soldier.BurstLeft > 0)
@@ -290,10 +287,42 @@ public static class Combat
         }
     }
 
-    // % of the enemy pool drained per second. Public so the HUD and SelfCheck can use it.
-    public static float DrainPerSecond(UnitStats shooter, float coverModifier, float actionModifier)
+    // Hitscan: decides right now whether this shot hits, and if so takes BulletDamage off the target.
+    private static void ResolveShot(Soldier shooter, Soldier target, Main main)
     {
-        return shooter.MaxDrain * shooter.Accuracy * coverModifier * actionModifier;
+        float cover = main.Map.CoverModifier(target.SimPos, shooter.SimPos);
+        float hitChance = HitChance(shooter.Stats, cover, ActionModifier(target));
+        if (GD.Randf() >= hitChance) return; // missed
+
+        float damage = shooter.Stats.BulletDamage;
+        target.Health -= damage;
+        target.QueueRedraw(); // show the new health bar
+        shooter.DamageDealt += damage;
+
+        if (target.Health <= 0)
+        {
+            target.Health = 0;
+            target.Kill();
+            GameLog.Add(GameLog.SideName(target.IsEnemy) + " " + GameLog.ClassName(target.Class) + " killed by a "
+                        + GameLog.ClassName(shooter.Class) + " (" + CountAlive(target.IsEnemy) + " left)");
+        }
+    }
+
+    // Chance (0 to 1) that one shot hits: the shooter's accuracy, reduced by the target's cover and by Hold.
+    // Public so the HUD and SelfCheck can use it.
+    public static float HitChance(UnitStats shooter, float coverModifier, float actionModifier)
+    {
+        return shooter.Accuracy * coverModifier * actionModifier;
+    }
+
+    private static int CountAlive(bool enemySide)
+    {
+        int alive = 0;
+        foreach (Soldier soldier in Soldier.All)
+        {
+            if (soldier.IsEnemy == enemySide) alive++;
+        }
+        return alive;
     }
 
     private static float ActionModifier(Soldier target)
@@ -311,71 +340,40 @@ public static class Combat
         if (_healTimer < interval) return;
         _healTimer -= interval;
 
-        main.FriendlyPool = HealPool(main.FriendlyPool, false);
-        main.EnemyPool = HealPool(main.EnemyPool, true);
+        HealSide(false);
+        HealSide(true);
     }
 
-    // Returns the pool after healing. Medics only flash green and log a line if the pool actually went up.
-    private static float HealPool(float pool, bool enemySide)
+    // Every living medic of one side restores HealHpPerMedic to the most wounded living soldier of its side
+    // (itself included). Where the medic stands does not matter. A medic only flashes green and logs a line
+    // if there was somebody to heal.
+    private static void HealSide(bool enemySide)
     {
-        int medics = 0;
-        foreach (Soldier soldier in Soldier.All)
+        float healPerMedic = BattleRules.Current.HealHpPerMedic;
+        foreach (Soldier medic in Soldier.All)
         {
-            if (soldier.Class == UnitClass.Medic && soldier.IsEnemy == enemySide) medics++;
-        }
-        if (medics == 0 || pool <= 0 || pool >= 100) return pool;
+            if (medic.Class != UnitClass.Medic || medic.IsEnemy != enemySide) continue;
 
-        float healed = Mathf.Min(100, pool + BattleRules.Current.HealPercentPerMedic * medics);
-        foreach (Soldier soldier in Soldier.All)
-        {
-            if (soldier.Class == UnitClass.Medic && soldier.IsEnemy == enemySide) soldier.HealFlash = HealFlashSeconds;
-        }
-        GameLog.Add(GameLog.SideName(enemySide) + " medics (" + medics + ") healed +" + (healed - pool).ToString("0.00")
-                    + "% -> " + healed.ToString("0.0") + "%");
-        return healed;
-    }
-
-    // ---- Casualties ----
-
-    // How many soldiers must die. The rule: soldiers alive = pool% x starting count, rounded up.
-    // For example pool 50% of 15 soldiers -> 7.5 -> 8 may live, so with 15 alive, 7 must die.
-    public static int CasualtiesDue(float pool, int startCount, int alive)
-    {
-        int allowedAlive = Mathf.CeilToInt(Mathf.Max(pool, 0) / 100f * startCount);
-        return Mathf.Max(0, alive - allowedAlive);
-    }
-
-    // Kills soldiers of one side until the casualty rule is met. The soldier that took the most damage dies first.
-    private static void ApplyCasualties(Main main, bool enemySide)
-    {
-        float pool = main.FriendlyPool;
-        int startCount = main.FriendlyStart;
-        if (enemySide)
-        {
-            pool = main.EnemyPool;
-            startCount = main.EnemyStart;
-        }
-
-        int alive = 0;
-        foreach (Soldier soldier in Soldier.All)
-        {
-            if (soldier.IsEnemy == enemySide) alive++;
-        }
-
-        for (int due = CasualtiesDue(pool, startCount, alive); due > 0; due--)
-        {
-            Soldier mostDamaged = null;
+            Soldier mostWounded = null;
+            float biggestMissing = 0;
             foreach (Soldier soldier in Soldier.All)
             {
                 if (soldier.IsEnemy != enemySide) continue;
-                if (mostDamaged == null || soldier.DamageTaken > mostDamaged.DamageTaken) mostDamaged = soldier;
+                float missing = soldier.Stats.MaxHealth - soldier.Health;
+                if (missing > biggestMissing)
+                {
+                    biggestMissing = missing;
+                    mostWounded = soldier;
+                }
             }
-            if (mostDamaged == null) break;
+            if (mostWounded == null) return; // the whole side is at full health
 
-            mostDamaged.Kill();
-            GameLog.Add(GameLog.SideName(enemySide) + " " + GameLog.ClassName(mostDamaged.Class) + " killed (pool "
-                        + pool.ToString("0.0") + "%, " + (alive - 1) + " left)");
-            alive--;
+            float healed = Mathf.Min(healPerMedic, biggestMissing);
+            mostWounded.Health += healed;
+            mostWounded.QueueRedraw();
+            medic.HealFlash = HealFlashSeconds;
+            GameLog.Add(GameLog.SideName(enemySide) + " medic healed a " + GameLog.ClassName(mostWounded.Class)
+                        + " +" + healed.ToString("0.#") + " HP -> " + mostWounded.Health.ToString("0") + " HP");
         }
     }
 }

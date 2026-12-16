@@ -91,15 +91,15 @@ public static class SelfCheck
         if (!ok) Fail("Self-check: cover modifiers are wrong");
     }
 
-    // A rifleman in the open drains 0.15 x 0.5 = 0.075 % per second. A pool of 50% keeps 8 of 15 soldiers alive.
+    // A shot hits with chance accuracy x cover x Hold (a hit always does BulletDamage, whatever the distance).
     private static void CheckDamageMaths()
     {
+        UnitStats rifleman = UnitStats.For(UnitClass.Rifleman);
         bool ok = true;
-        ok &= Mathf.IsEqualApprox(Combat.DrainPerSecond(UnitStats.For(UnitClass.Rifleman), 1, 1), 0.075f);
-        ok &= Combat.CasualtiesDue(50, 15, 15) == 7;
-        ok &= Combat.CasualtiesDue(100, 15, 15) == 0;
-        ok &= Combat.CasualtiesDue(0, 15, 3) == 3;
-        if (!ok) Fail("Self-check: drain or casualty maths is wrong");
+        ok &= Mathf.IsEqualApprox(Combat.HitChance(rifleman, 1, 1), rifleman.Accuracy);
+        ok &= Mathf.IsEqualApprox(Combat.HitChance(rifleman, 0.5f, 0.8f), rifleman.Accuracy * 0.4f);
+        ok &= rifleman.MaxHealth > 0 && rifleman.BulletDamage > 0;
+        if (!ok) Fail("Self-check: hit chance or health stats are wrong");
     }
 
     // Plays the capture rules through a made-up sequence of who is in the zone. It uses the standard rule

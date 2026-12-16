@@ -128,13 +128,16 @@ func battle(b: int) -> void:
 					if close_pairs[key] == 4: flag("stopped soldiers stacked (4 s)", "#%d & #%d at %s t=%ds" % [a.Serial, c.Serial, a.SimPos.round(), t])
 				else:
 					close_pairs[key] = 0
-		# pools and the casualty rule (alive = ceil(pool% x 15))
+		# per-soldier health, and the squad pool being exactly the sum of it
 		for side in [false, true]:
 			var pool: float = scene.EnemyPool if side else scene.FriendlyPool
 			if pool < 0 or pool > 100: flag("pool out of 0-100", "%.2f t=%ds" % [pool, t])
-			var n = alive(scene, side).size()
-			# healing can raise the pool after deaths (the dead stay dead), so only more-alive-than-allowed is a bug
-			if n > int(ceil(max(pool, 0.0) / 100.0 * 15 - 0.0001)): flag("more alive than casualty rule", "%s pool=%.2f alive=%d t=%ds" % ["enemy" if side else "friendly", pool, n, t])
+			var total := 0.0
+			var alive_list = alive(scene, side)
+			for s in alive_list:
+				if s.Health <= 0 or s.Health > 100.0001: flag("living soldier health out of 0-100", "%s hp=%.2f t=%ds" % [s.Serial, s.Health, t])
+				total += s.Health
+			if absf(total / (15 * 100.0) * 100.0 - pool) > 0.01: flag("pool is not the sum of soldier health", "%s pool=%.3f sum=%.3f t=%ds" % ["enemy" if side else "friendly", pool, total / 15.0, t])
 		if scene.BattleWinner != 0:
 			break
 	var why = "zone" if obj.Winner != 0 else ("wipe-out" if scene.BattleWinner != 0 else "time limit")

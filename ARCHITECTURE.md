@@ -92,7 +92,7 @@ Each tick happens in this order:
 1. Main            remembers where everyone was
                    takes a snapshot of all soldiers        (UnitIndex)
                    pushes standing soldiers apart          (Soldier.SeparateAll)
-                   runs Combat.Tick: look, decide, shoot, heal, casualties
+                   runs Combat.Tick: look, decide, shoot (hits and deaths), heal, add up health
 2. Objective       counts soldiers in the zone and updates capture progress
 3. Each soldier    walks a little further along its path
 4. EnemyCommander  twice a second, gives enemy soldiers new behaviours
@@ -139,8 +139,12 @@ Five times a second, each soldier:
 2. **Target**: which spotted enemy should I shoot?
 3. **Movement**: should I walk somewhere?
 
-Every tick, a soldier that is standing still with a target in range drains the other side's health pool and,
-now and then, fires a bullet picture.
+Every tick, a soldier that is standing still with a target in range counts down its fire timer. When the timer
+runs out it shoots, and the shot is **hitscan**: it is settled at that instant. If no bullet-stopping cover is in
+the way, a random roll against accuracy × cover × Hold decides whether it hits. A hit takes `BulletDamage` off
+the target's own `Health`, and a soldier at 0 `Health` dies at once. The bullet picture is only drawn afterwards.
+After shooting and healing, `Main.RecalculatePools` adds up every living soldier's `Health`: that percentage
+is a side's "squad health" (`FriendlyPool` / `EnemyPool`).
 
 Soldiers take turns thinking, so they don't all do it on the same tick.
 
@@ -195,10 +199,10 @@ Most changes need **no code**.
 
 | I want to… | Do this |
 |---|---|
-| Change a class's speed, vision, range, accuracy or damage | Double-click its file in `data/units/` and edit it in the **Inspector** |
+| Change a class's health, speed, vision, range, accuracy, damage per hit or fire rate | Double-click its file in `data/units/` and edit it in the **Inspector** |
 | Change the zone size, capture time, hold time or decay | `data/battle_rules.tres` → **Capture zone** |
-| Change healing | `data/battle_rules.tres` → **Healing** |
-| Change cover or Hold protection | `data/battle_rules.tres` → **Damage modifiers** (see the note below) |
+| Change healing | `data/battle_rules.tres` → **Healing** (health restored per medic) |
+| Change cover or Hold protection | `data/battle_rules.tres` → **Hit chance modifiers** (see the note below) |
 | Move or add a building, wall, boulder or tree | In `Main.tscn`, drag it under `Map/Obstacles`. Objects anywhere else block nothing |
 | Make an object block sight or bullets | Select it → **Node** tab → **Groups** → `blocks_vision` or `blocks_bullets` |
 | Paint grass, road or water | Select `Ground` and use Godot's tile painting tools |

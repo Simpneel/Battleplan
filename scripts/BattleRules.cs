@@ -20,11 +20,11 @@ public partial class BattleRules : Resource
     [Export] public float NeutralDecayPercentPerSecond = 1f; // how fast unfinished progress drops when nobody is inside
 
     [ExportGroup("Healing")]
-    [Export] public float HealPercentPerMedic = 0.25f;       // % of the HP pool each medic heals...
+    [Export] public float HealHpPerMedic = 4f;               // Health each medic restores to its most wounded ally...
     [Export] public float HealIntervalSeconds = 10f;         // ...every this many seconds
 
-    [ExportGroup("Damage modifiers")]
-    // Multipliers on damage taken (1 = full damage). See Map.CoverModifier and Combat.ActionModifier.
+    [ExportGroup("Hit chance modifiers")]
+    // Multipliers on the chance of being hit (1 = normal). Damage per hit never changes. See Map.CoverModifier and Combat.ActionModifier.
     [Export(PropertyHint.Range, "0,1,0.05")] public float FullCover = 0.25f;  // next to something that stops bullets
     [Export(PropertyHint.Range, "0,1,0.05")] public float LightCover = 0.5f;  // next to something that only blocks sight
     [Export] public float CoverReachMeters = 2.5f;           // how close the cover must be to count

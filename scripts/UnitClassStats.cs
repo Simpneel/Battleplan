@@ -17,18 +17,19 @@ public partial class UnitClassStats : Resource
     [Export] public float SpeedMetersPerSecond = 3f;
     [Export] public float VisionMeters = 20f;
 
-    [ExportGroup("Weapon (drain model)")]
-    [Export] public float RangeMeters = 35f;
-    // How well the soldier aims, from 0 (never hits) to 1 (always hits).
-    [Export(PropertyHint.Range, "0,1,0.01")] public float Accuracy = 0.5f;
-    // The most HP (in % of the enemy pool) this soldier can drain per second with perfect aim.
-    [Export] public float MaxDrainPercentPerSecond = 0.15f;
+    [ExportGroup("Health")]
+    [Export] public float MaxHealth = 100f;
 
-    // These only change how the bullet sprites look. Damage comes from the drain values above.
-    [ExportGroup("Visual bullets (no effect on damage)")]
+    [ExportGroup("Weapon")]
+    [Export] public float RangeMeters = 35f;
+    // Chance that a shot with a clear line of fire hits, from 0 (never) to 1 (always). Cover and Hold lower it.
+    [Export(PropertyHint.Range, "0,1,0.01")] public float Accuracy = 0.5f;
+    // Health taken off the target by each bullet that hits, whatever the distance.
+    [Export] public float BulletDamage = 5f;
+    // Rate of fire: one shot every ShotInterval seconds, or a burst of BurstShots shots BurstGap seconds apart.
     [Export] public float ShotIntervalSeconds = 1.2f;
     [Export] public int BurstShots = 1;
     [Export] public float BurstGapSeconds = 0f;
-    // 1 = small bullet sprite, 2 = larger one.
+    // Which bullet sprite is drawn (looks only): 1 = small, 2 = larger.
     [Export(PropertyHint.Range, "1,2,1")] public int BulletSize = 1;
 }

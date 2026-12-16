@@ -20,7 +20,7 @@ public enum UnitClass
 public enum Behavior
 {
     FireAtWill, // key 1: stay where you are and shoot whatever is in range
-    Hold,       // key 2: same as FireAtWill, but dug in (takes less damage)
+    Hold,       // key 2: same as FireAtWill, but dug in (harder to hit)
     Attack,     // key 3: walk toward the nearest spotted enemy until it's in range, then shoot
     Capture,    // key 4: walk to a spot in the capture zone, then shoot from there
 }
@@ -33,13 +33,13 @@ public class UnitStats
     public float SpeedPx;       // pixels per second
     public float VisionPx;      // how far the soldier can see, in pixels
     public float RangePx;       // how far the weapon reaches, in pixels
-    public float Accuracy;      // 0 to 1
-    public float MaxDrain;      // % of the enemy HP pool per second at perfect accuracy
-    // Only for the look of the bullets:
+    public float Accuracy;      // chance that a shot hits, 0 to 1
+    public float MaxHealth;     // starting Health of one soldier of this class
+    public float BulletDamage;  // Health taken off the target by one hit
     public float ShotInterval;  // seconds between shots (or between bursts)
     public int Burst;           // shots per burst (1 = single shots)
     public float BurstGap;      // seconds between shots inside a burst
-    public int BulletSize;      // 1 = small sprite, 2 = larger sprite
+    public int BulletSize;      // 1 = small sprite, 2 = larger sprite (looks only)
 
     // Stats already loaded, so each .tres file is only read once.
     private static readonly Dictionary<UnitClass, UnitStats> _loaded = new Dictionary<UnitClass, UnitStats>();
@@ -63,7 +63,8 @@ public class UnitStats
         stats.VisionPx = file.VisionMeters * pixelsPerMetre;
         stats.RangePx = file.RangeMeters * pixelsPerMetre;
         stats.Accuracy = file.Accuracy;
-        stats.MaxDrain = file.MaxDrainPercentPerSecond;
+        stats.MaxHealth = file.MaxHealth;
+        stats.BulletDamage = file.BulletDamage;
         stats.ShotInterval = file.ShotIntervalSeconds;
         stats.Burst = file.BurstShots;
         stats.BurstGap = file.BurstGapSeconds;

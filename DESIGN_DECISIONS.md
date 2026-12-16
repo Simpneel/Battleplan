@@ -39,7 +39,7 @@ Each section is marked with how settled it is:
 | Engine | Unity | Godot 4.7.2 (.NET version), written in C# | Agreed |
 | Platform | TBD | PC only | Agreed |
 | Soldier size | 12 × 12 px | 16 × 16 px, matching the tile sheet art | Agreed |
-| Health pool | Squad or individual, unresolved | One shared pool per side | Agreed |
+| Health | Squad or individual, unresolved | Every soldier has its own 100 HP; the squad's health is the total as a percentage | Agreed |
 | Objective capture | Pauses when both sides are inside | Also drains when the other side outnumbers (see [section 10](#10-objective-and-victory)) | Agreed |
 
 Scale is unchanged: **16 px = 1 metre**. The test map is 100 × 100 metres (1600 × 1600 px).
@@ -62,7 +62,7 @@ Scale is unchanged: **16 px = 1 metre**. The test map is 100 × 100 metres (1600
 
 **Ending** — Agreed
 - You **win** by holding the objective for long enough, or by wiping out the enemy.
-- You **lose** if the enemy holds the objective, your health pool reaches 0, or you retreat.
+- You **lose** if the enemy holds the objective, all your soldiers are dead, or you retreat.
 - **Retreat** asks for confirmation first, then ends the battle as a defeat.
 
 **Results** — Agreed (contents are Provisional)
@@ -104,8 +104,10 @@ Each side has **10 riflemen, 3 machine gunners and 2 medics**. All three classes
 | Speed | 3.0 m/s | 2.4 m/s | 3.0 m/s |
 | Vision | 20 m | 20 m | 16 m |
 | Weapon range | 35 m | 45 m | 20 m |
-| Accuracy (0 to 1) | 0.5 | 0.4 | 0.3 |
-| Maximum drain (% of enemy health per second) | 0.15 | 0.40 | 0.05 |
+| Accuracy (chance a shot hits, 0 to 1) | 0.5 | 0.4 | 0.3 |
+| Health | 100 | 100 | 100 |
+| Damage per hit | 5 | 5 | 5 |
+| Shots | 1 every 1.2 s | bursts of 5 every 1.5 s | 1 every 2.0 s |
 
 The live values are in `data/units/`. Open a file there in Godot to change it.
 
@@ -118,6 +120,7 @@ The live values are in `data/units/`. Open a file there in Godot to change it.
 - Friendly soldiers are green circles; enemies are red squares.
 - Machine gunners have a dark centre. Medics have a white cross.
 - A selected soldier shows its weapon range as a faint circle.
+- A wounded soldier shows a small health bar above it (green to red).
 - The side panel describes the selection: class, behaviour, stats, target and damage.
 
 ---
@@ -130,7 +133,7 @@ The four keys were requested by the team (Agreed). The details below are Provisi
 | Key | Behaviour | What the soldier does |
 |---|---|---|
 | 1 | Fire at will (the default) | Stays put and shoots enemies in range. Does not chase. |
-| 2 | Hold position | The same as 1, and takes less damage while standing still. |
+| 2 | Hold position | The same as 1, and is harder to hit while standing still. |
 | 3 | Attack | Walks toward an enemy until it has a clear shot, then shoots. Looks up to 60 m away. |
 | 4 | Capture | Walks to a spot on its own side of the objective, then shoots from there. |
 
@@ -166,17 +169,15 @@ The four keys were requested by the team (Agreed). The details below are Provisi
 - Soldiers shoot automatically at the nearest spotted enemy in range.
 - They prefer one with a clear line of fire.
 
-**The drain model ("option 1a")** — Agreed, for this prototype only
-- Damage is **not** caused by individual bullets. While a soldier shoots, the enemy's health pool drains
-  steadily, using the GDD's formula.
-- Bullets on screen are decoration. They have no effect on damage.
-- If something that stops bullets is in the way, there is no drain.
-- **Why it is built like this:** it is the GDD's design, built faithfully so the team can judge it by playing.
-  The programming lead expects to argue for replacing it with damage from individual bullets.
-
-The formula:
-
-> damage per second = maximum drain × accuracy × cover modifier × behaviour modifier
+**Hitscan damage** — Agreed
+- Every shot is resolved the instant it is fired. If nothing that stops bullets is in the way, the shot
+  **hits with a chance** equal to the shooter's accuracy × cover modifier × Hold modifier (see section 9).
+- A hit takes **5 health** off that one soldier, whatever the distance, the weapon or the target. A miss does nothing.
+- If something that stops bullets is in the way, the shot cannot hit.
+- The bullet picture flies to where the shot stopped. The damage has already been dealt when it is fired.
+- Each soldier fires on a timer: riflemen one shot every 1.2 s, machine gunners a burst of 5 every 1.5 s,
+  medics one every 2 s. These rates are in `data/units/` and are untuned guesses.
+- This replaces the earlier "drain" model, where damage came from a formula and bullets were decoration.
 
 Suppression is part of the GDD's formula but is not built yet.
 
@@ -188,19 +189,20 @@ Suppression is part of the GDD's formula but is not built yet.
 
 ## 8. Health, healing and casualties
 
-**Shared pool** — Agreed (to be revisited after the prototype)
-- Each side has one health pool, from 100% down to 0%.
+**Individual health** — Agreed
+- Every soldier has its own health, **100** to start. At 0 the soldier dies.
+- A wounded soldier shows a small health bar above it.
+- A squad's health, shown at the top of the screen, is the **total health of its living soldiers as a
+  percentage of the total it started with**. Dead soldiers count as 0. 15 soldiers at full health is 100%.
 
-**Casualties** — Provisional
-- As the pool falls, soldiers die so that the share of soldiers alive matches the pool, rounded up.
-  For example, 15 soldiers at 50% means 8 are alive.
-- The soldier that has been shot at the most dies first.
-- Dead soldiers stay dead, even if the pool is healed. A faded marker is left behind.
+**Casualties** — Agreed
+- A soldier dies the moment its health reaches 0. A faded marker is left behind.
+- Dead soldiers stay dead.
 
-**Medics** — Agreed
-- Each living medic restores 0.25% of the pool every 10 seconds.
-- Where the medic stands does not matter.
-- When healing happens, medics flash green and the log records it.
+**Medics** — Provisional
+- Every 10 seconds each living medic restores **4 health** to the most wounded living soldier on its side
+  (a medic can heal itself). Where the medic stands does not matter. Nobody can be healed above 100.
+- When healing happens, the medic flashes green and the log records it.
 
 These healing values can be changed in `data/battle_rules.tres`.
 
@@ -231,7 +233,9 @@ These healing values can be changed in `data/battle_rules.tres`.
 | Something that only blocks sight (light cover) | × 0.5 |
 | Nothing | × 1 |
 
-- A soldier on **Hold** and standing still takes × 0.8.
+These multiply the **chance a shot hits**. The damage of a hit never changes.
+
+- A soldier on **Hold** and standing still is hit × 0.8 as often.
 - The GDD's extra damage for being flanked is not built.
 
 These values can be changed in `data/battle_rules.tres`.
@@ -294,8 +298,6 @@ Twice a second it decides:
 - A visible effect where bullets hit.
 - An indicator on each soldier showing its current order. (Today only the side panel and the F3 view show it.)
 - AI regrouping or repositioning when it is losing.
-- A health bar. With a shared pool there is no per-soldier health to show; the design lead should say what
-  is wanted instead.
 
 **Optional extensions, for later**
 - Suppression, smoke, special abilities and class artwork.
@@ -307,9 +309,10 @@ Twice a second it decides:
 All **TBD**.
 
 **Damage**
-- Should damage come from individual bullets instead of the drain?
-- The drain does not scale with army size: each shooter removes a fixed share of the pool, so 300 soldiers a
-  side empty it about 20 times faster than 15.
+- Damage per hit, health, accuracy and fire rates are first guesses. At the moment each shot is about twice as
+  deadly as the old drain, so battles are shorter.
+- Should hit chance depend on distance (the design currently says no)?
+- Should Hold and cover lower the chance to hit, as now, or the damage taken?
 - Battles tend to stall once both sides are in the zone.
 
 **Unresolved in the GDD**

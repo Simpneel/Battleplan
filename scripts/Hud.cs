@@ -256,7 +256,7 @@ public partial class Hud : CanvasLayer
         if (count > 1)
         {
             return count + " soldiers: " + riflemen + " riflemen, " + machineGunners + " machine gunners, " + medics + " medics\n" +
-                   "Damage dealt together: " + damageDealtTogether.ToString("0.0") + "% of the enemy pool\n" +
+                   "Damage dealt together: " + damageDealtTogether.ToString("0") + " HP\n" +
                    "Select one soldier for details.";
         }
         return OneSoldierText(onlySoldier);
@@ -273,11 +273,12 @@ public partial class Hud : CanvasLayer
                            + (stats.VisionPx / Map.CellPx).ToString("0") + " m · speed "
                            + (stats.SpeedPx / Map.CellPx).ToString("0.0") + " m/s";
 
-        string drain = "Drain " + Combat.DrainPerSecond(stats, 1, 1).ToString("0.000") + "%/s on a target in the open";
+        string drain = "Hit chance " + (Combat.HitChance(stats, 1, 1) * 100).ToString("0") + "% in the open · "
+                       + stats.BulletDamage.ToString("0.#") + " damage per hit";
         if (soldier.Class == UnitClass.Medic)
         {
             BattleRules rules = BattleRules.Current;
-            drain += "\nHeals the pool +" + rules.HealPercentPerMedic + "% every " + rules.HealIntervalSeconds + " s";
+            drain += "\nHeals the most wounded ally +" + rules.HealHpPerMedic + " HP every " + rules.HealIntervalSeconds + " s";
         }
 
         string target = "none spotted in range";
@@ -290,7 +291,8 @@ public partial class Hud : CanvasLayer
             else target += "blocked by cover";
         }
 
-        string damage = "Dealt " + soldier.DamageDealt.ToString("0.00") + "% · taken " + soldier.DamageTaken.ToString("0.00") + "%";
+        string damage = "Health " + soldier.Health.ToString("0") + " / " + stats.MaxHealth.ToString("0")
+                        + " · damage dealt " + soldier.DamageDealt.ToString("0") + " HP";
 
         return title + "\n" + distances + "\n" + drain + "\nTarget: " + target + "\n" + damage;
     }
