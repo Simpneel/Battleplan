@@ -312,8 +312,7 @@ public static class Combat
         {
             target.Health = 0;
             target.Kill();
-            GameLog.Add(GameLog.SideName(target.IsEnemy) + " " + GameLog.ClassName(target.Class) + " killed by a "
-                        + GameLog.ClassName(shooter.Class) + " (" + CountAlive(target.IsEnemy) + " left)");
+            GameLog.CountDeath(target.IsEnemy, target.Class); // written as one summary line every few seconds
         }
     }
 
@@ -324,7 +323,7 @@ public static class Combat
         return shooter.Accuracy * coverModifier * actionModifier;
     }
 
-    private static int CountAlive(bool enemySide)
+    public static int CountAlive(bool enemySide)
     {
         int alive = 0;
         foreach (Soldier soldier in Soldier.All)
@@ -381,8 +380,7 @@ public static class Combat
             mostWounded.Health += healed;
             mostWounded.QueueRedraw();
             medic.HealFlash = HealFlashSeconds;
-            GameLog.Add(GameLog.SideName(enemySide) + " medic healed a " + GameLog.ClassName(mostWounded.Class)
-                        + " +" + healed.ToString("0.#") + " HP -> " + mostWounded.Health.ToString("0") + " HP");
+            GameLog.CountHeal(enemySide, healed);
         }
     }
 }

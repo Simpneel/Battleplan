@@ -46,7 +46,11 @@ public static class SquadBrain
         for (int i = Squads.Count - 1; i >= 0; i--)
         {
             UpdateStats(Squads[i], main, now);
-            if (Squads[i].AliveCount == 0) Squads.RemoveAt(i); // wiped out (other squads still know it as AliveCount 0)
+            if (Squads[i].AliveCount == 0)
+            {
+                Log(Squads[i], "wiped out");
+                Squads.RemoveAt(i); // (other squads still know it as AliveCount 0)
+            }
         }
         for (int i = 0; i < Squads.Count; i++)
         {

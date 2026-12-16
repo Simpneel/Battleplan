@@ -100,7 +100,7 @@ public partial class Main : Node2D
         SquadBrain.Reset();
         PathQueue.Reset();
         AiRules.Current = AiRulesFile; // null means "load the default file"
-        GameLog.Time = 0;
+        GameLog.Reset();
         Map = GetNode<Map>("Map");
         Bullets = GetNode<Bullets>("Bullets");
         Units = new UnitIndex((Vector2)Map.SizeCells * Map.CellPx);
@@ -248,9 +248,11 @@ public partial class Main : Node2D
             Mission.Tick(this);
             SquadBrain.Tick(this, (float)delta);
             PathQueue.Process(Map, PathBudgetMilliseconds);
+            if (GameLog.SummaryDue(false)) GameLog.FlushSummary(Combat.CountAlive(false), Combat.CountAlive(true));
         }
         else
         {
+            GameLog.FlushSummary(Combat.CountAlive(false), Combat.CountAlive(true)); // the last losses before the end
             string result = "DEFEAT";
             if (BattleWinner == Side.Friendly) result = "VICTORY";
             GameLog.Add("[b]Battle over: " + result + " - " + EndReason + "[/b]");

@@ -34,6 +34,7 @@ Main.tscn is the whole battle. Scripts in `scripts/`:
 - `Map`: per-cell walk/sight/bullet blocking, A* pathing, raycast, line of sight, cover modifier. `PathQueue`: spreads route searches over ticks. `Objective`: one capture zone (the scene has several under the `Zones` node; `Main.Zones` lists them). `Fog`: player's fog of war. `Bullets`: drawn tracers.
 - Enemy AI files: `MissionScript`/`SquadSpec`/`MissionRunner`/`AiRules` (layer 1), `Squad`/`SquadBrain` (layer 2), `BehaviorTree`/`SoldierTree`/`CoverSearch` (layer 3).
 - `SelectionManager`, `CameraController`, `Hud`, `GameLog`: input and UI.
+- Log (`GameLog`, side panel keeps the last 300 lines): deaths and medic healing are not logged one by one but added up and written as one `Losses:` line every 5 s (deaths by class, survivors, HP healed), only if someone died. The same message twice within 4 s is shown once. Other lines: battle start/end, zone changes, reinforcements, enemy squad arrivals, `AI <squad>: <order change>` and `wiped out`, player orders. AI and loss lines ignore fog (debug information).
 
 Units: 16 px = 1 m. Map 2400x5600 px (150 wide x 350 tall m; `Map.SizeCells` and `CameraController.MapRect` in the scene must match). Pathing and sight use 1 m cells. Data files use metres; code converts to px.
 
