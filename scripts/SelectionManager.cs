@@ -7,7 +7,9 @@ using System.Collections.Generic;
 //   Left click ............. select one of your soldiers
 //   Left drag .............. select every soldier inside the box
 //   Shift + click/drag ..... add to the current selection
-//   Right click on ground .. selected soldiers walk there (without shooting), spread out in a square
+//   Right click on ground .. selected soldiers walk there (without shooting) in a staggered formation
+//                            facing their direction of travel (a line for 5 or fewer, a wide block, then a deeper block),
+//                            all at the pace of the slowest one
 //   Right click on enemy ... selected soldiers attack that enemy
 //                            (either right click shows a shrinking ring where you clicked: green = move, red = attack)
 //   Keys 1-4 ............... set the selected soldiers' behaviour (Fire at will, Hold, Attack, Capture)
@@ -19,7 +21,11 @@ using System.Collections.Generic;
 public partial class SelectionManager : Node2D
 {
     private const float DragThresholdPx = 4;   // mouse must move this far before a click becomes a box
-    private const float SlotSpacing = 24;      // 1.5 m between soldiers when a group walks somewhere
+    private const float SlotSpacing = 24;      // 1.5 m between soldiers in the square spawn block
+    private const float StaggerSpacing = 32;   // 2 m between soldiers side by side in a walking formation
+    private const float StaggerRowGap = 28;    // 1.75 m between rows of a walking formation
+    private const int LineMaxSoldiers = 5;     // up to this many soldiers walk in one line
+    private const int WideBlockMaxSoldiers = 20; // up to this many walk in a wide block, more in a deeper one
 
     private const float MarkerSeconds = 0.6f;  // how long a right-click ring stays on screen
 
@@ -202,13 +208,16 @@ public partial class SelectionManager : Node2D
             return;
         }
 
-        // Right-clicked the ground: walk there in a square formation.
+        // Right-clicked the ground: walk there in a staggered formation facing the way the group travels,
+        // at the pace of the slowest soldier so the group arrives together.
         AddMarker(point, false);
+        Vector2 forward = TravelDirection(_selected, point);
+        float groupSpeedPx = SlowestSpeedPx(_selected);
         GameLog.Add(_selected.Count + " soldier(s) moving to (" + (point.X / Map.CellPx).ToString("0") + ", "
                     + (point.Y / Map.CellPx).ToString("0") + ") m");
 
         List<Soldier> notYetPlaced = new List<Soldier>(_selected);
-        foreach (Vector2 slot in FormationSlots(point, notYetPlaced.Count))
+        foreach (Vector2 slot in MoveFormationSlots(point, notYetPlaced.Count, forward))
         {
             // Send the soldier closest to this spot, so soldiers don't cross over each other.
             Soldier soldier = ClosestTo(notYetPlaced, slot);
@@ -220,6 +229,7 @@ public partial class SelectionManager : Node2D
                 soldier.SetBehavior(Behavior.FireAtWill);
             }
             soldier.ManualMove = true;
+            soldier.GroupSpeedPx = groupSpeedPx;
             soldier.MoveTo(_map, slot);
         }
 
@@ -237,7 +247,68 @@ public partial class SelectionManager : Node2D
         return closest;
     }
 
-    // A square block of 'count' positions centred on 'center', 1.5 m apart (used for group moves and spawning).
+    // The direction a group will travel: from the middle of the group toward the clicked point (north if the
+    // click is right on top of the group).
+    private static Vector2 TravelDirection(List<Soldier> soldiers, Vector2 destination)
+    {
+        Vector2 middle = Vector2.Zero;
+        foreach (Soldier soldier in soldiers) middle += soldier.SimPos;
+        middle /= soldiers.Count;
+
+        Vector2 toDestination = destination - middle;
+        if (toDestination.Length() < 1f) return Vector2.Up;
+        return toDestination.Normalized();
+    }
+
+    private static float SlowestSpeedPx(List<Soldier> soldiers)
+    {
+        float slowest = soldiers[0].Stats.SpeedPx;
+        foreach (Soldier soldier in soldiers)
+        {
+            if (soldier.Stats.SpeedPx < slowest) slowest = soldier.Stats.SpeedPx;
+        }
+        return slowest;
+    }
+
+    // How many soldiers stand side by side. A small group makes one line; a bigger group a wide block;
+    // a large group a deeper block (width : depth is about 2.5 : 1 for up to 20 soldiers, 1.6 : 1 above that).
+    private static int ColumnsFor(int count)
+    {
+        if (count <= LineMaxSoldiers) return count;
+        if (count <= WideBlockMaxSoldiers) return Mathf.CeilToInt(Mathf.Sqrt(count * 2.5f));
+        return Mathf.CeilToInt(Mathf.Sqrt(count * 1.6f));
+    }
+
+    // Positions for a group walking somewhere: rows perpendicular to 'forward', every second row shifted half a
+    // step sideways (staggered, so nobody stands directly behind another), the last row centred. The block is
+    // centred on 'center'; row 0 is the front.
+    public static List<Vector2> MoveFormationSlots(Vector2 center, int count, Vector2 forward)
+    {
+        List<Vector2> slots = new List<Vector2>(count);
+        if (count <= 0) return slots;
+
+        int columns = ColumnsFor(count);
+        int rows = (count + columns - 1) / columns; // rounded up
+        Vector2 right = new Vector2(-forward.Y, forward.X);
+        float middleOfDepth = (rows - 1) * StaggerRowGap / 2;
+
+        for (int row = 0; row < rows; row++)
+        {
+            int soldiersInRow = Mathf.Min(columns, count - row * columns);
+            float stagger = StaggerSpacing / 4;
+            if (row % 2 == 1) stagger = -stagger;
+
+            for (int i = 0; i < soldiersInRow; i++)
+            {
+                float across = (i - (soldiersInRow - 1) / 2f) * StaggerSpacing + stagger;
+                float back = row * StaggerRowGap;
+                slots.Add(center + right * across + forward * (middleOfDepth - back));
+            }
+        }
+        return slots;
+    }
+
+    // A square block of 'count' positions centred on 'center', 1.5 m apart (used for spawning and AI squads).
     public static List<Vector2> FormationSlots(Vector2 center, int count)
     {
         int columns = Mathf.CeilToInt(Mathf.Sqrt(count));

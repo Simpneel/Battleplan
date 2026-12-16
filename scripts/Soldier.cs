@@ -43,7 +43,8 @@ public partial class Soldier : Node2D
 
     public Behavior Behavior = Behavior.FireAtWill;
     public Soldier AttackTarget;  // a specific enemy to attack (set by right-clicking an enemy), or null
-    public bool ManualMove;       // walking to a spot the player right-clicked: no shooting until it arrives
+    public float GroupSpeedPx;    // while walking with a selected group: the slowest member's speed (0 = use our own)
+    public bool ManualMove;// walking to a spot the player right-clicked: no shooting until it arrives
     public Vector2 MoveGoal;      // where the soldier was last told to walk
 
     // ---- Enemy AI (see SoldierTree.cs and SquadBrain.cs). Player soldiers leave these alone. ----
@@ -223,7 +224,10 @@ public partial class Soldier : Node2D
     // Godot calls this every tick: walk along the path.
     public override void _PhysicsProcess(double delta)
     {
-        float distanceLeftThisTick = Stats.SpeedPx * (float)delta;
+        if (GroupSpeedPx > 0 && !IsMoving) GroupSpeedPx = 0; // the group walk is over: back to our own speed
+        float speedPx = Stats.SpeedPx;
+        if (GroupSpeedPx > 0 && GroupSpeedPx < speedPx) speedPx = GroupSpeedPx;
+        float distanceLeftThisTick = speedPx * (float)delta;
 
         // Keep walking until we've used up this tick's distance or reached the end of the path.
         while (distanceLeftThisTick > 0 && HasPathPoints)

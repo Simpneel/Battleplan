@@ -50,7 +50,7 @@ Combat (per soldier):
 - Medics: every 10 s each medic heals the most wounded living ally by 4 HP.
 - Squad health = sum of living soldiers' Health as % of starting total. `Main.RecalculatePools` stores it as `FriendlyPool`/`EnemyPool`, updated at the end of `Combat.Tick`.
 
-Behaviours (keys 1-4): FireAtWill (stay, shoot), Hold (same, hit x0.8 while still), Attack (walk toward a target until clear shot, looks 60 m), Capture (walk to own side's spot in zone, shoot). Right-click ground = one-off move (cancels Attack/Capture). Right-click enemy = attack that enemy. Either right click shows a shrinking ring (green move, red attack). Selected soldiers show only a white ring (no range circle). Walk speed: rifle/medic 3.45 m/s, MG 2.76 m/s.
+Behaviours (keys 1-4): FireAtWill (stay, shoot), Hold (same, hit x0.8 while still), Attack (walk toward a target until clear shot, looks 60 m), Capture (walk to own side's spot in zone, shoot). Right-click ground = one-off move (cancels Attack/Capture): the group walks in a staggered formation facing its direction of travel (`SelectionManager.MoveFormationSlots`: a line for 5 or fewer soldiers, a wide block up to 20, a deeper block above; 2 m apart) at the pace of its slowest soldier (`Soldier.GroupSpeedPx`, cleared when the walk ends). Spawning and AI squads still use the square `FormationSlots`. Right-click enemy = attack that enemy. Either right click shows a shrinking ring (green move, red attack). Selected soldiers show only a white ring (no range circle). Walk speed: rifle/medic 3.45 m/s, MG 2.76 m/s.
 
 Cover (multiplies chance to be hit): within 2.5 m and 60 degrees toward the shooter, full cover (stops bullets) x0.25, light cover (blocks sight only) x0.5. Cover directly on the line of fire blocks the shot.
 
