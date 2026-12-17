@@ -18,6 +18,8 @@ using System.Collections.Generic;
 //   A, R, F + left click ... attack-move / fall back / flank to that point (Esc or right click cancels; Alt flips flank side)
 //   Shift + any command .... queue it after the current one
 //   F3 ..................... debug view on/off
+//   The keys above are the defaults. HandleKey asks KeyBindings which command a key is bound to, so the
+//   settings menu can change them (Esc, Shift, Alt, Enter, Space, Tab and the arrows stay fixed).
 //
 // Right clicks come from CameraController's RightClicked signal (the camera decides whether a right
 // press was a click or a drag to pan).
@@ -109,7 +111,9 @@ public partial class SelectionManager : Node2D
 
     private void HandleKey(Key keyCode)
     {
-        if (keyCode == Key.F3)
+        KeyAction action = KeyBindings.ActionFor(keyCode); // which command this key is bound to (settings menu)
+
+        if (action == KeyAction.DebugView)
         {
             Soldier.DebugView = !Soldier.DebugView;
             // Soldiers and this node only redraw while debug is on, so redraw once now to wipe (or show) the debug marks.
@@ -135,21 +139,21 @@ public partial class SelectionManager : Node2D
         }
 
         // Q, W, E: select every soldier of one class (Shift adds to the selection).
-        if (keyCode == Key.Q) { SelectClass(UnitClass.Rifleman); return; }
-        if (keyCode == Key.W) { SelectClass(UnitClass.MachineGunner); return; }
-        if (keyCode == Key.E) { SelectClass(UnitClass.Medic); return; }
+        if (action == KeyAction.SelectRiflemen) { SelectClass(UnitClass.Rifleman); return; }
+        if (action == KeyAction.SelectMachineGunners) { SelectClass(UnitClass.MachineGunner); return; }
+        if (action == KeyAction.SelectMedics) { SelectClass(UnitClass.Medic); return; }
 
         // A, R, F: point orders. The next left click gives the point.
-        if (keyCode == Key.A) { StartPendingOrder(PendingOrder.AttackMove); return; }
-        if (keyCode == Key.R) { StartPendingOrder(PendingOrder.FallBack); return; }
-        if (keyCode == Key.F) { StartPendingOrder(PendingOrder.Flank); return; }
+        if (action == KeyAction.AttackMove) { StartPendingOrder(PendingOrder.AttackMove); return; }
+        if (action == KeyAction.FallBack) { StartPendingOrder(PendingOrder.FallBack); return; }
+        if (action == KeyAction.Flank) { StartPendingOrder(PendingOrder.Flank); return; }
 
         Behavior behavior;
-        if (keyCode == Key.Key1) behavior = Behavior.Defend;
-        else if (keyCode == Key.Key2) behavior = Behavior.Advance;
-        else if (keyCode == Key.Key3) behavior = Behavior.Attack;
-        else if (keyCode == Key.Key4) behavior = Behavior.Capture;
-        else if (keyCode == Key.S) behavior = Behavior.FireAtWill;
+        if (action == KeyAction.StanceDefend) behavior = Behavior.Defend;
+        else if (action == KeyAction.StanceAdvance) behavior = Behavior.Advance;
+        else if (action == KeyAction.StanceRush) behavior = Behavior.Attack;
+        else if (action == KeyAction.StanceCapture) behavior = Behavior.Capture;
+        else if (action == KeyAction.StanceFireAtWill) behavior = Behavior.FireAtWill;
         else return; // some other key
 
         if (_selected.Count == 0) return;
