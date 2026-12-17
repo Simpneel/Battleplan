@@ -4,7 +4,22 @@
 
 [resource]
 script = ExtResource("1")
+EnableBounding = true
 AssaultBoundSeconds = 4.0
+EnableWoundedPullBack = true
 WoundedFraction = 0.35
+EnableJoinSquad = true
 JoinRadiusMeters = 40.0
 JoinMinSize = 3
+EnableFlankRelocation = true
+FlankRadiusMeters = 15.0
+FlankSearchMeters = 6.0
+FlankCooldownSeconds = 3.0
+EnableOverwatch = true
+OverwatchSearchMeters = 4.0
+OverwatchRecheckSeconds = 20.0
+EnableSpread = true
+SpreadRadiusMeters = 2.0
+SpreadMinAllies = 3
+SpreadStepMeters = 2.5
+SpreadCooldownSeconds = 1.5

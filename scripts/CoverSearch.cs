@@ -79,6 +79,44 @@ public static class CoverSearch
         return found;
     }
 
+    // Overwatch (machine guns): a walkable cell within 'searchPx' of 'from' that is in weapon range of
+    // 'enemyPos' and has the longest clear lane toward it (how far the line of fire runs before bullet-stopping
+    // cover). Prefers long lanes, then short walks. Returns false if no cell is in range.
+    public static bool FindOverwatchSpot(Map map, Vector2 from, Vector2 enemyPos, float searchPx, float rangePx, out Vector2 spot)
+    {
+        spot = from;
+        bool found = false;
+        float bestScore = float.MinValue;
+        int radiusCells = Mathf.CeilToInt(searchPx / Map.CellPx);
+        Vector2I fromCell = (Vector2I)(from / Map.CellPx).Floor();
+        Vector2 hit;
+
+        for (int dy = -radiusCells; dy <= radiusCells; dy++)
+        {
+            for (int dx = -radiusCells; dx <= radiusCells; dx++)
+            {
+                Vector2 point = (Vector2)(fromCell + new Vector2I(dx, dy)) * Map.CellPx + new Vector2(Map.CellPx / 2f, Map.CellPx / 2f);
+                float distance = point.DistanceTo(from);
+                if (distance > searchPx || !map.IsWalkable(point)) continue;
+                float rangeToEnemy = point.DistanceTo(enemyPos);
+                if (rangeToEnemy > rangePx) continue;
+
+                // Lane = distance to the first bullet-stopping cover on the line, or all the way if none.
+                float lane = rangeToEnemy;
+                if (map.Raycast(point, enemyPos, Blocks.Bullets, out hit)) lane = hit.DistanceTo(point);
+
+                float score = lane - distance * 0.5f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    spot = point;
+                    found = true;
+                }
+            }
+        }
+        return found;
+    }
+
     private static bool IsTaken(Vector2 point, List<Vector2> taken)
     {
         foreach (Vector2 other in taken)
