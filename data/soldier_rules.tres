@@ -1,0 +1,38 @@
+; Soldier behaviour numbers (enemy soldiers, SoldierTree.cs). Defaults aim at: enemy soldiers that are
+; neither much weaker nor much stronger than the first all-on test run compared with the switched-off
+; baseline (press-4 scripted player, 300 s). Tune with the Enable switches first, then the numbers.
+[gd_resource type="Resource" script_class="SoldierRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/SoldierRules.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+; Bounding: half the squad stands and fires, half advances, only while the target is far (see BoundMinRangeFraction).
+EnableBounding = true
+AssaultBoundSeconds = 4.0
+BoundMinRangeFraction = 0.6
+; Wounded: Assault soldiers pull back to the squad; Hold/Ambush soldiers walk to a medic within 15 m.
+EnableWoundedPullBack = true
+WoundedFraction = 0.35
+WoundedMedicRadiusMeters = 15.0
+; Lone soldier joins the nearest squad with at least JoinMinSize members.
+EnableJoinSquad = true
+JoinRadiusMeters = 40.0
+JoinMinSize = 3
+JoinArrivalMeters = 6.0
+JoinRestSeconds = 30.0
+; Flanked: step to cover facing a spotted enemy on the far side of the target.
+EnableFlankRelocation = true
+FlankRadiusMeters = 15.0
+FlankSearchMeters = 6.0
+FlankCooldownSeconds = 3.0
+; Machine gunners in Hold/Ambush pick a firing spot with a long clear lane.
+EnableOverwatch = true
+OverwatchSearchMeters = 4.0
+OverwatchRecheckSeconds = 20.0
+; Assault soldiers with 3+ friends within 2 m step away from the crowd.
+EnableSpread = true
+SpreadRadiusMeters = 2.0
+SpreadMinAllies = 3
+SpreadStepMeters = 2.5
+SpreadCooldownSeconds = 1.5
