@@ -22,6 +22,8 @@ public partial class SoldierRules : Resource
     [Export] public bool EnableJoinSquad = true;
     [Export] public float JoinRadiusMeters = 40f;   // a lone soldier looks this far for another squad to join
     [Export] public int JoinMinSize = 3;            // ...that has at least this many living soldiers
+    [Export] public float JoinArrivalMeters = 6f;   // within this distance of that squad's place it has joined
+    [Export] public float JoinRestSeconds = 30f;    // then it runs its own order for this long before joining again
 
     [ExportGroup("Flanked")]
     [Export] public bool EnableFlankRelocation = true;
@@ -59,6 +61,11 @@ public partial class SoldierRules : Resource
     public float JoinRadiusPx
     {
         get { return JoinRadiusMeters * Map.CellPx; }
+    }
+
+    public float JoinArrivalPx
+    {
+        get { return JoinArrivalMeters * Map.CellPx; }
     }
 
     public float WoundedMedicRadiusPx

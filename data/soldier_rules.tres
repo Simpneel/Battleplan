@@ -19,6 +19,8 @@ WoundedMedicRadiusMeters = 15.0
 EnableJoinSquad = true
 JoinRadiusMeters = 40.0
 JoinMinSize = 3
+JoinArrivalMeters = 6.0
+JoinRestSeconds = 30.0
 ; Flanked: step to cover facing a spotted enemy on the far side of the target.
 EnableFlankRelocation = true
 FlankRadiusMeters = 15.0

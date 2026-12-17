@@ -15,17 +15,19 @@ using System.Collections.Generic;
 //   2. Medic ................. stand a few metres behind the squad
 //   3. Flank order ........... wait, then walk the route (no stopping to shoot)
 //   4. Flanked ............... a spotted enemy shoots from a side away from the target: step to cover facing it
-//   5. Assault, clear shot ... bounding: half the squad (by serial) stands and fires, the other half advances
-//   6. Has a clear shot ...... stand and fire
+//   4. Assault, clear shot ... bounding: half the squad (by SquadIndex) stands and fires, the other half advances
+//   5. Has a clear shot ...... stand and fire
+//   6. Assault or Flank ...... flanked (a spotted enemy shoots from a side away from the target): step to cover facing it
 //   7. Lone soldier .......... its squad is gone: walk to the nearest squad that has enough soldiers
 //   8. Assault, wounded ...... pull back to the squad instead of advancing
 //   9. Assault, crowded ...... step away from a cluster of friends
 //  10. Assault order ......... if the target is in range but blocked, step to a spot with a clear shot;
 //                              otherwise walk toward the objective
 //  11. Machine gun, Hold ..... pick a firing spot with a long clear lane (then the next branch walks there)
-//  12. Hold / Ambush order ... go to the firing spot chosen for this soldier
-//  13. Reinforce order ....... walk to the squad being helped
-//  14. Otherwise ............. stand
+//  12. Hold / Ambush, wounded  walk to a medic within 15 m
+//  13. Hold / Ambush order ... go to the firing spot chosen for this soldier
+//  14. Reinforce order ....... walk to the squad being helped
+//  15. Otherwise ............. stand
 // =====================================================================================================
 public static class SoldierTree
 {
@@ -60,9 +62,9 @@ public static class SoldierTree
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.FallBack, SquadOrder.FallBack)).Add(new ActFallBack()));
         root.Add(new BtSequence().Add(new CondClass(UnitClass.Medic)).Add(new ActMedic()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Flank, SquadOrder.Flank)).Add(new ActFlank()));
-        root.Add(new ActRelocateFlank());
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new CondHasClearShot()).Add(new ActBoundAssault()));
         root.Add(new BtSequence().Add(new CondHasClearShot()).Add(new ActStand()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Flank)).Add(new ActRelocateFlank()));
         root.Add(new BtSequence().Add(new CondLone()).Add(new ActJoinSquad()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new CondWounded()).Add(new ActPullBack()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new ActSpread()));
@@ -302,6 +304,7 @@ public static class SoldierTree
         public override BtStatus Tick(Soldier soldier, Main main)
         {
             if (!SoldierRules.Current.EnableJoinSquad) return BtStatus.Failure;
+            if (main.BattleTime < soldier.AiNextSearchTime) return BtStatus.Failure; // resting after a join
             UnitIndex units = main.Units;
             units.Near(soldier.SimPos, SoldierRules.Current.JoinRadiusPx, _nearby);
             Squad best = null;
@@ -320,7 +323,14 @@ public static class SoldierTree
                 }
             }
             if (best == null) return BtStatus.Failure;
-            return GoTo(soldier, main, best.Centre + soldier.AiOffset, StopRadiusPx);
+            Vector2 joinGoal = best.Centre + soldier.AiOffset;
+            if (soldier.SimPos.DistanceTo(joinGoal) <= SoldierRules.Current.JoinArrivalPx)
+            {
+                // Arrived: rest here for a while, and run the soldier's own order meanwhile (no re-join each tick).
+                soldier.AiNextSearchTime = main.BattleTime + SoldierRules.Current.JoinRestSeconds;
+                return BtStatus.Failure;
+            }
+            return GoTo(soldier, main, joinGoal, StopRadiusPx);
         }
     }
 
@@ -339,7 +349,7 @@ public static class SoldierTree
             double now = main.BattleTime;
             if (now < soldier.AiNextSearchTime)
             {
-                if (soldier.IsMoving) return BtStatus.Running;
+                if (soldier.IsMoving) return GoTo(soldier, main, soldier.MoveGoal, StopRadiusPx); // keep walking to the spot already chosen
                 return BtStatus.Failure;
             }
 
@@ -384,7 +394,7 @@ public static class SoldierTree
             double now = main.BattleTime;
             if (now < soldier.AiNextSearchTime)
             {
-                if (soldier.IsMoving) return BtStatus.Running;
+                if (soldier.IsMoving) return GoTo(soldier, main, soldier.MoveGoal, StopRadiusPx); // keep walking to the step already chosen
                 return BtStatus.Failure;
             }
 
