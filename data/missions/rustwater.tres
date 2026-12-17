@@ -1,0 +1,191 @@
+[gd_resource type="Resource" script_class="MissionScript" format=3]
+
+[ext_resource type="Script" path="res://scripts/SquadSpec.cs" id="1"]
+[ext_resource type="Script" path="res://scripts/MissionScript.cs" id="2"]
+[sub_resource type="Resource" id="Spec0"]
+script = ExtResource("1")
+SquadName = "Factory Garrison"
+Riflemen = 8
+MachineGunners = 2
+Medics = 1
+SpawnMeters = Vector2(114, 257.5)
+RallyMeters = Vector2(48, 189)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(114, 257.5)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 25
+
+[sub_resource type="Resource" id="Spec1"]
+script = ExtResource("1")
+SquadName = "Factory Ambush"
+Riflemen = 7
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(126, 258)
+RallyMeters = Vector2(56, 189)
+StartOrder = 3
+TargetIsZone = false
+TargetMeters = Vector2(126, 258)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 22
+
+[sub_resource type="Resource" id="Spec2"]
+script = ExtResource("1")
+SquadName = "Sandbag lanes Garrison"
+Riflemen = 8
+MachineGunners = 2
+Medics = 1
+SpawnMeters = Vector2(44, 192.5)
+RallyMeters = Vector2(168, 159)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(44, 192.5)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 25
+
+[sub_resource type="Resource" id="Spec3"]
+script = ExtResource("1")
+SquadName = "Sandbag lanes Ambush"
+Riflemen = 7
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(56, 193)
+RallyMeters = Vector2(176, 159)
+StartOrder = 3
+TargetIsZone = false
+TargetMeters = Vector2(56, 193)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 22
+
+[sub_resource type="Resource" id="Spec4"]
+script = ExtResource("1")
+SquadName = "Salt marsh Garrison"
+Riflemen = 8
+MachineGunners = 2
+Medics = 1
+SpawnMeters = Vector2(164, 162.5)
+RallyMeters = Vector2(118, 69)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(164, 162.5)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 25
+
+[sub_resource type="Resource" id="Spec5"]
+script = ExtResource("1")
+SquadName = "Salt marsh Ambush"
+Riflemen = 7
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(176, 163)
+RallyMeters = Vector2(126, 69)
+StartOrder = 3
+TargetIsZone = false
+TargetMeters = Vector2(176, 163)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 22
+
+[sub_resource type="Resource" id="Spec6"]
+script = ExtResource("1")
+SquadName = "Compound Garrison"
+Riflemen = 8
+MachineGunners = 2
+Medics = 1
+SpawnMeters = Vector2(114, 72.5)
+RallyMeters = Vector2(120, 60)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(114, 72.5)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 25
+
+[sub_resource type="Resource" id="Spec7"]
+script = ExtResource("1")
+SquadName = "Compound Ambush"
+Riflemen = 7
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(126, 73)
+RallyMeters = Vector2(120, 60)
+StartOrder = 3
+TargetIsZone = false
+TargetMeters = Vector2(126, 73)
+AreaRadiusMeters = 3
+TriggerDistanceMeters = 22
+
+[sub_resource type="Resource" id="Spec8"]
+script = ExtResource("1")
+SquadName = "Reserve A"
+Riflemen = 3
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(25, 215)
+RallyMeters = Vector2(25, 215)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(25, 215)
+AreaRadiusMeters = 4
+IsReserve = true
+
+[sub_resource type="Resource" id="Spec9"]
+script = ExtResource("1")
+SquadName = "Reserve B"
+Riflemen = 3
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(200, 230)
+RallyMeters = Vector2(200, 230)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(200, 230)
+AreaRadiusMeters = 4
+IsReserve = true
+
+[sub_resource type="Resource" id="Spec10"]
+script = ExtResource("1")
+SquadName = "Reserve C"
+Riflemen = 3
+MachineGunners = 1
+Medics = 1
+SpawnMeters = Vector2(60, 120)
+RallyMeters = Vector2(60, 120)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(60, 120)
+AreaRadiusMeters = 4
+IsReserve = true
+
+[sub_resource type="Resource" id="Spec11"]
+script = ExtResource("1")
+SquadName = "Wave 1"
+Riflemen = 2
+MachineGunners = 0
+Medics = 0
+SpawnDelaySeconds = 90
+SpawnMeters = Vector2(200, 4)
+RallyMeters = Vector2(200, 4)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(200, 4)
+AreaRadiusMeters = 4
+IsReserve = true
+
+[sub_resource type="Resource" id="Spec12"]
+script = ExtResource("1")
+SquadName = "Wave 2"
+Riflemen = 2
+MachineGunners = 0
+Medics = 0
+SpawnDelaySeconds = 180
+SpawnMeters = Vector2(200, 4)
+RallyMeters = Vector2(200, 4)
+StartOrder = 1
+TargetIsZone = false
+TargetMeters = Vector2(200, 4)
+AreaRadiusMeters = 4
+IsReserve = true
+
+[resource]
+script = ExtResource("2")
+Squads = Array[ExtResource("1")]([SubResource("Spec0"), SubResource("Spec1"), SubResource("Spec2"), SubResource("Spec3"), SubResource("Spec4"), SubResource("Spec5"), SubResource("Spec6"), SubResource("Spec7"), SubResource("Spec8"), SubResource("Spec9"), SubResource("Spec10"), SubResource("Spec11"), SubResource("Spec12")])

@@ -1,0 +1,354 @@
+[
+  {
+    "id": "attack",
+    "name": "Attack",
+    "scene": "res://scenes/Main.tscn",
+    "description": "The original greybox attack: fords, a sandbag camp, a fort, a moat and a keep.",
+    "zones": 4,
+    "size_m": [
+      150,
+      350
+    ]
+  },
+  {
+    "id": "crossroads",
+    "name": "Crossroads",
+    "scene": "res://scenes/Crossroads.tscn",
+    "description": "Farms and quarries at a river crossroads. 99 enemies.",
+    "zones": 4,
+    "size_m": [
+      200,
+      200
+    ]
+  },
+  {
+    "id": "salt_flats",
+    "name": "Salt Flats",
+    "scene": "res://scenes/maps/salt_flats.tscn",
+    "description": "Pale flats south of a dry canyon. Desert outposts and bunkers in a zigzag, a small lake to walk around.",
+    "zones": 4,
+    "size_m": [
+      200,
+      300
+    ]
+  },
+  {
+    "id": "harbour_road",
+    "name": "Harbour Road",
+    "scene": "res://scenes/maps/harbour_road.tscn",
+    "description": "A harbour below a river with two fords and a bridge. Attack north along the road past the market and lighthouse.",
+    "zones": 4,
+    "size_m": [
+      240,
+      260
+    ]
+  },
+  {
+    "id": "iron_ridge",
+    "name": "Iron Ridge",
+    "scene": "res://scenes/maps/iron_ridge.tscn",
+    "description": "Two long walls with gates cut the valley. Windmills, a mine and tunnel mouths climb the ridge in a straight line.",
+    "zones": 4,
+    "size_m": [
+      180,
+      320
+    ]
+  },
+  {
+    "id": "ember_pass",
+    "name": "Ember Pass",
+    "scene": "res://scenes/maps/ember_pass.tscn",
+    "description": "A narrow pass: reedbed at the bottom, a dam in the middle, a bridge and a graveyard chapel at the top.",
+    "zones": 4,
+    "size_m": [
+      160,
+      280
+    ]
+  },
+  {
+    "id": "willow_fen",
+    "name": "Willow Fen",
+    "scene": "res://scenes/maps/willow_fen.tscn",
+    "description": "Vineyards and a farmland maze sink into fen water. Jungle ruins and a snow fort sit on the high ground.",
+    "zones": 4,
+    "size_m": [
+      200,
+      260
+    ]
+  },
+  {
+    "id": "stonecross",
+    "name": "Stonecross",
+    "scene": "res://scenes/maps/stonecross.tscn",
+    "description": "A square of roadblocks, a monastery and a market. A single wall with two gates splits the north from the south.",
+    "zones": 4,
+    "size_m": [
+      240,
+      240
+    ]
+  },
+  {
+    "id": "red_mesa",
+    "name": "Red Mesa",
+    "scene": "res://scenes/maps/red_mesa.tscn",
+    "description": "A tall mesa of highway overpass, mine, shipwreck beach and lighthouse. The river has fords on both sides.",
+    "zones": 4,
+    "size_m": [
+      160,
+      320
+    ]
+  },
+  {
+    "id": "frost_line",
+    "name": "Frost Line",
+    "scene": "res://scenes/maps/frost_line.tscn",
+    "description": "Snow cemeteries, a ruined town and an ice lake. A wall with one gate guards the first zone.",
+    "zones": 4,
+    "size_m": [
+      220,
+      280
+    ]
+  },
+  {
+    "id": "long_bridge",
+    "name": "Long Bridge",
+    "scene": "res://scenes/maps/long_bridge.tscn",
+    "description": "A wide river with one ford in the middle. Bridge crossing on the south bank, quarry and coastal battery north.",
+    "zones": 4,
+    "size_m": [
+      240,
+      200
+    ]
+  },
+  {
+    "id": "dust_bowl",
+    "name": "Dust Bowl",
+    "scene": "res://scenes/maps/dust_bowl.tscn",
+    "description": "A long dry valley of dirt. A wall with two gates crosses it under the first oil field.",
+    "zones": 4,
+    "size_m": [
+      200,
+      340
+    ]
+  },
+  {
+    "id": "cinder_valley",
+    "name": "Cinder Valley",
+    "scene": "res://scenes/maps/cinder_valley.tscn",
+    "description": "Trench lines, sandbag lanes, a desert outpost and a campsite in a narrow valley. A lake sits on the east side.",
+    "zones": 4,
+    "size_m": [
+      180,
+      240
+    ]
+  },
+  {
+    "id": "thornwood",
+    "name": "Thornwood",
+    "scene": "res://scenes/maps/thornwood.tscn",
+    "description": "A forest and swamp with thorn bushes. A wall with gates separates the forest from the farm.",
+    "zones": 4,
+    "size_m": [
+      240,
+      300
+    ]
+  },
+  {
+    "id": "signal_hill",
+    "name": "Signal Hill",
+    "scene": "res://scenes/maps/signal_hill.tscn",
+    "description": "A cemetery at the foot of a hill, a rail yard and windmills, with an observatory at the top.",
+    "zones": 4,
+    "size_m": [
+      220,
+      320
+    ]
+  },
+  {
+    "id": "lantern_coast",
+    "name": "Lantern Coast",
+    "scene": "res://scenes/maps/lantern_coast.tscn",
+    "description": "A shipwreck beach and a lake on the way inland, with a monastery and crossroads and trench lines at the top.",
+    "zones": 4,
+    "size_m": [
+      240,
+      280
+    ]
+  },
+  {
+    "id": "broken_rail",
+    "name": "Broken Rail",
+    "scene": "res://scenes/maps/broken_rail.tscn",
+    "description": "Old rail lines behind two walls. Gates in each wall force the attack through narrow lanes.",
+    "zones": 4,
+    "size_m": [
+      200,
+      300
+    ]
+  },
+  {
+    "id": "oakhollow",
+    "name": "Oakhollow",
+    "scene": "res://scenes/maps/oakhollow.tscn",
+    "description": "Oak woods, a market square and a boulder field. The first zone, jungle ruins, gives bonus troops.",
+    "zones": 4,
+    "size_m": [
+      180,
+      260
+    ]
+  },
+  {
+    "id": "ash_plateau",
+    "name": "Ash Plateau",
+    "scene": "res://scenes/maps/ash_plateau.tscn",
+    "description": "A flat plateau of ash cut by a river. Ruins, an oil field, a desert outpost and grain silos. Fords are the only way across.",
+    "zones": 4,
+    "size_m": [
+      240,
+      300
+    ]
+  },
+  {
+    "id": "glass_orchard",
+    "name": "Glass Orchard",
+    "scene": "res://scenes/maps/glass_orchard.tscn",
+    "description": "A bridge is the first crossing, a farm the second, with a swamp and a castle gatehouse beyond.",
+    "zones": 4,
+    "size_m": [
+      240,
+      300
+    ]
+  },
+  {
+    "id": "frostgate",
+    "name": "Frostgate",
+    "scene": "res://scenes/maps/frostgate.tscn",
+    "description": "A snow gate in a long wall. Bunkers and a spiral fort guard the gate, windmills and a village hold the top.",
+    "zones": 4,
+    "size_m": [
+      200,
+      300
+    ]
+  },
+  {
+    "id": "quarry_heights",
+    "name": "Quarry Heights",
+    "scene": "res://scenes/maps/quarry_heights.tscn",
+    "description": "Quarry pits above a river with two fords. Canyon, farmland maze and rock pass look down on the road.",
+    "zones": 4,
+    "size_m": [
+      220,
+      260
+    ]
+  },
+  {
+    "id": "stormbreak",
+    "name": "Stormbreak",
+    "scene": "res://scenes/maps/stormbreak.tscn",
+    "description": "A harbour at the south, a ruined town and a stone bridge in the middle, a bridge crossing on the north bank.",
+    "zones": 4,
+    "size_m": [
+      240,
+      240
+    ]
+  },
+  {
+    "id": "canyon_run",
+    "name": "Canyon Run",
+    "scene": "res://scenes/maps/canyon_run.tscn",
+    "description": "A long canyon run with a wall and two gates. A chokepoint gate sits at the top end.",
+    "zones": 4,
+    "size_m": [
+      160,
+      300
+    ]
+  },
+  {
+    "id": "sunken_road",
+    "name": "Sunken Road",
+    "scene": "res://scenes/maps/sunken_road.tscn",
+    "description": "A sunken road runs east to west past a stadium, a snow fort, trench lines and a village.",
+    "zones": 4,
+    "size_m": [
+      200,
+      240
+    ]
+  },
+  {
+    "id": "rustwater",
+    "name": "Rustwater",
+    "scene": "res://scenes/maps/rustwater.tscn",
+    "description": "A river of rust water behind a factory yard. Fords on both sides of the middle.",
+    "zones": 4,
+    "size_m": [
+      240,
+      320
+    ]
+  },
+  {
+    "id": "greyline",
+    "name": "Greyline",
+    "scene": "res://scenes/maps/greyline.tscn",
+    "description": "A grey coast with a shipwreck beach, a dam and a cliff edge. A wall with two gates cuts it in half.",
+    "zones": 4,
+    "size_m": [
+      180,
+      300
+    ]
+  },
+  {
+    "id": "hollow_bridge",
+    "name": "Hollow Bridge",
+    "scene": "res://scenes/maps/hollow_bridge.tscn",
+    "description": "A bridge over a river in a hollow, with a roadblock, field hospital and sandbag lanes on the far bank.",
+    "zones": 4,
+    "size_m": [
+      220,
+      280
+    ]
+  },
+  {
+    "id": "cliffside",
+    "name": "Cliffside",
+    "scene": "res://scenes/maps/cliffside.tscn",
+    "description": "A lighthouse on a cliff, an oil field below it and a rail yard by the wall. A school yard at the bottom.",
+    "zones": 4,
+    "size_m": [
+      180,
+      260
+    ]
+  },
+  {
+    "id": "pale_crossing",
+    "name": "Pale Crossing",
+    "scene": "res://scenes/maps/pale_crossing.tscn",
+    "description": "A pale river with fords near both banks. A village, chapel, airfield and substation guard the north.",
+    "zones": 4,
+    "size_m": [
+      200,
+      340
+    ]
+  },
+  {
+    "id": "bramble_ford",
+    "name": "Bramble Ford",
+    "scene": "res://scenes/maps/bramble_ford.tscn",
+    "description": "Four zones in a two-by-two block. A forest and a desert outpost face a ford with brambles; bunkers and a swamp chapel lie north of the river.",
+    "zones": 4,
+    "size_m": [
+      160,
+      252
+    ]
+  },
+  {
+    "id": "dry_wells",
+    "name": "Dry Wells",
+    "scene": "res://scenes/maps/dry_wells.tscn",
+    "description": "Orchard, trench lines, a graveyard chapel and container yard in a diamond. Dirt roads run between them.",
+    "zones": 4,
+    "size_m": [
+      240,
+      240
+    ]
+  }
+]

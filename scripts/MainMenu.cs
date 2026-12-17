@@ -3,12 +3,11 @@ using Godot;
 // =====================================================================================================
 // MainMenu — the first screen: New campaign (pick a map), Settings, Quit. Everything is built in code from
 // PixelTheme, so there is nothing to edit in the scene (scenes/MainMenu.tscn is just this script on a Control).
-// To add a map: add a line to Maps below.
+// The map list is read from data/map_catalog.json (tools/map_gen.py writes the generated entries).
 // =====================================================================================================
 public partial class MainMenu : Control
 {
-    private static readonly string[] MapNames = new string[] { "ATTACK (4 ZONES, 150 x 350 M)", "CROSSROADS (4 ZONES, 200 x 200 M)" };
-    private static readonly string[] MapScenes = new string[] { "res://scenes/Main.tscn", "res://scenes/Crossroads.tscn" };
+    private const string CatalogPath = "res://data/map_catalog.json";
 
     private Control _mainBox;
     private Control _mapBox;
@@ -66,24 +65,68 @@ public partial class MainMenu : Control
         return box;
     }
 
+    // The list scrolls (there are more maps than fit on screen). Each button shows the map's name, zone count
+    // and size; the description is its tooltip.
     private Control BuildMapBox()
     {
         VBoxContainer box = new VBoxContainer();
         box.AddChild(PixelTheme.MakeLabel("CHOOSE A MAP", 20, PixelTheme.Dim));
-        for (int i = 0; i < MapNames.Length; i++)
+        ScrollContainer scroll = new ScrollContainer();
+        scroll.CustomMinimumSize = new Vector2(600, 520);
+        scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        scroll.FollowFocus = true; // keyboard focus scrolls the list
+        VBoxContainer list = new VBoxContainer();
+        list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        list.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(list);
+        box.AddChild(scroll);
+        Godot.Collections.Array maps = ReadCatalog();
+        if (maps.Count == 0)
         {
+            list.AddChild(PixelTheme.MakeLabel("NO MAPS: data/map_catalog.json is missing or empty", 20, PixelTheme.Text));
+        }
+        for (int i = 0; i < maps.Count; i++)
+        {
+            Godot.Collections.Dictionary entry = (Godot.Collections.Dictionary)maps[i];
             MapButton button = new MapButton();
-            button.Text = MapNames[i];
-            button.ScenePath = MapScenes[i];
+            button.Text = MapLabel(entry);
+            button.TooltipText = entry["description"].AsString();
+            button.ScenePath = entry["scene"].AsString();
             button.Alignment = HorizontalAlignment.Left;
-            button.CustomMinimumSize = new Vector2(280, 36);
-            box.AddChild(button);
+            button.CustomMinimumSize = new Vector2(580, 36);
+            list.AddChild(button);
             if (i == 0) _firstMapButton = button;
         }
         Button backButton = PixelTheme.MakeButton("BACK");
         backButton.Pressed += ShowMainBox;
         box.AddChild(backButton);
         return box;
+    }
+
+    // Returns the catalog entries (an empty array if the file is missing or broken).
+    private static Godot.Collections.Array ReadCatalog()
+    {
+        FileAccess file = FileAccess.Open(CatalogPath, FileAccess.ModeFlags.Read);
+        if (file == null)
+        {
+            GD.PushError("Map catalog not found: " + CatalogPath);
+            return new Godot.Collections.Array();
+        }
+        Variant parsed = Json.ParseString(file.GetAsText());
+        if (parsed.VariantType != Variant.Type.Array)
+        {
+            GD.PushError("Map catalog is not a list: " + CatalogPath);
+            return new Godot.Collections.Array();
+        }
+        return parsed.AsGodotArray();
+    }
+
+    // For example "ATTACK   4 ZONES   150 x 350 M".
+    private static string MapLabel(Godot.Collections.Dictionary entry)
+    {
+        Godot.Collections.Array size = entry["size_m"].AsGodotArray();
+        return entry["name"].AsString().ToUpper() + "   " + entry["zones"].AsInt32() + " ZONES   "
+            + size[0].AsInt32() + " x " + size[1].AsInt32() + " M";
     }
 
     private void ShowMainBox()
@@ -98,7 +141,7 @@ public partial class MainMenu : Control
     {
         _mainBox.Visible = false;
         _mapBox.Visible = true;
-        _firstMapButton.GrabFocus();
+        if (_firstMapButton != null) _firstMapButton.GrabFocus();
     }
 
     private void ShowSettings()
