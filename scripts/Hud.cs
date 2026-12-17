@@ -21,7 +21,7 @@ public partial class Hud : CanvasLayer
     private Main _main;
     private SelectionManager _selection;
 
-    private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel, _pendingLabel;
+    private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel, _pendingLabel, _controlsLabel;
     private ProgressBar _objectiveBar;
     private StyleBoxFlat _objectiveBarFill;   // the coloured part of the progress bar
     private RichTextLabel _log;
@@ -44,6 +44,8 @@ public partial class Hud : CanvasLayer
         _objectiveLabel = GetNode<Label>("ObjectiveBox/Text");
         _objectiveBar = GetNode<ProgressBar>("ObjectiveBox/Bar");
         _objectiveBarFill = (StyleBoxFlat)_objectiveBar.GetThemeStylebox("fill");
+        _controlsLabel = GetNode<Label>("SidePanel/Box/Controls");
+        _controlsLabel.Text = KeyBindings.ControlsText();
         _selectionLabel = GetNode<Label>("SidePanel/Box/Selection");
         _pendingLabel = GetNode<Label>("SidePanel/Box/Pending");
         _log = GetNode<RichTextLabel>("SidePanel/Box/Log");
@@ -65,6 +67,7 @@ public partial class Hud : CanvasLayer
         GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += OnQuitPressed;
 
         GameLog.Added += OnLogLineAdded;
+        KeyBindings.Changed += OnKeyBindingsChanged;
     }
 
     // The start panel's text is the same on every map; the zone names and bonuses come from the map's
@@ -108,6 +111,13 @@ public partial class Hud : CanvasLayer
     public override void _ExitTree()
     {
         GameLog.Added -= OnLogLineAdded; // stop listening, or the old HUD would keep receiving lines
+        KeyBindings.Changed -= OnKeyBindingsChanged;
+    }
+
+    // A key was rebound in the settings menu: show the new keys in the CONTROLS section.
+    private void OnKeyBindingsChanged()
+    {
+        _controlsLabel.Text = KeyBindings.ControlsText();
     }
 
     // ---- Buttons and keys ----

@@ -50,6 +50,7 @@ public static class GameSettings
     private static void Save()
     {
         ConfigFile file = new ConfigFile();
+        file.Load(FilePath); // keep the other sections (the [keys] section belongs to KeyBindings)
         file.SetValue("display", "fullscreen", Fullscreen);
         file.SetValue("camera", "speed_percent", CameraSpeedPercent);
         file.Save(FilePath);

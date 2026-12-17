@@ -129,26 +129,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
-text = "Left click  -  select a soldier
-Left drag  -  box select
-Shift + click  -  add to selection
-Right click ground  -  move (no firing)
-Right click enemy  -  attack it
-Shift + any command  -  queue it after the current one
-Right drag / Arrow keys  -  pan camera
-Mouse wheel  -  zoom
-
-Q riflemen  W machine guns  E medics  -  select all
-
-Stance for selected soldiers:
-1  Defend (cover, dug in)   2  Advance (bounds)
-3  Rush (fast, exposed)      4  Capture zone
-S  Fire at will (stop)
-
-Point orders (then left click the point):
-A  attack-move   R  fall back   F  flank (Alt = other side)
-
-F3  -  debug view (behaviour, target lines)"
+text = "Keys are loaded from the settings menu."
 
 [node name="SelectionSeparator" type="HSeparator" parent="SidePanel/Box"]
 layout_mode = 2
