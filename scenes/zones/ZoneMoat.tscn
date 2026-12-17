@@ -501,16 +501,88 @@ color = Color(0.25, 0.45, 0.75, 1)
 
 [node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = -304
-offset_top = 384
+offset_top = 376
 offset_right = -208
-offset_bottom = 400
+offset_bottom = 408
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = 208
-offset_top = 384
+offset_top = 376
 offset_right = 304
-offset_bottom = 400
+offset_bottom = 408
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = -144
+offset_right = -144
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -96
+offset_top = -192
+offset_right = -64
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Sandbags4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = 112
+offset_right = -144
+offset_bottom = 144
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -96
+offset_top = 160
+offset_right = -64
+offset_bottom = 192
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Sandbags5" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 144
+offset_top = -144
+offset_right = 224
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 64
+offset_top = -192
+offset_right = 96
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Sandbags6" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 144
+offset_top = 112
+offset_right = 224
+offset_bottom = 144
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 64
+offset_top = 160
+offset_right = 96
+offset_bottom = 192
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Rubble" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -32
+offset_top = -80
+offset_right = 32
+offset_bottom = -48
+mouse_filter = 2
+color = Color(0.42, 0.4, 0.37, 1)

@@ -147,73 +147,73 @@ color = Color(0.5, 0.48, 0.44, 1)
 
 [node name="Sandbags" type="ColorRect" parent="Map/Obstacles" unique_id=1026525729 groups=["blocks_bullets"]]
 offset_left = 416.0
-offset_top = 3680.0
+offset_top = 3672
 offset_right = 544.0
-offset_bottom = 3696.0
+offset_bottom = 3704
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags2" type="ColorRect" parent="Map/Obstacles" unique_id=28570498 groups=["blocks_bullets"]]
 offset_left = 576.0
-offset_top = 3680.0
+offset_top = 3672
 offset_right = 704.0
-offset_bottom = 3696.0
+offset_bottom = 3704
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags3" type="ColorRect" parent="Map/Obstacles" unique_id=804172370 groups=["blocks_bullets"]]
 offset_left = 1616.0
-offset_top = 3680.0
+offset_top = 3672
 offset_right = 1744.0
-offset_bottom = 3696.0
+offset_bottom = 3704
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags4" type="ColorRect" parent="Map/Obstacles" unique_id=88088484 groups=["blocks_bullets"]]
 offset_left = 1776.0
-offset_top = 3680.0
+offset_top = 3672
 offset_right = 1904.0
-offset_bottom = 3696.0
+offset_bottom = 3704
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags5" type="ColorRect" parent="Map/Obstacles" unique_id=1335755841 groups=["blocks_bullets"]]
 offset_left = 288.0
-offset_top = 4544.0
+offset_top = 4536
 offset_right = 416.0
-offset_bottom = 4560.0
+offset_bottom = 4568
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags6" type="ColorRect" parent="Map/Obstacles" unique_id=149672499 groups=["blocks_bullets"]]
 offset_left = 1056.0
-offset_top = 4544.0
+offset_top = 4536
 offset_right = 1184.0
-offset_bottom = 4560.0
+offset_bottom = 4568
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags7" type="ColorRect" parent="Map/Obstacles" unique_id=1934737789 groups=["blocks_bullets"]]
 offset_left = 1184.0
-offset_top = 4544.0
+offset_top = 4536
 offset_right = 1312.0
-offset_bottom = 4560.0
+offset_bottom = 4568
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags8" type="ColorRect" parent="Map/Obstacles" unique_id=532720831 groups=["blocks_bullets"]]
 offset_left = 1056.0
-offset_top = 1472.0
+offset_top = 1464
 offset_right = 1152.0
-offset_bottom = 1488.0
+offset_bottom = 1496
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Sandbags9" type="ColorRect" parent="Map/Obstacles" unique_id=839781480 groups=["blocks_bullets"]]
 offset_left = 1952.0
-offset_top = 1472.0
+offset_top = 1464
 offset_right = 2080.0
-offset_bottom = 1488.0
+offset_bottom = 1496
 mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
