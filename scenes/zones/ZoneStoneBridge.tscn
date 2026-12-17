@@ -1,0 +1,93 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_wall.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_2.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_3.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_1.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bush.png" id="5"]
+
+[node name="ZoneStoneBridge" type="Node2D"]
+
+[node name="Water" type="ColorRect" parent="."]
+offset_left = -640
+offset_top = -128
+offset_right = -64
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water2" type="ColorRect" parent="."]
+offset_left = 64
+offset_top = -128
+offset_right = 320
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water3" type="ColorRect" parent="."]
+offset_left = 384
+offset_top = -128
+offset_right = 640
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="StoneWall" type="Sprite2D" parent="." groups=["blocks_vision", "blocks_bullets"]]
+position = Vector2(-192, -224)
+texture = ExtResource("1")
+
+[node name="StoneWall2" type="Sprite2D" parent="." groups=["blocks_vision", "blocks_bullets"]]
+position = Vector2(128, -224)
+texture = ExtResource("1")
+
+[node name="StoneWall3" type="Sprite2D" parent="." groups=["blocks_vision", "blocks_bullets"]]
+position = Vector2(-192, -352)
+texture = ExtResource("1")
+
+[node name="StoneWall4" type="Sprite2D" parent="." groups=["blocks_vision", "blocks_bullets"]]
+position = Vector2(128, -352)
+texture = ExtResource("1")
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -128
+offset_top = 64
+offset_right = -80
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 64
+offset_top = 64
+offset_right = 112
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = 96
+offset_right = -176
+offset_bottom = 128
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-320, -256)
+texture = ExtResource("2")
+
+[node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(288, -288)
+texture = ExtResource("3")
+
+[node name="Boulder3" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(320, 64)
+texture = ExtResource("4")
+
+[node name="Bush" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-384, 32)
+texture = ExtResource("5")
+
+[node name="Bush2" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(352, 128)
+texture = ExtResource("5")

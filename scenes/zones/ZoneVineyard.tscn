@@ -1,0 +1,940 @@
+[gd_scene format=3]
+
+
+[node name="ZoneVineyard" type="Node2D"]
+
+[node name="Hedge" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -480
+offset_right = -416
+offset_bottom = -448
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge2" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -416
+offset_top = -472
+offset_right = -384
+offset_bottom = -440
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge3" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -384
+offset_top = -464
+offset_right = -352
+offset_bottom = -432
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge4" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -352
+offset_top = -456
+offset_right = -320
+offset_bottom = -424
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge5" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -320
+offset_top = -440
+offset_right = -288
+offset_bottom = -408
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge6" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -288
+offset_top = -432
+offset_right = -256
+offset_bottom = -400
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge7" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -256
+offset_top = -424
+offset_right = -224
+offset_bottom = -392
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge8" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -224
+offset_top = -416
+offset_right = -192
+offset_bottom = -384
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge9" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -192
+offset_top = -408
+offset_right = -160
+offset_bottom = -376
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge10" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -160
+offset_top = -400
+offset_right = -128
+offset_bottom = -368
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge11" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -128
+offset_top = -392
+offset_right = -96
+offset_bottom = -360
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge12" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -96
+offset_top = -376
+offset_right = -64
+offset_bottom = -344
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge13" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -64
+offset_top = -368
+offset_right = -32
+offset_bottom = -336
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge14" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -32
+offset_top = -360
+offset_right = 0
+offset_bottom = -328
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge15" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 0
+offset_top = -352
+offset_right = 32
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge16" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 32
+offset_top = -344
+offset_right = 64
+offset_bottom = -312
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge17" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = -336
+offset_right = 96
+offset_bottom = -304
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge18" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 96
+offset_top = -328
+offset_right = 128
+offset_bottom = -296
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge19" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 128
+offset_top = -312
+offset_right = 160
+offset_bottom = -280
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge20" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 160
+offset_top = -304
+offset_right = 192
+offset_bottom = -272
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge21" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 192
+offset_top = -296
+offset_right = 224
+offset_bottom = -264
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge22" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 224
+offset_top = -288
+offset_right = 256
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge23" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 256
+offset_top = -280
+offset_right = 288
+offset_bottom = -248
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge24" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 288
+offset_top = -272
+offset_right = 320
+offset_bottom = -240
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge25" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 320
+offset_top = -264
+offset_right = 352
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge26" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 352
+offset_top = -248
+offset_right = 384
+offset_bottom = -216
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge27" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 384
+offset_top = -240
+offset_right = 416
+offset_bottom = -208
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge28" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 416
+offset_top = -232
+offset_right = 448
+offset_bottom = -200
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge29" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 448
+offset_top = -224
+offset_right = 480
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge30" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -416
+offset_right = -416
+offset_bottom = -384
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge31" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -416
+offset_top = -408
+offset_right = -384
+offset_bottom = -376
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge32" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -384
+offset_top = -400
+offset_right = -352
+offset_bottom = -368
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge33" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -352
+offset_top = -392
+offset_right = -320
+offset_bottom = -360
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge34" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -320
+offset_top = -376
+offset_right = -288
+offset_bottom = -344
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge35" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -288
+offset_top = -368
+offset_right = -256
+offset_bottom = -336
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge36" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -256
+offset_top = -360
+offset_right = -224
+offset_bottom = -328
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge37" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -224
+offset_top = -352
+offset_right = -192
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge38" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -192
+offset_top = -344
+offset_right = -160
+offset_bottom = -312
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge39" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -160
+offset_top = -336
+offset_right = -128
+offset_bottom = -304
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge40" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -128
+offset_top = -328
+offset_right = -96
+offset_bottom = -296
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge41" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -96
+offset_top = -312
+offset_right = -64
+offset_bottom = -280
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge42" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -64
+offset_top = -304
+offset_right = -32
+offset_bottom = -272
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge43" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -32
+offset_top = -296
+offset_right = 0
+offset_bottom = -264
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge44" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 0
+offset_top = -288
+offset_right = 32
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge45" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 32
+offset_top = -280
+offset_right = 64
+offset_bottom = -248
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge46" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = -272
+offset_right = 96
+offset_bottom = -240
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge47" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 96
+offset_top = -264
+offset_right = 128
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge48" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 128
+offset_top = -248
+offset_right = 160
+offset_bottom = -216
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge49" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 160
+offset_top = -240
+offset_right = 192
+offset_bottom = -208
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge50" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 192
+offset_top = -232
+offset_right = 224
+offset_bottom = -200
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge51" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 224
+offset_top = -224
+offset_right = 256
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge52" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 256
+offset_top = -216
+offset_right = 288
+offset_bottom = -184
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge53" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 288
+offset_top = -208
+offset_right = 320
+offset_bottom = -176
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge54" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 320
+offset_top = -200
+offset_right = 352
+offset_bottom = -168
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge55" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 352
+offset_top = -184
+offset_right = 384
+offset_bottom = -152
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge56" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 384
+offset_top = -176
+offset_right = 416
+offset_bottom = -144
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge57" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 416
+offset_top = -168
+offset_right = 448
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge58" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 448
+offset_top = -160
+offset_right = 480
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge59" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -352
+offset_right = -416
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge60" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -416
+offset_top = -344
+offset_right = -384
+offset_bottom = -312
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge61" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -384
+offset_top = -336
+offset_right = -352
+offset_bottom = -304
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge62" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -352
+offset_top = -328
+offset_right = -320
+offset_bottom = -296
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge63" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -320
+offset_top = -312
+offset_right = -288
+offset_bottom = -280
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge64" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -288
+offset_top = -304
+offset_right = -256
+offset_bottom = -272
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge65" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -256
+offset_top = -296
+offset_right = -224
+offset_bottom = -264
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge66" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -224
+offset_top = -288
+offset_right = -192
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge67" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -192
+offset_top = -280
+offset_right = -160
+offset_bottom = -248
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge68" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -160
+offset_top = -272
+offset_right = -128
+offset_bottom = -240
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge69" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -128
+offset_top = -264
+offset_right = -96
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge70" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -96
+offset_top = -248
+offset_right = -64
+offset_bottom = -216
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge71" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -64
+offset_top = -240
+offset_right = -32
+offset_bottom = -208
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge72" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -32
+offset_top = -232
+offset_right = 0
+offset_bottom = -200
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge73" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 0
+offset_top = -224
+offset_right = 32
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge74" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 32
+offset_top = -216
+offset_right = 64
+offset_bottom = -184
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge75" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = -208
+offset_right = 96
+offset_bottom = -176
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge76" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 96
+offset_top = -200
+offset_right = 128
+offset_bottom = -168
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge77" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 128
+offset_top = -184
+offset_right = 160
+offset_bottom = -152
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge78" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 160
+offset_top = -176
+offset_right = 192
+offset_bottom = -144
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge79" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 192
+offset_top = -168
+offset_right = 224
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge80" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 224
+offset_top = -160
+offset_right = 256
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge81" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 256
+offset_top = -152
+offset_right = 288
+offset_bottom = -120
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge82" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 288
+offset_top = -144
+offset_right = 320
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge83" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 320
+offset_top = -136
+offset_right = 352
+offset_bottom = -104
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge84" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 352
+offset_top = -120
+offset_right = 384
+offset_bottom = -88
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge85" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 384
+offset_top = -112
+offset_right = 416
+offset_bottom = -80
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge86" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 416
+offset_top = -104
+offset_right = 448
+offset_bottom = -72
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge87" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 448
+offset_top = -96
+offset_right = 480
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge88" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -288
+offset_right = -416
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge89" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -416
+offset_top = -280
+offset_right = -384
+offset_bottom = -248
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge90" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -384
+offset_top = -272
+offset_right = -352
+offset_bottom = -240
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge91" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -352
+offset_top = -264
+offset_right = -320
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge92" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -320
+offset_top = -248
+offset_right = -288
+offset_bottom = -216
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge93" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -288
+offset_top = -240
+offset_right = -256
+offset_bottom = -208
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge94" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -256
+offset_top = -232
+offset_right = -224
+offset_bottom = -200
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge95" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -224
+offset_top = -224
+offset_right = -192
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge96" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -192
+offset_top = -216
+offset_right = -160
+offset_bottom = -184
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge97" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -160
+offset_top = -208
+offset_right = -128
+offset_bottom = -176
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge98" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -128
+offset_top = -200
+offset_right = -96
+offset_bottom = -168
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge99" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -96
+offset_top = -184
+offset_right = -64
+offset_bottom = -152
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge100" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -64
+offset_top = -176
+offset_right = -32
+offset_bottom = -144
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge101" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -32
+offset_top = -168
+offset_right = 0
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge102" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 0
+offset_top = -160
+offset_right = 32
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge103" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 32
+offset_top = -152
+offset_right = 64
+offset_bottom = -120
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge104" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = -144
+offset_right = 96
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge105" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 96
+offset_top = -136
+offset_right = 128
+offset_bottom = -104
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge106" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 128
+offset_top = -120
+offset_right = 160
+offset_bottom = -88
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge107" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 160
+offset_top = -112
+offset_right = 192
+offset_bottom = -80
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge108" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 192
+offset_top = -104
+offset_right = 224
+offset_bottom = -72
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge109" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 224
+offset_top = -96
+offset_right = 256
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge110" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 256
+offset_top = -88
+offset_right = 288
+offset_bottom = -56
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge111" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 288
+offset_top = -80
+offset_right = 320
+offset_bottom = -48
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge112" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 320
+offset_top = -72
+offset_right = 352
+offset_bottom = -40
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge113" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 352
+offset_top = -56
+offset_right = 384
+offset_bottom = -24
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge114" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 384
+offset_top = -48
+offset_right = 416
+offset_bottom = -16
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge115" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 416
+offset_top = -40
+offset_right = 448
+offset_bottom = -8
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge116" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 448
+offset_top = -32
+offset_right = 480
+offset_bottom = 0
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 384
+offset_top = 64
+offset_right = 480
+offset_bottom = 128
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)

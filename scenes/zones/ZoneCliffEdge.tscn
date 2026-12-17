@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_3.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_4.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_1.png" id="3"]
+
+[node name="ZoneCliffEdge" type="Node2D"]
+
+[node name="Wall" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -640
+offset_top = -352
+offset_right = -48
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 48
+offset_top = -352
+offset_right = 640
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-275.2, -473.6)
+texture = ExtResource("1")
+
+[node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(369.6, -452.8)
+texture = ExtResource("1")
+
+[node name="Boulder3" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-409.6, -427.2)
+texture = ExtResource("1")
+
+[node name="Boulder4" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-344, -443.2)
+texture = ExtResource("2")
+
+[node name="Boulder5" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-201.6, -465.6)
+texture = ExtResource("1")
+
+[node name="Boulder6" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-25.6, -435.2)
+texture = ExtResource("3")
+
+[node name="Boulder7" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(416, -424)
+texture = ExtResource("1")
+
+[node name="Boulder8" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(147.2, -424)
+texture = ExtResource("3")
+
+[node name="Boulder9" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(244.8, -420.8)
+texture = ExtResource("2")
+
+[node name="Boulder10" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(192, -403.2)
+texture = ExtResource("3")

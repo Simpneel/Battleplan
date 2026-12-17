@@ -7,7 +7,7 @@
 
 [node name="ZoneWindmills" type="Node2D"]
 
-[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+[node name="Tower" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
 offset_left = -256
 offset_top = -192
 offset_right = -192
@@ -15,7 +15,7 @@ offset_bottom = -128
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
-[node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+[node name="Tower2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
 offset_left = 160
 offset_top = -288
 offset_right = 224
@@ -23,7 +23,7 @@ offset_bottom = -224
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
-[node name="Building3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+[node name="Tower3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
 offset_left = -96
 offset_top = -416
 offset_right = -32

@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+
+[node name="ZoneGrainSilos" type="Node2D"]
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -416
+offset_right = -352
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -288
+offset_top = -416
+offset_right = -224
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -160
+offset_top = -416
+offset_right = -96
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building4" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -32
+offset_top = -416
+offset_right = 32
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building5" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -288
+offset_right = -352
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building6" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -288
+offset_top = -288
+offset_right = -224
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building7" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -160
+offset_top = -288
+offset_right = -96
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building8" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -32
+offset_top = -288
+offset_right = 32
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Hedge" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -480
+offset_top = -96
+offset_right = -64
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge2" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = -96
+offset_right = 480
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 192
+offset_top = 128
+offset_right = 240
+offset_bottom = 160
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
