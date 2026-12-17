@@ -127,7 +127,7 @@ text = "CONTROLS"
 [node name="Controls" type="Label" parent="SidePanel/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 text = "Keys are loaded from the settings menu."
 
@@ -141,10 +141,10 @@ theme_override_font_sizes/font_size = 16
 text = "SELECTION"
 
 [node name="Selection" type="Label" parent="SidePanel/Box"]
-custom_minimum_size = Vector2(0, 112)
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "Nothing selected"
 autowrap_mode = 3
 
@@ -158,10 +158,10 @@ theme_override_font_sizes/font_size = 16
 text = "ORDERS"
 
 [node name="Pending" type="Label" parent="SidePanel/Box"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "Nothing selected"
 autowrap_mode = 3
 
@@ -178,8 +178,8 @@ text = "LOG"
 layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 2
-theme_override_font_sizes/normal_font_size = 12
-theme_override_font_sizes/bold_font_size = 12
+theme_override_font_sizes/normal_font_size = 14
+theme_override_font_sizes/bold_font_size = 14
 bbcode_enabled = true
 scroll_following = true
 selection_enabled = true
