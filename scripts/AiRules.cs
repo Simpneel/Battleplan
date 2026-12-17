@@ -11,6 +11,7 @@ using Godot;
 public partial class AiRules : Resource
 {
     [ExportGroup("Thinking")]
+    [Export] public bool NewBehavioursEnabled = true;   // master switch: off = the probe, flank, rush, lane, split and unattended-retake rules are skipped
     [Export] public float ThinkSeconds = 1f;            // squads re-evaluate their order this often
     [Export] public float MinSecondsInOrder = 5f;       // a new order is kept at least this long (stops flicker)
     [Export] public float ContactRadiusMeters = 45f;    // spotted enemies this close to a squad count as its contacts
@@ -42,10 +43,32 @@ public partial class AiRules : Resource
     [Export] public float PincerOffsetMeters = 22f;     // how far to the side the flank waypoint is
     [Export] public float RetakeRatio = 1.2f;           // retake a zone when the reserve is this many times the player soldiers near it
     [Export] public float RetakeDelaySeconds = 20f;     // ...once the player has held it this long
+    [Export] public float UnattendedRetakeDelaySeconds = 8f; // ...but only this long when no player soldier has been near it for PressureMemorySeconds
+    [Export] public int UnattendedRetakeMinSize = 4;    // an unattended retake needs a reserve this big...
+    // ...and fewer enemy soldiers at the zone than the reserve has. Effect: the enemy takes an empty zone without a fight, unseen by the player.
+    [Export] public bool SplitSmallestFirst = true;     // two fronts at once: send the reserve to the SMALLER one first (defeat in detail)
 
     [ExportGroup("Flank")]
     [Export] public float FlankFixSeconds = 10f;                                         // partner squad must be fighting this long first
     [Export(PropertyHint.Range, "0,1,0.05")] public float FlankAbortLoss10Seconds = 0.2f; // a flanking squad that loses this much falls back
+
+    [ExportGroup("Two sides")]
+    [Export(PropertyHint.Range, "0,1,0.05")] public float FlankSpreadThreshold = 0.6f; // contacts from two directions: 0 = all one side, 1 = opposite sides cancel out
+    [Export] public int FlankMinContacts = 4;           // fewer spotted enemies than this is not a flank
+    [Export] public float FlankSeconds = 3f;            // ...the spread must hold this long
+
+    [ExportGroup("Rush")]
+    [Export] public int RushMinContacts = 6;            // a rush needs at least this many spotted enemies near a holding squad
+    [Export] public float RushClosingMetersPerSecond = 3f; // ...closing on it at least this fast (a walking player is about 4 m/s)
+    [Export] public float RushSeconds = 2.5f;           // ...for this long
+    [Export] public float RushLaneRadiusMeters = 40f;   // Hold squads this close, and further from the player's start, ambush the lane
+
+    [ExportGroup("Probe")]
+    [Export] public float ProbeAfterSeconds = 75f;      // no enemy has spotted anything for this long: a Hold squad probes. 0 = off
+    [Export] public int ProbeScouts = 2;                // a probe is this many riflemen split off the squad (0 = the whole squad probes)
+    [Export] public float ProbeCooldownSeconds = 60f;   // at most one probe this often
+    [Export] public float ProbeStandoffMeters = 20f;    // a probe with no known contact walks to this far short of the player's start (inside vision)
+    [Export] public float ProbeHomeSeconds = 60f;       // a probe waits this long at its spot (no contact) before going back; also the longest it walks
 
     [ExportGroup("Reinforce")]
     [Export] public float ReinforceRatio = 2f;           // a squad asks for help when contacts exceed this x its size
@@ -106,5 +129,20 @@ public partial class AiRules : Resource
     public float CoverSearchPx
     {
         get { return CoverSearchMeters * Map.CellPx; }
+    }
+
+    public float RushClosingPx
+    {
+        get { return RushClosingMetersPerSecond * Map.CellPx; }
+    }
+
+    public float RushLaneRadiusPx
+    {
+        get { return RushLaneRadiusMeters * Map.CellPx; }
+    }
+
+    public float ProbeStandoffPx
+    {
+        get { return ProbeStandoffMeters * Map.CellPx; }
     }
 }

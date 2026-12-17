@@ -89,16 +89,28 @@ public static class SquadBrain
         float radiusSquared = rules.ContactRadiusPx * rules.ContactRadiusPx;
         int contacts = 0;
         Vector2 contactSum = Vector2.Zero;
+        Vector2 directionSum = Vector2.Zero; // unit vectors from the squad to each contact (for the flank check)
+        float nearestSquared = float.MaxValue;
+        Vector2 nearestContact = Vector2.Zero;
         foreach (Soldier other in Soldier.All)
         {
             if (other.IsEnemy == squad.IsEnemy) continue;
             if (!Combat.Spotted(other)) continue;
-            if (other.SimPos.DistanceSquaredTo(squad.Centre) > radiusSquared) continue;
+            float distanceSquared = other.SimPos.DistanceSquaredTo(squad.Centre);
+            if (distanceSquared > radiusSquared) continue;
             contacts++;
             contactSum += other.SimPos;
+            directionSum += (other.SimPos - squad.Centre).Normalized();
+            if (distanceSquared < nearestSquared)
+            {
+                nearestSquared = distanceSquared;
+                nearestContact = other.SimPos;
+            }
         }
         squad.Contacts = contacts;
         if (contacts > 0) squad.ContactCentre = contactSum / contacts; // otherwise keep the last known spot
+        if (contacts > 0) squad.NearestContact = nearestContact;
+        UpdateFlankAndRush(squad, rules, now, contacts, directionSum);
 
         if (engaged > 0)
         {
@@ -118,6 +130,49 @@ public static class SquadBrain
         bool fighting = squad.Order == SquadOrder.Assault || squad.Order == SquadOrder.Hold || squad.Order == SquadOrder.Ambush;
         squad.RequestingHelp = fighting && (squad.Contacts > rules.ReinforceRatio * squad.AliveCount
                                             || (squad.Strength < rules.ReinforceHelpStrength && engaged > 0));
+        // Enemies on two sides: ask for help even before it is losing (a squad already falling back does not).
+        if (squad.Flanked && squad.Order != SquadOrder.FallBack) squad.RequestingHelp = true;
+    }
+
+    // Two-sided contacts (flank detection) and fast closing contacts (rush detection), worked out once a second.
+    // Both only read numbers already at hand; no loop over soldiers here.
+    private static void UpdateFlankAndRush(Squad squad, AiRules rules, double now, int contacts, Vector2 directionSum)
+    {
+        if (!rules.NewBehavioursEnabled)
+        {
+            squad.Flanked = false;
+            squad.Rushing = false;
+            return;
+        }
+        if (contacts > 0) squad.FlankSpread = 1f - directionSum.Length() / contacts;
+
+        bool twoSided = contacts >= rules.FlankMinContacts && squad.FlankSpread >= rules.FlankSpreadThreshold;
+        if (!twoSided)
+        {
+            squad.FlankedSince = -1;
+            squad.Flanked = false;
+        }
+        else
+        {
+            if (squad.FlankedSince < 0) squad.FlankedSince = now;
+            if (now - squad.FlankedSince >= rules.FlankSeconds) squad.Flanked = true;
+        }
+
+        // Rush: only a Hold squad counts (a walking squad closes on contacts by its own movement).
+        float distance = -1;
+        if (contacts > 0) distance = squad.ContactCentre.DistanceTo(squad.Centre);
+        bool closingFast = squad.Order == SquadOrder.Hold && contacts >= rules.RushMinContacts
+                           && distance >= 0 && squad.LastContactDistance >= 0
+                           && squad.LastContactDistance - distance >= rules.RushClosingPx * rules.ThinkSeconds;
+        squad.LastContactDistance = distance;
+        if (!closingFast)
+        {
+            squad.RushSince = -1;
+            squad.Rushing = false;
+            return;
+        }
+        if (squad.RushSince < 0) squad.RushSince = now;
+        if (now - squad.RushSince >= rules.RushSeconds) squad.Rushing = true;
     }
 
     private static Squad FindByName(string name, bool isEnemy)
@@ -149,6 +204,10 @@ public static class SquadBrain
         }
 
         if (now - squad.OrderStartTime < rules.MinSecondsInOrder) return;
+        if (TryRushResponse(squad, main)) return;
+        if (TryFlankResponse(squad, main)) return;
+        if (TryLaneEnd(squad, main)) return;
+        if (TryRushLane(squad, main)) return;
         if (TryContestZone(squad, main, now)) return;
         if (TryReinforce(squad, main)) return;
 
@@ -161,6 +220,196 @@ public static class SquadBrain
             case SquadOrder.FallBack: ThinkFallBack(squad, main, now); break;
             case SquadOrder.Reinforce: ThinkReinforce(squad, main); break;
         }
+    }
+
+    // A holding squad that is being rushed falls back toward the next defence line. (Its arrival makes it a
+    // last stand, the same as any other fall back.)
+    private static bool TryRushResponse(Squad squad, Main main)
+    {
+        if (!squad.Rushing || squad.Order != SquadOrder.Hold || squad.LastStand) return false;
+        SwitchOrder(squad, main, SquadOrder.FallBack, "rushed by " + squad.Contacts + " players");
+        return true;
+    }
+
+    // Holding squads that are further from the player's start than a rushed squad and close to it ambush the lane:
+    // they hold fire until the rush reaches them.
+    private static bool TryRushLane(Squad squad, Main main)
+    {
+        if (squad.Order != SquadOrder.Hold || squad.Contacts > 0) return false;
+        Squad rushed = FindRushedSquadAhead(squad, main);
+        if (rushed == null) return false;
+        SwitchOrder(squad, main, SquadOrder.Ambush, "rush lane: " + rushed.Name + " is being rushed");
+        squad.LaneAmbush = true;
+        return true;
+    }
+
+    // A lane ambush goes back to Hold once no rushed squad is ahead of it any more.
+    private static bool TryLaneEnd(Squad squad, Main main)
+    {
+        if (!squad.LaneAmbush || squad.Order != SquadOrder.Ambush) return false;
+        if (FindRushedSquadAhead(squad, main) != null) return false;
+        SwitchOrder(squad, main, SquadOrder.Hold, "rush is over");
+        return true;
+    }
+
+    // A rushed squad near this one, on the same side and further forward (closer to the enemy's rally), or null.
+    private static Squad FindRushedSquadAhead(Squad squad, Main main)
+    {
+        AiRules rules = AiRules.Current;
+        float ownDistance = squad.Centre.DistanceTo(main.PlayerSpawn);
+        foreach (Squad other in Squads)
+        {
+            if (other == squad || !other.Rushing || other.IsEnemy != squad.IsEnemy) continue;
+            if (other.Centre.DistanceTo(squad.Centre) > rules.RushLaneRadiusPx) continue;
+            if (ownDistance <= other.Centre.DistanceTo(main.PlayerSpawn) + 10 * Map.CellPx) continue; // only squads behind it
+            return other;
+        }
+        return null;
+    }
+
+    // Contacts from two sides for a while: a holding squad re-picks its cover so it faces the enemy that is
+    // actually there, and every squad asks for help (see UpdateFlankAndRush). Logs once per flank.
+    private static bool TryFlankResponse(Squad squad, Main main)
+    {
+        if (!squad.Flanked)
+        {
+            squad.FlankReacted = false;
+            return false;
+        }
+        if (squad.FlankReacted) return false;
+        squad.FlankReacted = true;
+        if (squad.Order == SquadOrder.Ambush)
+        {
+            SwitchOrder(squad, main, SquadOrder.Hold, "enemies on two sides, opening fire");
+            return true;
+        }
+        if (squad.Order == SquadOrder.Hold)
+        {
+            AssignHoldSpots(squad, main);
+            Log(squad, "enemies on two sides: picks new cover, asks for help");
+            return false;
+        }
+        Log(squad, "enemies on two sides, asks for help");
+        return false;
+    }
+
+    // Time-pressure probe: a Hold squad walks toward the last known enemy contact (or toward the player's start)
+    // to find out where the player is. Called by EnemyStrategy. The squad goes home if it finds nothing.
+    // Returns false (and sends nothing) when no scouts could be split off.
+    public static bool StartProbe(Squad squad, Main main, Vector2 point, string reason)
+    {
+        Squad group = squad;
+        if (AiRules.Current.ProbeScouts > 0)
+        {
+            group = DetachScouts(squad);
+            if (group == squad) return false;
+        }
+        group.TargetPoint = point;
+        group.TargetIsZone = false;
+        group.HomePoint = squad.HoldPoint;
+        group.ProbeArrivedAt = -1;
+        SwitchOrder(group, main, SquadOrder.Assault, reason);
+        group.Probing = true;
+        return true;
+    }
+
+    // A name not used by any squad yet: "Scouts of Camp Garrison", then "Scouts of Camp Garrison 2", and so on.
+    private static string UniqueScoutName(string rootName)
+    {
+        string baseName = "Scouts of " + rootName;
+        string name = baseName;
+        int number = 2;
+        while (NameTaken(name))
+        {
+            name = baseName + " " + number;
+            number++;
+        }
+        return name;
+    }
+
+    private static bool NameTaken(string name)
+    {
+        foreach (Squad squad in Squads)
+        {
+            if (squad.Name == name) return true;
+        }
+        return false;
+    }
+
+    // Splits a few riflemen (or, if there are not enough, other non-medics) off a squad into a new scout squad
+    // that stays on the same side. The squad keeps its place and its health share is recalculated for both.
+    // Returns the squad itself when nobody can be split off.
+    private static Squad DetachScouts(Squad squad)
+    {
+        int wanted = AiRules.Current.ProbeScouts;
+        Squad scouts = new Squad();
+        scouts.Name = UniqueScoutName(squad.Name);
+        scouts.IsScout = true;
+        scouts.IsReserve = false;   // reserves are never probed, so a scout party is never a reserve
+        scouts.Committed = false;
+        scouts.IsEnemy = squad.IsEnemy;
+        scouts.Order = SquadOrder.Hold;
+        scouts.HoldPoint = squad.HoldPoint;
+        scouts.AreaRadiusPx = squad.AreaRadiusPx;
+        scouts.RallyPoint = squad.RallyPoint;
+        scouts.OrderStartTime = squad.OrderStartTime;
+
+        for (int pass = 0; pass < 2 && scouts.Members.Count < wanted; pass++)
+        {
+            for (int i = squad.Members.Count - 1; i >= 0 && scouts.Members.Count < wanted; i--)
+            {
+                if (squad.Members.Count <= 2) break; // the squad keeps at least two soldiers
+                Soldier soldier = squad.Members[i];
+                bool fits = pass == 0 ? soldier.Class == UnitClass.Rifleman : soldier.Class != UnitClass.Medic;
+                if (!fits) continue;
+                squad.Members.RemoveAt(i);
+                scouts.Members.Add(soldier);
+                soldier.Squad = scouts;
+            }
+        }
+        if (scouts.Members.Count == 0) return squad;
+
+        float health = 0;
+        Vector2 positionSum = Vector2.Zero;
+        foreach (Soldier soldier in scouts.Members)
+        {
+            health += soldier.Stats.MaxHealth;
+            positionSum += soldier.SimPos;
+        }
+        scouts.StartCount = scouts.Members.Count;
+        scouts.StartHealth = health;
+        scouts.Centre = positionSum / scouts.Members.Count;
+        squad.StartCount -= scouts.StartCount;
+        squad.StartHealth -= health;
+        Squads.Add(scouts);
+        return scouts;
+    }
+
+    // A probing squad: arrives, then holds where it found the enemy, or walks home after ProbeHomeSeconds.
+    private static void ThinkProbe(Squad squad, Main main, double now)
+    {
+        AiRules rules = AiRules.Current;
+        bool arrived = squad.FractionNear(squad.TargetPoint, 6 * Map.CellPx) >= 0.6f;
+        if (squad.Contacts > 0 && arrived)
+        {
+            squad.Probing = false;
+            squad.HoldPoint = squad.TargetPoint;
+            squad.AreaRadiusPx = 6 * Map.CellPx;
+            SwitchOrder(squad, main, SquadOrder.Hold, "probe found the enemy");
+            return;
+        }
+        if (arrived)
+        {
+            // No contact yet: wait at the spot for ProbeHomeSeconds before going back.
+            if (squad.ProbeArrivedAt < 0) squad.ProbeArrivedAt = now;
+            if (now - squad.ProbeArrivedAt < rules.ProbeHomeSeconds) return;
+        }
+        else if (now - squad.OrderStartTime <= rules.ProbeHomeSeconds) return; // still walking, within the limit
+
+        squad.ProbeArrivedAt = -1;
+        squad.Probing = false;
+        squad.HoldPoint = squad.HomePoint;
+        SwitchOrder(squad, main, SquadOrder.Hold, "probe found nothing, going back");
     }
 
     // A Hold or Ambush squad defends the capture zone next to its area: when a spotted enemy has stood in (or
@@ -220,9 +469,22 @@ public static class SquadBrain
     private static void ThinkAssault(Squad squad, Main main)
     {
         AiRules rules = AiRules.Current;
+        if (squad.Probing && ShouldFallBack(squad, rules.FallBackStrength))
+        {
+            // A hurt probe walks home instead of falling back, so it keeps its last stand for the real fight.
+            squad.Probing = false;
+            squad.HoldPoint = squad.HomePoint;
+            SwitchOrder(squad, main, SquadOrder.Hold, "probe was hurt, going back");
+            return;
+        }
         if (ShouldFallBack(squad, rules.FallBackStrength))
         {
             SwitchOrder(squad, main, SquadOrder.FallBack, "strength " + Percent(squad.Strength));
+            return;
+        }
+        if (squad.Probing)
+        {
+            ThinkProbe(squad, main, main.BattleTime);
             return;
         }
 
@@ -469,6 +731,8 @@ public static class SquadBrain
         squad.Order = order;
         squad.OrderStartTime = main.BattleTime;
         squad.CounterSince = -1;
+        if (order != SquadOrder.Assault) squad.Probing = false; // a probe is only an Assault; StartProbe sets it after this
+        squad.LaneAmbush = false;                              // TryRushLane sets it again after its SwitchOrder
         if (order == SquadOrder.Flank) squad.RouteIndex = 0;
 
         AssignOffsets(squad);
@@ -501,7 +765,9 @@ public static class SquadBrain
     private static void AssignHoldSpots(Squad squad, Main main)
     {
         Vector2 contactSpot = main.PlayerSpawn;
-        if (squad.Contacts > 0) contactSpot = squad.ContactCentre;
+        // Flanked: the average of two opposite groups points at nothing, so face the nearest enemy instead.
+        if (squad.Contacts > 0 && squad.Flanked) contactSpot = squad.NearestContact;
+        else if (squad.Contacts > 0) contactSpot = squad.ContactCentre;
         Vector2 towardEnemy = (contactSpot - squad.HoldPoint).Normalized();
         Vector2 shooterPoint = squad.HoldPoint + towardEnemy * 600f;
 
