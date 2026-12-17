@@ -139,7 +139,7 @@ public static class EnemyStrategy
     private static void TryProbe(Main main, double now)
     {
         AiRules rules = AiRules.Current;
-        if (rules.ProbeAfterSeconds <= 0) return;
+        if (!rules.NewBehavioursEnabled || rules.ProbeAfterSeconds <= 0) return;
         if (now - _lastContactTime < rules.ProbeAfterSeconds) return;
         if (now - _lastProbeTime < rules.ProbeCooldownSeconds) return;
         foreach (Squad squad in SquadBrain.Squads)
@@ -206,7 +206,7 @@ public static class EnemyStrategy
         {
             if (_pressure[z] - rules.DefenceWeight * defence[z] >= rules.MinPressure) threatened++;
         }
-        if (rules.SplitSmallestFirst && threatened >= 2) return ChooseSmallestThreat(main, defence);
+        if (rules.NewBehavioursEnabled && rules.SplitSmallestFirst && threatened >= 2) return ChooseSmallestThreat(main, defence);
 
         int best = -1;
         float bestNeed = rules.MinPressure;
@@ -251,7 +251,7 @@ public static class EnemyStrategy
         {
             // An unattended zone (no player soldier near it lately) is retaken sooner.
             float delay = rules.RetakeDelaySeconds;
-            if (_pressure[z] <= 0) delay = rules.UnattendedRetakeDelaySeconds;
+            if (rules.NewBehavioursEnabled && _pressure[z] <= 0) delay = rules.UnattendedRetakeDelaySeconds;
             if (_heldByPlayerSince[z] < 0 || now - _heldByPlayerSince[z] < delay) continue;
             if (squad.AliveCount < rules.RetakeRatio * _pressure[z]) continue;
             float distance = squad.Centre.DistanceTo(main.Zones[z].Position);

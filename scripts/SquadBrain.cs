@@ -128,6 +128,12 @@ public static class SquadBrain
     // Both only read numbers already at hand; no loop over soldiers here.
     private static void UpdateFlankAndRush(Squad squad, AiRules rules, double now, int contacts, Vector2 directionSum)
     {
+        if (!rules.NewBehavioursEnabled)
+        {
+            squad.Flanked = false;
+            squad.Rushing = false;
+            return;
+        }
         if (contacts > 0) squad.FlankSpread = 1f - directionSum.Length() / contacts;
 
         bool twoSided = contacts >= rules.FlankMinContacts && squad.FlankSpread >= rules.FlankSpreadThreshold;
@@ -262,11 +268,53 @@ public static class SquadBrain
     // to find out where the player is. Called by EnemyStrategy. The squad goes home if it finds nothing.
     public static void StartProbe(Squad squad, Main main, Vector2 point, string reason)
     {
-        squad.TargetPoint = point;
-        squad.TargetIsZone = false;
-        squad.HomePoint = squad.HoldPoint;
-        SwitchOrder(squad, main, SquadOrder.Assault, reason);
-        squad.Probing = true;
+        Squad group = squad;
+        if (AiRules.Current.ProbeScouts > 0) group = DetachScouts(squad);
+        group.TargetPoint = point;
+        group.TargetIsZone = false;
+        group.HomePoint = squad.HoldPoint;
+        SwitchOrder(group, main, SquadOrder.Assault, reason);
+        group.Probing = true;
+    }
+
+    // Splits a few riflemen (or, if there are not enough, other non-medics) off a squad into a new scout squad
+    // that stays on the same side. The squad keeps its place and its health share is recalculated for both.
+    // Returns the squad itself when nobody can be split off.
+    private static Squad DetachScouts(Squad squad)
+    {
+        int wanted = AiRules.Current.ProbeScouts;
+        Squad scouts = new Squad();
+        scouts.Name = "Scouts of " + squad.Name;
+        scouts.IsEnemy = squad.IsEnemy;
+        scouts.Order = SquadOrder.Hold;
+        scouts.HoldPoint = squad.HoldPoint;
+        scouts.AreaRadiusPx = squad.AreaRadiusPx;
+        scouts.RallyPoint = squad.RallyPoint;
+        scouts.OrderStartTime = squad.OrderStartTime;
+
+        for (int pass = 0; pass < 2 && scouts.Members.Count < wanted; pass++)
+        {
+            for (int i = squad.Members.Count - 1; i >= 0 && scouts.Members.Count < wanted; i--)
+            {
+                if (squad.Members.Count <= 2) break; // the squad keeps at least two soldiers
+                Soldier soldier = squad.Members[i];
+                bool fits = pass == 0 ? soldier.Class == UnitClass.Rifleman : soldier.Class != UnitClass.Medic;
+                if (!fits) continue;
+                squad.Members.RemoveAt(i);
+                scouts.Members.Add(soldier);
+                soldier.Squad = scouts;
+            }
+        }
+        if (scouts.Members.Count == 0) return squad;
+
+        float health = 0;
+        foreach (Soldier soldier in scouts.Members) health += soldier.Stats.MaxHealth;
+        scouts.StartCount = scouts.Members.Count;
+        scouts.StartHealth = health;
+        squad.StartCount -= scouts.StartCount;
+        squad.StartHealth -= health;
+        Squads.Add(scouts);
+        return scouts;
     }
 
     // A probing squad: arrives, then holds where it found the enemy, or walks home after ProbeHomeSeconds.

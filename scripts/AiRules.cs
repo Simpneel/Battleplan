@@ -11,6 +11,7 @@ using Godot;
 public partial class AiRules : Resource
 {
     [ExportGroup("Thinking")]
+    [Export] public bool NewBehavioursEnabled = true;   // master switch: off = the probe, flank, rush, lane, split and unattended-retake rules are skipped
     [Export] public float ThinkSeconds = 1f;            // squads re-evaluate their order this often
     [Export] public float MinSecondsInOrder = 5f;       // a new order is kept at least this long (stops flicker)
     [Export] public float ContactRadiusMeters = 45f;    // spotted enemies this close to a squad count as its contacts
@@ -62,6 +63,7 @@ public partial class AiRules : Resource
 
     [ExportGroup("Probe")]
     [Export] public float ProbeAfterSeconds = 75f;      // no enemy has spotted anything for this long: a Hold squad probes. 0 = off
+    [Export] public int ProbeScouts = 2;                // a probe is this many riflemen split off the squad (0 = the whole squad probes)
     [Export] public float ProbeCooldownSeconds = 60f;   // at most one probe this often
     [Export] public float ProbeStandoffMeters = 20f;    // a probe with no known contact walks to this far short of the player's start (inside vision)
     [Export] public float ProbeHomeSeconds = 60f;       // a probe that finds nothing goes back after this long
