@@ -8,11 +8,12 @@ using System.Collections.Generic;
 //   SENSE (only 5 times a second per soldier, spread out so not everyone thinks on the same tick):
 //     1. Spotting:  is an opponent looking at me? If so I'm "spotted" and the whole enemy team may shoot me.
 //     2. Targeting: pick who to shoot — the nearest spotted enemy, preferring one in range with no cover in the way.
-//     3. Movement:  Attack walks toward the target, Capture walks into the zone, the others stay put.
+//     3. Movement:  by stance: Rush walks toward the target (or the nearest zone to take), Capture walks to its
+//                   spot in the zone, Advance moves in bounds, Defend steps to cover, Fire at will stands still.
 //   ACT (every tick):
 //     If standing still with a target in range, fire a shot every ShotInterval seconds (machine guns: bursts).
 //     A shot is "hitscan": it is resolved the instant it is fired. If nothing that stops bullets is in the
-//     way, it hits with a chance (accuracy x cover x Hold) and then takes a flat BulletDamage off the
+//     way, it hits with a chance (accuracy x cover x action modifier) and then takes a flat BulletDamage off the
 //     target's own Health. A soldier whose Health reaches 0 dies on the spot.
 // Then: medics heal wounded soldiers every few seconds.
 //
@@ -262,9 +263,7 @@ public static class Combat
             if (nothingToChase)
             {
                 // Nobody spotted: run toward the nearest zone its side does not hold, until an enemy shows up.
-                Objective zone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
-                Vector2 spot = main.Map.NearestWalkable(zone.SpotFor(soldier.Serial, soldier.IsEnemy));
-                if (!soldier.IsMoving && soldier.SimPos.DistanceSquaredTo(spot) > 24 * 24) soldier.MoveTo(main.Map, spot);
+                WalkToZoneSpot(soldier, main);
             }
             else if (canShootFromHere)
             {
@@ -283,13 +282,7 @@ public static class Combat
         }
         else if (soldier.Behavior == Behavior.Capture)
         {
-            // Each soldier has its own spot on its side's half of the nearest zone its side does not hold yet. Walk there if more than 1.5 m away.
-            Objective zone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
-            Vector2 spot = main.Map.NearestWalkable(zone.SpotFor(soldier.Serial, soldier.IsEnemy));
-            if (!soldier.IsMoving && soldier.SimPos.DistanceSquaredTo(spot) > 24 * 24)
-            {
-                soldier.MoveTo(main.Map, spot);
-            }
+            WalkToZoneSpot(soldier, main);
         }
         else if (soldier.Behavior == Behavior.Advance)
         {
@@ -300,6 +293,24 @@ public static class Combat
             if (!soldier.DefendSpotChosen) ChooseDefendSpot(soldier, main);
         }
         // Fire at will and Hold don't move.
+    }
+
+    // Each soldier has its own spot on its side's half of the nearest zone its side does not hold yet.
+    // Walk there if standing still and more than 1.5 m away (used by Capture and by Rush with nobody spotted).
+    private static void WalkToZoneSpot(Soldier soldier, Main main)
+    {
+        Objective zone = main.NearestZoneToTake(soldier.SimPos, soldier.IsEnemy);
+        Vector2 spot = main.Map.NearestWalkable(zone.SpotFor(soldier.Serial, soldier.IsEnemy));
+        if (!soldier.IsMoving && soldier.SimPos.DistanceSquaredTo(spot) > 24 * 24) soldier.MoveTo(main.Map, spot);
+    }
+
+    // Bounding (used by Advance, the player's fall back and the AI's fall back and assault): a squad takes
+    // turns, half moves while the other half covers. This says which half (0 or 1) a member belongs to right
+    // now; the halves swap every boundSeconds. Each caller decides which half moves.
+    public static int BoundGroup(int memberNumber, double battleTime, float boundSeconds)
+    {
+        int swaps = (int)(battleTime / boundSeconds);
+        return (memberNumber + swaps) & 1;
     }
 
     private static bool IsWithin(Soldier soldier, float distancePx)
@@ -350,8 +361,7 @@ public static class Combat
         bool engaged = soldier.Target != null && soldier.TargetInRange && soldier.TargetClearShot;
         if (engaged)
         {
-            int movingHalf = (int)(main.BattleTime / rules.BoundSeconds) & 1;
-            if ((soldier.Serial & 1) != movingHalf)
+            if (BoundGroup(soldier.Serial, main.BattleTime, rules.BoundSeconds) == 1)
             {
                 if (soldier.IsMoving) soldier.Stop(); // this half covers the other half
                 return;
@@ -462,7 +472,7 @@ public static class Combat
     }
 
     // Chance (0 to 1) that one shot hits: the shooter's accuracy, reduced by the target's cover and by Hold.
-    // Public so the HUD and SelfCheck can use it.
+    // Public so the HUD can use it.
     public static float HitChance(UnitStats shooter, float coverModifier, float actionModifier)
     {
         return shooter.Accuracy * coverModifier * actionModifier;

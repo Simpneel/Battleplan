@@ -415,6 +415,8 @@ public static class SquadBrain
     // A Hold or Ambush squad defends the capture zone next to its area: when a spotted enemy has stood in (or
     // just beside) a zone its side does not hold for ContestSeconds, the squad assaults that zone.
     // It then goes back to Hold by itself once its side holds the zone (see ThinkAssault).
+    // Division of work with EnemyStrategy: this is the LOCAL defence (the squad whose area touches the zone
+    // acts at once); EnemyStrategy decides which waiting RESERVE squad goes to a zone that needs more help.
     private static bool TryContestZone(Squad squad, Main main, double now)
     {
         if (squad.Order != SquadOrder.Hold && squad.Order != SquadOrder.Ambush) return false;
@@ -751,7 +753,7 @@ public static class SquadBrain
     // Gives each member a fixed place in a square block (1.5 m apart) around wherever the squad is heading.
     private static void AssignOffsets(Squad squad)
     {
-        List<Vector2> slots = SelectionManager.FormationSlots(Vector2.Zero, squad.Members.Count);
+        List<Vector2> slots = Formations.FormationSlots(Vector2.Zero, squad.Members.Count);
         for (int i = 0; i < squad.Members.Count; i++)
         {
             squad.Members[i].AiOffset = slots[i];

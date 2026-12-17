@@ -59,20 +59,20 @@ public static class SoldierTree
         assaultMoves.Add(new ActAdvance());
 
         BtSelector root = new BtSelector();
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.FallBack, SquadOrder.FallBack)).Add(new ActFallBack()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.FallBack)).Add(new ActFallBack()));
         root.Add(new BtSequence().Add(new CondClass(UnitClass.Medic)).Add(new ActMedic()));
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Flank, SquadOrder.Flank)).Add(new ActFlank()));
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new CondHasClearShot()).Add(new ActBoundAssault()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Flank)).Add(new ActFlank()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault)).Add(new CondHasClearShot()).Add(new ActBoundAssault()));
         root.Add(new BtSequence().Add(new CondHasClearShot()).Add(new ActStand()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Flank)).Add(new ActRelocateFlank()));
         root.Add(new BtSequence().Add(new CondLone()).Add(new ActJoinSquad()));
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new CondWounded()).Add(new ActPullBack()));
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new ActSpread()));
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(assaultMoves));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault)).Add(new CondWounded()).Add(new ActPullBack()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault)).Add(new ActSpread()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault)).Add(assaultMoves));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new CondClass(UnitClass.MachineGunner)).Add(new ActPrepareOverwatch()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new CondWounded()).Add(new ActPullToMedic()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new ActGoToSpot()));
-        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Reinforce, SquadOrder.Reinforce)).Add(new ActReinforce()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Reinforce)).Add(new ActReinforce()));
         root.Add(new ActStand());
         return root;
     }
@@ -115,22 +115,23 @@ public static class SoldierTree
 
     // ---- Conditions ----
 
-    // True if the soldier's squad has one of these two orders (give the same order twice to test for one).
+    // True if the soldier's squad has any one of the listed orders.
     private class CondOrder : BtNode
     {
-        private readonly SquadOrder _first;
-        private readonly SquadOrder _second;
+        private readonly SquadOrder[] _orders;
 
-        public CondOrder(SquadOrder first, SquadOrder second)
+        public CondOrder(params SquadOrder[] orders)
         {
-            _first = first;
-            _second = second;
+            _orders = orders;
         }
 
         public override BtStatus Tick(Soldier soldier, Main main)
         {
             SquadOrder order = soldier.Squad.Order;
-            if (order == _first || order == _second) return BtStatus.Success;
+            for (int i = 0; i < _orders.Length; i++)
+            {
+                if (order == _orders[i]) return BtStatus.Success;
+            }
             return BtStatus.Failure;
         }
     }
@@ -212,8 +213,7 @@ public static class SoldierTree
         public override BtStatus Tick(Soldier soldier, Main main)
         {
             Squad squad = soldier.Squad;
-            int swaps = (int)(main.BattleTime / AiRules.Current.BoundSeconds);
-            int group = (soldier.SquadIndex + swaps) % 2;
+            int group = Combat.BoundGroup(soldier.SquadIndex, main.BattleTime, AiRules.Current.BoundSeconds);
             if (group == 0 && HasClearShot(soldier))
             {
                 if (soldier.IsMoving) soldier.Stop();
@@ -276,8 +276,7 @@ public static class SoldierTree
             if (soldier.Target == null) return BtStatus.Failure;
             // Close in, everyone stands and fires (bounding halves the shooters, so it is only used at range).
             if (soldier.SimPos.DistanceTo(soldier.Target.SimPos) <= rules.BoundMinRangeFraction * soldier.Stats.RangePx) return BtStatus.Failure;
-            int swaps = (int)(main.BattleTime / rules.AssaultBoundSeconds);
-            int group = (soldier.SquadIndex + swaps) % 2;
+            int group = Combat.BoundGroup(soldier.SquadIndex, main.BattleTime, rules.AssaultBoundSeconds);
             if (group == 0)
             {
                 if (soldier.IsMoving) soldier.Stop();

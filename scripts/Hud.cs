@@ -348,7 +348,7 @@ public partial class Hud : CanvasLayer
         {
             if (stanceCounts[i] == 0) continue;
             if (text != "") text += ", ";
-            text += stanceCounts[i] + " " + GameLog.BehaviorName((Behavior)i);
+            text += stanceCounts[i] + " " + Names.Behaviour((Behavior)i);
         }
         if (walking > 0)
         {
@@ -362,8 +362,8 @@ public partial class Hud : CanvasLayer
     {
         UnitStats stats = soldier.Stats;
 
-        string title = GameLog.ClassName(soldier.Class) + "  -  " + GameLog.BehaviorName(soldier.Behavior);
-        if (soldier.ManualMove) title = GameLog.ClassName(soldier.Class) + "  -  Walking to a spot";
+        string title = Names.Class(soldier.Class) + "  -  " + Names.Behaviour(soldier.Behavior);
+        if (soldier.ManualMove) title = Names.Class(soldier.Class) + "  -  Walking to a spot";
         else if (soldier.IsDugIn) title += " (dug in)";
         else if (soldier.Behavior == Behavior.Defend) title += " (taking cover)";
         else if (soldier.IsMoving) title += ", moving";
@@ -385,7 +385,7 @@ public partial class Hud : CanvasLayer
         if (soldier.Target != null && !soldier.Target.Dead)
         {
             float metres = soldier.SimPos.DistanceTo(soldier.Target.SimPos) / Map.CellPx;
-            target = GameLog.ClassName(soldier.Target.Class) + " at " + metres.ToString("0") + " m, ";
+            target = Names.Class(soldier.Target.Class) + " at " + metres.ToString("0") + " m, ";
             if (!soldier.TargetInRange) target += "out of range";
             else if (soldier.TargetClearShot) target += "clear shot (cover x" + soldier.TargetCover.ToString("0.##") + ")";
             else target += "blocked by cover";

@@ -56,9 +56,10 @@ public partial class Objective : Node2D
     private readonly List<int> _soldiersInside = new List<int>(); // reused every tick
     private Main _main;
 
-    public override void _Ready()
+    // Main.cs calls this once for every zone it finds, so the zone does not depend on where it sits in the scene tree.
+    public void SetMain(Main main)
     {
-        _main = GetParent().GetParent<Main>();
+        _main = main;
     }
 
     // Godot calls this every tick (after Main.cs has updated the soldier snapshot).
@@ -187,7 +188,7 @@ public partial class Objective : Node2D
 
     private static string SideLabel(Side side)
     {
-        return GameLog.SideName(side == Side.Enemy);
+        return Names.Side(side == Side.Enemy);
     }
 
     // The colour used for a side: green for friendly, red for enemy, light grey for nobody.

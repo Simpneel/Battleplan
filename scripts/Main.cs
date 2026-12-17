@@ -68,41 +68,44 @@ public partial class Main : Node2D
         }
     }
 
-    // Who won, or Side.None while the battle is still going.
-    public Side BattleWinner
+    // Who won, or Side.None while the battle is still going, and why (shown on the results screen).
+    // Worked out once at the start of every tick (and on Retreat) by UpdateResult, then only read.
+    public Side BattleWinner { get; private set; } = Side.None;
+    public string EndReason { get; private set; } = "";
+
+    // Checks the end conditions in order and stores the result together with its reason.
+    private void UpdateResult()
     {
-        get
-        {
-            if (Retreated) return Side.Enemy;
-            if (Zones.Count > 0 && ZonesHeldByPlayer == Zones.Count) return Side.Friendly;
-            if (EnemyPool <= 0 && Mission.PendingCount == 0) return Side.Friendly;
-            if (FriendlyPool <= 0) return Side.Enemy;
-            return Side.None;
-        }
+        if (Retreated) SetResult(Side.Enemy, "You retreated");
+        else if (Zones.Count > 0 && ZonesHeldByPlayer == Zones.Count) SetResult(Side.Friendly, "You captured all " + Zones.Count + " zones");
+        else if (EnemyPool <= 0 && Mission.PendingCount == 0) SetResult(Side.Friendly, "Enemy wiped out");
+        else if (FriendlyPool <= 0) SetResult(Side.Enemy, "Your forces were wiped out");
+        else SetResult(Side.None, "");
     }
 
-    // Why the battle ended, in words (shown on the results screen).
-    public string EndReason
+    private void SetResult(Side winner, string reason)
     {
-        get
-        {
-            if (Retreated) return "You retreated";
-            if (Zones.Count > 0 && ZonesHeldByPlayer == Zones.Count) return "You captured all " + Zones.Count + " zones";
-            if (EnemyPool <= 0 && Mission.PendingCount == 0) return "Enemy wiped out";
-            if (FriendlyPool <= 0) return "Your forces were wiped out";
-            return "";
-        }
+        BattleWinner = winner;
+        EndReason = reason;
     }
 
-    // Godot calls this once, after all the child nodes (Map, Zones, HUD...) are ready.
-    public override void _Ready()
+    // Forgets the state that the static classes keep between battles. Add every new static class that holds
+    // battle state here, or its old values leak into the next battle ("Play again" reloads the scene).
+    private void ResetStaticState()
     {
         Combat.Reset();
         SquadBrain.Reset();
         EnemyStrategy.Reset();
         PathQueue.Reset();
-        AiRules.Current = AiRulesFile; // null means "load the default file"
         GameLog.Reset();
+        Soldier.ResetSerials();
+        AiRules.Current = AiRulesFile; // null means "load the default file"
+    }
+
+    // Godot calls this once, after all the child nodes (Map, Zones, HUD...) are ready.
+    public override void _Ready()
+    {
+        ResetStaticState();
         Map = GetNode<Map>("Map");
         Bullets = GetNode<Bullets>("Bullets");
         Units = new UnitIndex((Vector2)Map.SizeCells * Map.CellPx);
@@ -114,6 +117,7 @@ public partial class Main : Node2D
         {
             Objective zone = child as Objective;
             if (zone == null) continue;
+            zone.SetMain(this);
             zone.FriendlySideDir = (PlayerSpawn - zone.Position).Normalized();
             Zones.Add(zone);
         }
@@ -123,7 +127,7 @@ public partial class Main : Node2D
         if (mission == null) mission = GD.Load<MissionScript>(MissionPath);
         Mission.Start(this, mission);
 
-        GameLog.Add("Planning: " + FriendlyStart + " vs " + EnemyStart + ". Set behaviours and orders, then press Start.");
+        GameLog.Add("Planning: " + FriendlyStart + " vs " + EnemyStart + ". Set stances and orders, then press Start.");
 
         // Planning phase: pause the battle. The camera, selection and HUD keep working because their
         // process_mode is set to "Always" in the scene.
@@ -136,7 +140,7 @@ public partial class Main : Node2D
     private void SpawnFriendlies(Vector2 centre, int count, int medics)
     {
         Node soldiersNode = GetNode("Soldiers");
-        List<Vector2> slots = SelectionManager.FormationSlots(centre, count);
+        List<Vector2> slots = Formations.FormationSlots(centre, count);
         for (int i = 0; i < count; i++)
         {
             Soldier friendly = new Soldier();
@@ -232,6 +236,7 @@ public partial class Main : Node2D
     {
         if (!Started || BattleWinner != Side.None) return;
         Retreated = true;
+        UpdateResult();
         GameLog.Add("Retreat ordered");
     }
 
@@ -239,6 +244,7 @@ public partial class Main : Node2D
     // before its children's, so this runs before the soldiers walk and before the zones count them.
     public override void _PhysicsProcess(double delta)
     {
+        if (BattleWinner == Side.None) UpdateResult(); // once decided, the result stays
         foreach (Soldier soldier in Soldier.All) soldier.BeginTick();
         Units.Snapshot(Soldier.All);
         Soldier.SeparateAll(Units, Map, (float)delta);

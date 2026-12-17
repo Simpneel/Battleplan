@@ -77,8 +77,8 @@ public static class GameLog
         if (friendlyDead + enemyDead == 0) return;
 
         string line = "Losses:";
-        if (friendlyDead > 0) line += " " + SideName(false) + " " + friendlyDead + " (" + DeathBreakdown(0) + ")";
-        if (enemyDead > 0) line += " " + SideName(true) + " " + enemyDead + " (" + DeathBreakdown(1) + ")";
+        if (friendlyDead > 0) line += " " + Names.Side(false) + " " + friendlyDead + " (" + DeathBreakdown(0) + ")";
+        if (enemyDead > 0) line += " " + Names.Side(true) + " " + enemyDead + " (" + DeathBreakdown(1) + ")";
         line += "  |  alive " + friendlyAlive + " vs " + enemyAlive;
         if (_healed[0] + _healed[1] > 0) line += "  |  healed " + _healed[0].ToString("0") + " / " + _healed[1].ToString("0") + " HP";
         Add(line);
@@ -125,40 +125,5 @@ public static class GameLog
         {
             Added(line);
         }
-    }
-
-    // ---- Small helpers that turn game values into readable words for log lines ----
-
-    public static string ClassName(UnitClass unitClass)
-    {
-        switch (unitClass)
-        {
-            case UnitClass.MachineGunner: return "machine gunner";
-            case UnitClass.Medic: return "medic";
-            default: return "rifleman";
-        }
-    }
-
-    public static string BehaviorName(Behavior behavior)
-    {
-        switch (behavior)
-        {
-            case Behavior.Hold: return "Hold position";
-            case Behavior.Attack: return "Rush";
-            case Behavior.Defend: return "Defend";
-            case Behavior.Advance: return "Advance";
-            case Behavior.Capture: return "Capture";
-            default: return "Fire at will";
-        }
-    }
-
-    // "Friendly" in green or "Enemy" in red.
-    public static string SideName(bool isEnemy)
-    {
-        if (isEnemy)
-        {
-            return "[color=#ff5a5a]Enemy[/color]";
-        }
-        return "[color=#7be04f]Friendly[/color]";
     }
 }

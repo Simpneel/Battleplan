@@ -81,7 +81,7 @@ public class MissionRunner
         for (int i = 0; i < spec.RouteMeters.Length; i++) squad.Route[i] = spec.RouteMeters[i] * Map.CellPx;
 
         Node soldiersNode = main.GetNode("Soldiers");
-        List<Vector2> slots = SelectionManager.FormationSlots(spec.SpawnMeters * Map.CellPx, count);
+        List<Vector2> slots = Formations.FormationSlots(spec.SpawnMeters * Map.CellPx, count);
         float health = 0;
         for (int i = 0; i < count; i++)
         {

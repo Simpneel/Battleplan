@@ -32,6 +32,12 @@ public partial class Soldier : Node2D
 
     private static int _nextSerial; // used to give every soldier its own number
 
+    // Main calls this when a battle starts, so serial numbers (and the capture spots chosen from them) are the same every battle.
+    public static void ResetSerials()
+    {
+        _nextSerial = 0;
+    }
+
     // ---- Who this soldier is ----
 
     public bool IsEnemy;
@@ -367,7 +373,7 @@ public partial class Soldier : Node2D
     }
 
     // Works out how hard each standing soldier should be pushed away from the standing soldiers around it.
-    // pushes[i] is for the soldier at index i in 'units'. Public so SelfCheck.cs can test it.
+    // pushes[i] is for the soldier at index i in 'units'.
     public static void ComputePushes(UnitIndex units, Vector2[] pushes)
     {
         for (int i = 0; i < units.Count; i++)

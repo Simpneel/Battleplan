@@ -27,11 +27,6 @@ using System.Collections.Generic;
 public partial class SelectionManager : Node2D
 {
     private const float DragThresholdPx = 4;   // mouse must move this far before a click becomes a box
-    private const float SlotSpacing = 24;      // 1.5 m between soldiers in the square spawn block
-    private const float StaggerSpacing = 32;   // 2 m between soldiers side by side in a walking formation
-    private const float StaggerRowGap = 28;    // 1.75 m between rows of a walking formation
-    private const int LineMaxSoldiers = 5;     // up to this many soldiers walk in one line
-    private const int WideBlockMaxSoldiers = 20; // up to this many walk in a wide block, more in a deeper one
 
     private const float MarkerSeconds = 0.6f;  // how long a right-click ring stays on screen
 
@@ -161,7 +156,7 @@ public partial class SelectionManager : Node2D
         PlayerOrder order = new PlayerOrder();
         order.Behavior = behavior;
         foreach (Soldier soldier in _selected) GiveOrder(soldier, order, queue);
-        GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "set to " + GameLog.BehaviorName(behavior));
+        GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "set to " + Names.Behaviour(behavior));
     }
 
     // ---- Select by class, and point orders (attack-move, fall back, flank) ----
@@ -210,9 +205,9 @@ public partial class SelectionManager : Node2D
         }
         if (soldier.Behavior == Behavior.Attack && soldier.AttackTarget != null && !soldier.AttackTarget.Dead)
         {
-            return "Attack a " + GameLog.ClassName(soldier.AttackTarget.Class);
+            return "Attack a " + Names.Class(soldier.AttackTarget.Class);
         }
-        return GameLog.BehaviorName(soldier.Behavior);
+        return Names.Behaviour(soldier.Behavior);
     }
 
     private static string QueuedOrderText(PlayerOrder order)
@@ -223,8 +218,8 @@ public partial class SelectionManager : Node2D
             if (order.FallingBack) return "Fall back to " + MetresText(order.Goal);
             return "Attack-move to " + MetresText(order.Goal);
         }
-        if (order.AttackTarget != null) return "Attack a " + GameLog.ClassName(order.AttackTarget.Class);
-        return GameLog.BehaviorName(order.Behavior);
+        if (order.AttackTarget != null) return "Attack a " + Names.Class(order.AttackTarget.Class);
+        return Names.Behaviour(order.Behavior);
     }
 
     private void SelectClass(UnitClass unitClass)
@@ -239,7 +234,7 @@ public partial class SelectionManager : Node2D
         {
             if (!soldier.IsEnemy && soldier.Class == unitClass) AddToSelection(soldier);
         }
-        GameLog.Add("Selected all " + GameLog.ClassName(unitClass) + "s (" + _selected.Count + " selected)");
+        GameLog.Add("Selected all " + Names.Class(unitClass) + "s (" + _selected.Count + " selected)");
     }
 
     private void StartPendingOrder(PendingOrder kind)
@@ -265,7 +260,7 @@ public partial class SelectionManager : Node2D
 
         bool queue = Input.IsKeyPressed(Key.Shift);
         Vector2 middle = GroupMiddle(_selected);
-        Vector2 forward = TravelDirection(_selected, point);
+        Vector2 forward = Formations.TravelDirection(_selected, point);
 
         if (kind == PendingOrder.Flank)
         {
@@ -300,14 +295,13 @@ public partial class SelectionManager : Node2D
     // sides or crosses the others' paths on the way round.
     private void IssueFlank(Vector2 waypoint, Vector2 target, Vector2 forward, bool queue)
     {
-        float groupSpeedPx = SlowestSpeedPx(_selected);
-        List<Vector2> waypointSlots = MoveFormationSlots(waypoint, _selected.Count, forward);
-        List<Vector2> targetSlots = MoveFormationSlots(target, _selected.Count, forward);
-        List<Soldier> notYetPlaced = new List<Soldier>(_selected);
+        float groupSpeedPx = Formations.SlowestSpeedPx(_selected);
+        List<Vector2> waypointSlots = Formations.MoveFormationSlots(waypoint, _selected.Count, forward);
+        List<Vector2> targetSlots = Formations.MoveFormationSlots(target, _selected.Count, forward);
+        List<Soldier> placed = Formations.SoldiersBySlot(_selected, waypointSlots);
         for (int i = 0; i < waypointSlots.Count; i++)
         {
-            Soldier soldier = ClosestTo(notYetPlaced, waypointSlots[i]);
-            notYetPlaced.Remove(soldier);
+            Soldier soldier = placed[i];
 
             PlayerOrder walk = new PlayerOrder();
             walk.IsMove = true;
@@ -327,12 +321,13 @@ public partial class SelectionManager : Node2D
     // Gives every selected soldier its own place in a formation around 'point' and an order to go there.
     private void IssuePointOrder(Vector2 point, Vector2 forward, PointOrderKind kind, bool queue)
     {
-        float groupSpeedPx = SlowestSpeedPx(_selected);
-        List<Soldier> notYetPlaced = new List<Soldier>(_selected);
-        foreach (Vector2 slot in MoveFormationSlots(point, notYetPlaced.Count, forward))
+        float groupSpeedPx = Formations.SlowestSpeedPx(_selected);
+        List<Vector2> slots = Formations.MoveFormationSlots(point, _selected.Count, forward);
+        List<Soldier> placed = Formations.SoldiersBySlot(_selected, slots);
+        for (int i = 0; i < slots.Count; i++)
         {
-            Soldier soldier = ClosestTo(notYetPlaced, slot);
-            notYetPlaced.Remove(soldier);
+            Soldier soldier = placed[i];
+            Vector2 slot = slots[i];
 
             PlayerOrder order = new PlayerOrder();
             if (kind == PointOrderKind.Walk)
@@ -495,125 +490,34 @@ public partial class SelectionManager : Node2D
             attackOrder.Behavior = Behavior.Attack;
             attackOrder.AttackTarget = enemy;
             foreach (Soldier soldier in _selected) GiveOrder(soldier, attackOrder, queue);
-            GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "attacking an enemy " + GameLog.ClassName(enemy.Class));
+            GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "attacking an enemy " + Names.Class(enemy.Class));
             return;
         }
 
         // Right-clicked the ground: walk there in a staggered formation facing the way the group travels,
         // at the pace of the slowest soldier so the group arrives together.
         AddMarker(point, false);
-        Vector2 forward = TravelDirection(_selected, point);
-        float groupSpeedPx = SlowestSpeedPx(_selected);
+        Vector2 forward = Formations.TravelDirection(_selected, point);
+        float groupSpeedPx = Formations.SlowestSpeedPx(_selected);
         GameLog.Add(_selected.Count + " soldier(s) " + QueueWord(queue) + "moving to (" + (point.X / Map.CellPx).ToString("0") + ", "
                     + (point.Y / Map.CellPx).ToString("0") + ") m");
 
-        List<Soldier> notYetPlaced = new List<Soldier>(_selected);
-        foreach (Vector2 slot in MoveFormationSlots(point, notYetPlaced.Count, forward))
+        // Each spot goes to the soldier closest to it, so soldiers don't cross over each other.
+        List<Vector2> slots = Formations.MoveFormationSlots(point, _selected.Count, forward);
+        List<Soldier> placed = Formations.SoldiersBySlot(_selected, slots);
+        for (int i = 0; i < slots.Count; i++)
         {
-            // Send the soldier closest to this spot, so soldiers don't cross over each other.
-            Soldier soldier = ClosestTo(notYetPlaced, slot);
-            notYetPlaced.Remove(soldier);
+            Soldier soldier = placed[i];
 
             PlayerOrder order = new PlayerOrder();
             order.IsMove = true;
-            order.Point = slot;
+            order.Point = slots[i];
             order.GroupSpeedPx = groupSpeedPx;
             GiveOrder(soldier, order, queue);
         }
 
         // While the game is paused (planning) no tick runs, so work out all the routes right now.
         if (GetTree().Paused) PathQueue.Process(_map, double.MaxValue);
-    }
-
-    private static Soldier ClosestTo(List<Soldier> soldiers, Vector2 point)
-    {
-        Soldier closest = soldiers[0];
-        foreach (Soldier soldier in soldiers)
-        {
-            if (soldier.SimPos.DistanceSquaredTo(point) < closest.SimPos.DistanceSquaredTo(point)) closest = soldier;
-        }
-        return closest;
-    }
-
-    // The direction a group will travel: from the middle of the group toward the clicked point (north if the
-    // click is right on top of the group).
-    private static Vector2 TravelDirection(List<Soldier> soldiers, Vector2 destination)
-    {
-        Vector2 middle = Vector2.Zero;
-        foreach (Soldier soldier in soldiers) middle += soldier.SimPos;
-        middle /= soldiers.Count;
-
-        Vector2 toDestination = destination - middle;
-        if (toDestination.Length() < 1f) return Vector2.Up;
-        return toDestination.Normalized();
-    }
-
-    private static float SlowestSpeedPx(List<Soldier> soldiers)
-    {
-        float slowest = soldiers[0].Stats.SpeedPx;
-        foreach (Soldier soldier in soldiers)
-        {
-            if (soldier.Stats.SpeedPx < slowest) slowest = soldier.Stats.SpeedPx;
-        }
-        return slowest;
-    }
-
-    // How many soldiers stand side by side. A small group makes one line; a bigger group a wide block;
-    // a large group a deeper block (width : depth is about 2.5 : 1 for up to 20 soldiers, 1.6 : 1 above that).
-    private static int ColumnsFor(int count)
-    {
-        if (count <= LineMaxSoldiers) return count;
-        if (count <= WideBlockMaxSoldiers) return Mathf.CeilToInt(Mathf.Sqrt(count * 2.5f));
-        return Mathf.CeilToInt(Mathf.Sqrt(count * 1.6f));
-    }
-
-    // Positions for a group walking somewhere: rows perpendicular to 'forward', every second row shifted half a
-    // step sideways (staggered, so nobody stands directly behind another), the last row centred. The block is
-    // centred on 'center'; row 0 is the front.
-    public static List<Vector2> MoveFormationSlots(Vector2 center, int count, Vector2 forward)
-    {
-        List<Vector2> slots = new List<Vector2>(count);
-        if (count <= 0) return slots;
-
-        int columns = ColumnsFor(count);
-        int rows = (count + columns - 1) / columns; // rounded up
-        Vector2 right = new Vector2(-forward.Y, forward.X);
-        float middleOfDepth = (rows - 1) * StaggerRowGap / 2;
-
-        for (int row = 0; row < rows; row++)
-        {
-            int soldiersInRow = Mathf.Min(columns, count - row * columns);
-            float stagger = StaggerSpacing / 4;
-            if (row % 2 == 1) stagger = -stagger;
-
-            for (int i = 0; i < soldiersInRow; i++)
-            {
-                float across = (i - (soldiersInRow - 1) / 2f) * StaggerSpacing + stagger;
-                float back = row * StaggerRowGap;
-                slots.Add(center + right * across + forward * (middleOfDepth - back));
-            }
-        }
-        return slots;
-    }
-
-    // A square block of 'count' positions centred on 'center', 1.5 m apart (used for spawning and AI squads).
-    public static List<Vector2> FormationSlots(Vector2 center, int count)
-    {
-        int columns = Mathf.CeilToInt(Mathf.Sqrt(count));
-        int rows = 0;
-        if (columns > 0) rows = (count + columns - 1) / columns; // rounded up
-
-        // Top-left slot, chosen so the block is centred on 'center'.
-        Vector2 topLeft = center - new Vector2(columns - 1, rows - 1) * SlotSpacing / 2;
-
-        List<Vector2> slots = new List<Vector2>(count);
-        for (int i = 0; i < count; i++)
-        {
-            int column = i % columns;
-            int row = i / columns;
-            slots.Add(topLeft + new Vector2(column, row) * SlotSpacing);
-        }
-        return slots;
     }
 
     // ---- Right-click rings ----

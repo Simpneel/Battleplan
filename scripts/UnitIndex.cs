@@ -73,7 +73,7 @@ public class UnitIndex
     }
 
     // Files every soldier into the square it stands in (the counting sort described at the top).
-    // Public so SelfCheck.cs can fill Pos by hand and test it.
+    //
     public void Build()
     {
         if (_soldiersBySquare.Length < Count)
