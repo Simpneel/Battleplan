@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+
+[node name="ZoneSubstation" type="Node2D"]
+
+[node name="Wall" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -480
+offset_right = 416
+offset_bottom = -448
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -96
+offset_right = -64
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 64
+offset_top = -96
+offset_right = 416
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall4" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -480
+offset_right = -384
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall5" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -288
+offset_right = -384
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall6" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 384
+offset_top = -480
+offset_right = 416
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -288
+offset_top = -384
+offset_right = -240
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -128
+offset_top = -384
+offset_right = -80
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 64
+offset_top = -384
+offset_right = 112
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building4" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 224
+offset_top = -384
+offset_right = 272
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -192
+offset_right = -192
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 96
+offset_top = -192
+offset_right = 160
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)

@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_3.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_1.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_2.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_4.png" id="4"]
+
+[node name="ZoneIceLake" type="Node2D"]
+
+[node name="Water" type="ColorRect" parent="."]
+offset_left = -640
+offset_top = -320
+offset_right = -96
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water2" type="ColorRect" parent="."]
+offset_left = 96
+offset_top = -320
+offset_right = 640
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-126.4, -440)
+texture = ExtResource("1")
+
+[node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(9.6, -384)
+texture = ExtResource("2")
+
+[node name="Boulder3" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-89.6, -456)
+texture = ExtResource("1")
+
+[node name="Boulder4" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-30.4, -472)
+texture = ExtResource("3")
+
+[node name="Boulder5" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(182.4, -459.2)
+texture = ExtResource("1")
+
+[node name="Boulder6" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-195.2, -459.2)
+texture = ExtResource("1")
+
+[node name="Boulder7" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(292.8, -384)
+texture = ExtResource("1")
+
+[node name="Boulder8" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-475.2, -476.8)
+texture = ExtResource("4")

@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+
+[node name="ZoneSchoolYard" type="Node2D"]
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -480
+offset_right = -96
+offset_bottom = -384
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -384
+offset_right = -320
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 192
+offset_top = -384
+offset_right = 416
+offset_bottom = -288
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -64
+offset_top = -256
+offset_right = 0
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 96
+offset_top = -288
+offset_right = 160
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Hedge" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -480
+offset_top = -64
+offset_right = -288
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge2" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -224
+offset_top = -64
+offset_right = 224
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge3" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 288
+offset_top = -64
+offset_right = 480
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)

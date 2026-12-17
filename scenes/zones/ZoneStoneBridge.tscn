@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_wall.png" id="1"]
+
+[node name="ZoneStoneBridge" type="Node2D"]
+
+[node name="Water" type="ColorRect" parent="."]
+offset_left = -640
+offset_top = -128
+offset_right = -64
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water2" type="ColorRect" parent="."]
+offset_left = 64
+offset_top = -128
+offset_right = 640
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="StoneWall" type="Sprite2D" parent="." groups=["blocks_vision", "blocks_bullets"]]
+position = Vector2(-192, -224)
+texture = ExtResource("1")
+
+[node name="StoneWall2" type="Sprite2D" parent="." groups=["blocks_vision", "blocks_bullets"]]
+position = Vector2(128, -224)
+texture = ExtResource("1")
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -128
+offset_top = 64
+offset_right = -80
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)

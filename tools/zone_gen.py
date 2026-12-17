@@ -434,6 +434,278 @@ def tunnel_mouths():
     return z
 
 
+# ---------- batch 2 ----------
+def observatory():
+    z = Z("ZoneObservatory")
+    ring(z, -18, -18, 18, 18, {"N": [(-3, 3)], "S": [(-3, 3)], "E": [(-10, -6)]})
+    z.bld(-8, -12, -2, -6)  # dome, north-west of the centre
+    z.crate(6, 4, 3, 2)
+    z.crate(-10, 6, 3, 2)
+    return z
+
+
+def castle_gatehouse():
+    z = Z("ZoneCastleGatehouse")
+    ring(z, -24, -16, 24, 20, {"N": [(-4, 4)], "S": [(-4, 4)], "W": [(-6, -2)], "E": [(2, 6)]})
+    z.bld(-10, 16, -4, 20)  # gate towers either side of the south gate
+    z.bld(4, 16, 10, 20)
+    z.crate(-12, -4, 3, 2)
+    z.crate(9, -6, 3, 2)
+    return z
+
+
+def vineyard():
+    z = Z("ZoneVineyard")
+    for i, y in enumerate((-30, -25, -20, -15, -10)):
+        gap = (-18, -14) if i % 2 == 0 else (14, 18)
+        row_x(z, "hedge", -30, 30, y, [gap])
+    z.bld(20, -4, 28, 2)  # farm shed
+    return z
+
+
+def stadium():
+    z = Z("ZoneStadium")
+    ring(z, -28, -24, 28, 22, {"N": [(-6, 6)], "S": [(-6, 6)], "W": [(-8, -4)], "E": [(4, 8)]}, "bag")
+    z.crate(-18, -14, 3, 2)
+    z.crate(14, -14, 3, 2)
+    return z
+
+
+def watchtower_ring():
+    z = Z("ZoneWatchtowerRing")
+    ring(z, -22, -22, 22, 8, {"N": [(-3, 3)], "S": [(-3, 3)], "W": [(-10, -6)], "E": [(6, 10)]}, "bag")
+    for x, y in [(-26, -26), (22, -26), (-26, 4), (22, 4)]:
+        z.bld(x, y, x + 4, y + 4)
+    return z
+
+
+def saline_flats():
+    z = Z("ZoneSalineFlats")
+    for x0, y0, x1, y1 in [(-30, -24, -22, -18), (16, -28, 26, -22), (-26, 4, -18, 8), (20, -6, 30, -2)]:
+        z.water(x0, y0, x1, y1)
+    scatter(z, (-30, -30, 30, 0), 6, ["boulder"])
+    return z
+
+
+def ice_lake():
+    z = Z("ZoneIceLake")
+    water_band(z, -40, 40, -20, -12, [(-6, 6)])
+    scatter(z, (-30, -30, 30, -22), 8, ["boulder"])
+    return z
+
+
+def crossroads_plus():
+    z = Z("ZoneCrossroadsPlus")
+    row_x(z, "wall", -28, -6, -14, [(-18, -14)])
+    row_x(z, "wall", 6, 28, -14, [(14, 18)])
+    row_x(z, "wall", -28, -6, 4, [(-18, -14)])
+    row_x(z, "wall", 6, 28, 4, [(14, 18)])
+    row_y(z, "wall", -14, -28, -18)
+    row_y(z, "wall", 14, -28, -18)
+    return z
+
+
+def hedge_labyrinth():
+    z = Z("ZoneHedgeLabyrinth")
+    for i, y in enumerate((-28, -22, -16, -10)):
+        gap = (-24, -20) if i % 2 == 0 else (20, 24)
+        row_x(z, "hedge", -30, 30, y, [gap])
+    row_y(z, "hedge", -12, -20, -12, [(-16, -14)])
+    row_y(z, "hedge", 10, -28, -20, [(-24, -22)])
+    return z
+
+
+def river_ferry():
+    z = Z("ZoneRiverFerry")
+    z.water(2, -34, 8, 6)  # river ends short of the centre and the strip
+    z.bag(-10, -4, 6, 2)   # ferry dock on the west bank
+    z.crate(-8, -10, 3, 2)
+    return z
+
+
+def ruined_cathedral():
+    z = Z("ZoneRuinedCathedral")
+    for x in (-18, -10, 10, 18):
+        for y in (-18, -8):
+            z.bld(x, y, x + 2, y + 2)  # pillars
+    row_x(z, "wall", -30, -20, -24, [])
+    row_x(z, "wall", 20, 30, -24, [])
+    row_y(z, "wall", -24, -30, -14, [(-24, -18)])
+    z.rubble(-6, -24, 5, 3)
+    return z
+
+
+def stone_bridge():
+    z = Z("ZoneStoneBridge")
+    water_band(z, -40, 40, -8, -2, [(-4, 4)])
+    z.stone(-12, -14)
+    z.stone(8, -14)
+    z.crate(-8, 4, 3, 2)
+    return z
+
+
+def salt_marsh():
+    z = Z("ZoneSaltMarsh")
+    rng = random.Random(z.name)
+    for i in range(12):
+        x = rng.uniform(-30, 26)
+        y = rng.uniform(-30, 4)
+        if math.hypot(x, y) < 13:
+            continue
+        z.water(round(x, 1), round(y, 1), round(x + rng.uniform(3, 6), 1), round(y + rng.uniform(2, 4), 1))
+    scatter(z, (-30, -30, 30, 4), 14, ["bush", "bush", "tree"])
+    return z
+
+
+def campsite():
+    z = Z("ZoneCampsite")
+    for x, y in [(-22, -22), (12, -24), (-20, -6), (14, -6)]:
+        ring(z, x, y, x + 8, y + 6, {"S": [(x + 3, x + 5)]}, "bag")
+    z.crate(-6, -22, 2, 2)
+    z.crate(4, -20, 2, 2)
+    return z
+
+
+def spiral_fort():
+    z = Z("ZoneSpiralFort")
+    ring(z, -26, -26, 26, 20, {"N": [(-3, 3)], "W": [(-18, -14)]})
+    ring(z, -12, -12, 12, 8, {"N": [(-3, 3)], "S": [(-3, 3)]})
+    return z
+
+
+def boulder_field():
+    z = Z("ZoneBoulderField")
+    scatter(z, (-34, -34, 34, 30), 45, ["boulder", "boulder", "bush"], keep_out=12)
+    return z
+
+
+def container_yard():
+    z = Z("ZoneContainerYard")
+    for y in (-28, -22, -16):
+        for x in (-30, -22, -14, 14, 22):
+            z.crate(x, y, 6, 2)
+    z.crate(-2, -22, 3, 2)
+    return z
+
+
+def cliff_edge():
+    z = Z("ZoneCliffEdge")
+    row_x(z, "wall", -40, 40, -22, [(-3, 3)])
+    scatter(z, (-32, -30, 32, -24), 10, ["boulder"])
+    return z
+
+
+def highway_overpass():
+    z = Z("ZoneHighwayOverpass")
+    z.bld(-14, -14, 14, -10)  # deck, road passes under it
+    z.bld(-12, -9, -10, -7)   # pillars
+    z.bld(10, -9, 12, -7)
+    row_x(z, "bag", -30, 30, -22, [(-4, 4)])
+    return z
+
+
+def school_yard():
+    z = Z("ZoneSchoolYard")
+    z.bld(-26, -30, -6, -24)
+    z.bld(-26, -24, -20, -10)
+    z.bld(12, -24, 26, -18)
+    z.crate(-4, -16, 4, 2)
+    z.crate(6, -18, 4, 2)
+    row_x(z, "hedge", -30, 30, -4, [(-18, -14), (14, 18)])
+    return z
+
+
+def field_hospital():
+    z = Z("ZoneFieldHospital")
+    for x in (-28, -18, 8, 18):
+        for y in (-22, -14):
+            z.bld(x, y, x + 8, y + 4)
+    row_x(z, "bag", -30, 30, -6, [(-6, 6)])
+    return z
+
+
+def substation():
+    z = Z("ZoneSubstation")
+    ring(z, -26, -30, 26, -4, {"S": [(-4, 4)], "W": [(-22, -18)]})
+    for x in (-18, -8, 4, 14):
+        z.bld(x, -24, x + 3, -20)
+    z.crate(-16, -12, 4, 2)
+    z.crate(6, -12, 4, 2)
+    return z
+
+
+def step_temple():
+    z = Z("ZoneStepTemple")
+    ring(z, -24, -24, 24, 20, {"N": [(-4, 4)], "S": [(-4, 4)], "W": [(-16, -12)], "E": [(12, 16)]}, "bag")
+    ring(z, -14, -14, 14, 8, {"N": [(-3, 3)], "S": [(-3, 3)]}, "bag")
+    z.bld(-10, -10, -6, -6)
+    return z
+
+
+def grain_silos():
+    z = Z("ZoneGrainSilos")
+    bld_grid(z, -26, -26, 4, 2, 4, 4, 4, 4)
+    row_x(z, "hedge", -30, 30, -6, [(-4, 4)])
+    z.crate(12, 8, 3, 2)
+    return z
+
+
+def coastal_battery():
+    z = Z("ZoneCoastalBattery")
+    water_band(z, -40, 40, -34, -30, [(-6, 6)])
+    for x in (-18, 10):
+        z.bld(x, -26, x + 8, -22)
+    row_x(z, "bag", -22, -14, -16, [])
+    row_x(z, "bag", 8, 20, -16, [])
+    return z
+
+
+def reedbed():
+    z = Z("ZoneReedbed")
+    z.water(-36, -6, -26, -2)
+    z.water(24, -10, 36, -6)
+    scatter(z, (-32, -30, 32, 8), 40, ["bush", "bush", "bush", "tree"])
+    return z
+
+
+def swamp_chapel():
+    z = Z("ZoneSwampChapel")
+    z.water(-30, -22, -6, -16)  # channel with a gap in the middle
+    z.water(6, -22, 30, -16)
+    z.bld(-4, -32, 4, -26)
+    scatter(z, (-30, -30, 30, 4), 18, ["tree", "bush"])
+    return z
+
+
+def rock_pass():
+    z = Z("ZoneRockPass")
+    for x, y, i in [(-20, -20, 1), (-16, -14, 2), (-22, -8, 3), (-18, -2, 4), (16, -22, 2), (20, -14, 3), (14, -6, 1), (18, 2, 4)]:
+        z.boulder(x, y, i)
+    z.rubble(-12, -22, 4, 3)
+    z.wall(-6, -10, -4, -6)
+    return z
+
+
+def chokepoint_gate():
+    z = Z("ZoneChokepointGate")
+    row_x(z, "wall", -30, 30, -6, [(-3, 3)])
+    row_x(z, "wall", -30, 30, -18, [(10, 14)])
+    z.crate(-8, -12, 3, 2)
+    z.crate(4, -12, 3, 2)
+    return z
+
+
+def dune_checkpoint():
+    z = Z("ZoneDuneCheckpoint")
+    for x, y in [(-24, -16), (20, -18), (-24, -2), (22, -4)]:
+        z.boulder(x, y, 4)
+    row_x(z, "bag", -8, 8, -20, [(-2, 2)])
+    z.bld(-10, -12, -6, -8)
+    z.bld(6, -12, 10, -8)
+    scatter(z, (-30, -30, 30, -4), 10, ["boulder", "bush"])
+    return z
+
+
 # (file name, theme, builder). Only these names are written by "write".
 NEW_ZONES = [
     ("ZoneDesertOutpost", "Desert outpost", desert_outpost),
@@ -461,6 +733,36 @@ NEW_ZONES = [
     ("ZoneOrchard", "Orchard", orchard),
     ("ZoneFactory", "Factory", factory),
     ("ZoneTunnelMouths", "Tunnel mouths", tunnel_mouths),
+    ("ZoneObservatory", "Observatory", observatory),
+    ("ZoneCastleGatehouse", "Castle gatehouse", castle_gatehouse),
+    ("ZoneVineyard", "Vineyard", vineyard),
+    ("ZoneStadium", "Stadium", stadium),
+    ("ZoneWatchtowerRing", "Watchtower ring", watchtower_ring),
+    ("ZoneSalineFlats", "Saline flats", saline_flats),
+    ("ZoneIceLake", "Ice lake", ice_lake),
+    ("ZoneCrossroadsPlus", "Crossroads plus", crossroads_plus),
+    ("ZoneHedgeLabyrinth", "Hedge labyrinth", hedge_labyrinth),
+    ("ZoneRiverFerry", "River ferry", river_ferry),
+    ("ZoneRuinedCathedral", "Ruined cathedral", ruined_cathedral),
+    ("ZoneStoneBridge", "Stone bridge", stone_bridge),
+    ("ZoneSaltMarsh", "Salt marsh", salt_marsh),
+    ("ZoneCampsite", "Campsite", campsite),
+    ("ZoneSpiralFort", "Spiral fort", spiral_fort),
+    ("ZoneBoulderField", "Boulder field", boulder_field),
+    ("ZoneContainerYard", "Container yard", container_yard),
+    ("ZoneCliffEdge", "Cliff edge", cliff_edge),
+    ("ZoneHighwayOverpass", "Highway overpass", highway_overpass),
+    ("ZoneSchoolYard", "School yard", school_yard),
+    ("ZoneFieldHospital", "Field hospital", field_hospital),
+    ("ZoneSubstation", "Substation", substation),
+    ("ZoneStepTemple", "Step temple", step_temple),
+    ("ZoneGrainSilos", "Grain silos", grain_silos),
+    ("ZoneCoastalBattery", "Coastal battery", coastal_battery),
+    ("ZoneReedbed", "Reedbed", reedbed),
+    ("ZoneSwampChapel", "Swamp chapel", swamp_chapel),
+    ("ZoneRockPass", "Rock pass", rock_pass),
+    ("ZoneChokepointGate", "Chokepoint gate", chokepoint_gate),
+    ("ZoneDuneCheckpoint", "Dune checkpoint", dune_checkpoint),
 ]
 
 # The nine zones already in the repo: never written here, themes only for the manifest.
