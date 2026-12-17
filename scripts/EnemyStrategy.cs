@@ -113,7 +113,7 @@ public static class EnemyStrategy
         foreach (Squad squad in SquadBrain.Squads)
         {
             if (!squad.IsReserve || squad.Committed || squad.AliveCount == 0) continue;
-            int zone = ChooseZoneToRetake(main, squad, now);
+            int zone = ChooseZoneToRetake(main, squad, now, defence);
             if (zone >= 0) Dispatch(squad, main, zone, "retaking", defence[zone], now);
         }
 
@@ -156,8 +156,8 @@ public static class EnemyStrategy
             Vector2 towardSquad = (chosen.Centre - main.PlayerSpawn).Normalized();
             target = main.PlayerSpawn + towardSquad * rules.ProbeStandoffPx;
         }
+        if (!SquadBrain.StartProbe(chosen, main, target, "probe: no enemy spotted for " + (now - _lastContactTime).ToString("0") + " s")) return;
         _lastProbeTime = now;
-        SquadBrain.StartProbe(chosen, main, target, "probe: no enemy spotted for " + (now - _lastContactTime).ToString("0") + " s");
     }
 
     // The Hold squad nearest the player's start that is not in contact and has at least 3 soldiers.
@@ -168,6 +168,7 @@ public static class EnemyStrategy
         foreach (Squad squad in SquadBrain.Squads)
         {
             if (squad.Order != SquadOrder.Hold || squad.Contacts > 0 || squad.AliveCount < 3 || squad.Probing) continue;
+            if (squad.IsReserve || squad.IsScout || squad.LaneAmbush) continue; // reserves wait for orders; scouts are already out
             float distance = squad.Centre.DistanceTo(point);
             if (distance < bestDistance)
             {
@@ -242,16 +243,22 @@ public static class EnemyStrategy
 
     // A zone the player has held for RetakeDelaySeconds, if the squad is RetakeRatio times the player soldiers
     // known to be near it. The closest such zone to the squad wins. Returns -1 if none.
-    private static int ChooseZoneToRetake(Main main, Squad squad, double now)
+    private static int ChooseZoneToRetake(Main main, Squad squad, double now, float[] defence)
     {
         AiRules rules = AiRules.Current;
         int best = -1;
         float bestDistance = float.MaxValue;
         for (int z = 0; z < main.Zones.Count; z++)
         {
-            // An unattended zone (no player soldier near it lately) is retaken sooner.
+            // An unattended zone (no player soldier near it lately) is retaken sooner, but only by a big enough
+            // reserve that the zone's enemy defenders are fewer than the reserve. Effect: the enemy takes empty
+            // zones without a fight, which the player cannot see.
             float delay = rules.RetakeDelaySeconds;
-            if (rules.NewBehavioursEnabled && _pressure[z] <= 0) delay = rules.UnattendedRetakeDelaySeconds;
+            if (rules.NewBehavioursEnabled && _pressure[z] <= 0)
+            {
+                if (squad.AliveCount < rules.UnattendedRetakeMinSize || defence[z] >= squad.AliveCount) continue;
+                delay = rules.UnattendedRetakeDelaySeconds;
+            }
             if (_heldByPlayerSince[z] < 0 || now - _heldByPlayerSince[z] < delay) continue;
             if (squad.AliveCount < rules.RetakeRatio * _pressure[z]) continue;
             float distance = squad.Centre.DistanceTo(main.Zones[z].Position);

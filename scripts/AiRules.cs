@@ -44,6 +44,8 @@ public partial class AiRules : Resource
     [Export] public float RetakeRatio = 1.2f;           // retake a zone when the reserve is this many times the player soldiers near it
     [Export] public float RetakeDelaySeconds = 20f;     // ...once the player has held it this long
     [Export] public float UnattendedRetakeDelaySeconds = 8f; // ...but only this long when no player soldier has been near it for PressureMemorySeconds
+    [Export] public int UnattendedRetakeMinSize = 4;    // an unattended retake needs a reserve this big...
+    // ...and fewer enemy soldiers at the zone than the reserve has. Effect: the enemy takes an empty zone without a fight, unseen by the player.
     [Export] public bool SplitSmallestFirst = true;     // two fronts at once: send the reserve to the SMALLER one first (defeat in detail)
 
     [ExportGroup("Flank")]
@@ -66,7 +68,7 @@ public partial class AiRules : Resource
     [Export] public int ProbeScouts = 2;                // a probe is this many riflemen split off the squad (0 = the whole squad probes)
     [Export] public float ProbeCooldownSeconds = 60f;   // at most one probe this often
     [Export] public float ProbeStandoffMeters = 20f;    // a probe with no known contact walks to this far short of the player's start (inside vision)
-    [Export] public float ProbeHomeSeconds = 60f;       // a probe that finds nothing goes back after this long
+    [Export] public float ProbeHomeSeconds = 60f;       // a probe waits this long at its spot (no contact) before going back; also the longest it walks
 
     [ExportGroup("Reinforce")]
     [Export] public float ReinforceRatio = 2f;           // a squad asks for help when contacts exceed this x its size

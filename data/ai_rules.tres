@@ -34,6 +34,7 @@ PincerOffsetMeters = 22.0
 RetakeRatio = 1.2
 RetakeDelaySeconds = 20.0
 UnattendedRetakeDelaySeconds = 8.0
+UnattendedRetakeMinSize = 4
 SplitSmallestFirst = true
 FlankSpreadThreshold = 0.6
 FlankMinContacts = 4

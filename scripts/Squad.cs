@@ -70,6 +70,10 @@ public class Squad
     public float LastContactDistance = -1; // distance from centre to contacts last second, or -1 when none
     public double RushSince = -1;      // when the contacts first started closing fast, or -1
     public bool Rushing;               // a Hold squad is being rushed (many contacts closing fast)
+    public bool IsScout;               // split off from another squad by a probe (never probed again)
+    public bool LaneAmbush;            // Ambush set because a nearby squad is being rushed: back to Hold when the rush ends
+    public double ProbeArrivedAt = -1; // probe: when it reached its spot (waits ProbeHomeSeconds there), or -1
+    public Vector2 NearestContact;     // the spotted enemy nearest the squad (used when flanked)
 
     private readonly float[] _strengthHistory = new float[10]; // the last 10 once-a-second strengths
     private int _historyIndex;
