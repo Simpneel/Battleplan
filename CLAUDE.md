@@ -1,6 +1,6 @@
 # Battleplan
 
-Godot 4.7.2 (.NET), C#. 2D top-down tactical RTS prototype. Windows. Solo developer (the user), full autonomy. This file is the main spec. Design write-ups for bigger features live in `docs/superpowers/specs/` and a ranked clean-up list in `docs/reassessment-2026-12-17.md`.
+Godot 4.7.2 (.NET), C#. 2D top-down tactical RTS prototype. Windows. Solo developer (the user), full autonomy. This file is the main spec. Design write-ups for bigger features live in `docs/superpowers/specs/` and a ranked clean-up list in `docs/reassessment-2026-12-17.md`. `docs/` is git-ignored (local to this machine only, by the user's choice on 2026-12-17): never `git add` it, and do not rely on it existing in a fresh clone.
 
 ## Vision (decided 2026-12-16)
 Incremental top-down pixel RTS (replay battles, meta upgrades carry over; soldiers do not). Alpha = single-player campaign, 3-5 maps, 50-80+ soldiers in squads, defend and attack objectives, difficulty levels from entry-level to extremely hard. Multiplayer and a roguelike mode come after gold. Target gold: about mid-March 2027. Not built yet: the player's squad layer (stances and orders work on any selection), meta progression, defend missions, difficulty files other than the default.
