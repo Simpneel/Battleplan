@@ -101,7 +101,7 @@ public partial class Hud : CanvasLayer
     // Enter or Space starts the battle during planning ("ui_accept" is Godot's name for those keys).
     public override void _UnhandledInput(InputEvent inputEvent)
     {
-        if (!_main.Started && inputEvent.IsActionPressed("ui_accept"))
+        if (!_main.Started && !_main.Pause.IsOpen && inputEvent.IsActionPressed("ui_accept"))
         {
             OnStartPressed();
         }

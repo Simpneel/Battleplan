@@ -31,6 +31,7 @@ public partial class CameraController : Camera2D
 
     public override void _Ready()
     {
+        GameSettings.Load();
         ClampToMap();
     }
 
@@ -41,7 +42,7 @@ public partial class CameraController : Camera2D
         if (direction == Vector2.Zero) return;
 
         // Divide by Zoom so panning moves the same distance on screen whether zoomed in or out.
-        Position += direction * KeyPanSpeed * (float)delta / Zoom;
+        Position += direction * KeyPanSpeed * GameSettings.CameraSpeedPercent / 100f * (float)delta / Zoom;
         ClampToMap();
     }
 

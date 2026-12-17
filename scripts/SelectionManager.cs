@@ -67,6 +67,7 @@ public partial class SelectionManager : Node2D
     // Godot calls this for input that no button or panel used.
     public override void _UnhandledInput(InputEvent inputEvent)
     {
+        if (_main.Pause.IsOpen) return; // the pause menu is up
         RemoveDeadFromSelection();
 
         if (inputEvent is InputEventKey key && key.Pressed && !key.Echo)
@@ -126,6 +127,8 @@ public partial class SelectionManager : Node2D
 
         if (keyCode == Key.Escape)
         {
+            // Esc cancels a waiting A/R/F order first; with none waiting it opens the pause menu.
+            if (_pending == PendingOrder.None) _main.Pause.Open();
             _pending = PendingOrder.None;
             QueueRedraw();
             return;

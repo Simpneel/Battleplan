@@ -46,6 +46,7 @@ public partial class Main : Node2D
     public UnitIndex Units;   // snapshot of all soldiers, rebuilt every tick (see UnitIndex.cs)
     public MissionRunner Mission = new MissionRunner(); // spawns the enemy squads (see MissionRunner.cs)
     public Vector2 PlayerSpawn;  // where your army starts, in pixels (the enemy AI expects attacks from this direction)
+    public PauseMenu Pause;      // the Esc menu, created in _Ready
     public bool EnemyAiEnabled = true; // can be switched off; enemies then just stand and shoot
 
     // Battle phase. "{ get; private set; }" means other scripts can read these but only Main changes them.
@@ -105,6 +106,8 @@ public partial class Main : Node2D
         Map = GetNode<Map>("Map");
         Bullets = GetNode<Bullets>("Bullets");
         Units = new UnitIndex((Vector2)Map.SizeCells * Map.CellPx);
+        Pause = new PauseMenu();
+        AddChild(Pause);
 
         PlayerSpawn = PlayerSpawnMeters * Map.CellPx;
         foreach (Node child in GetNode("Zones").GetChildren())
