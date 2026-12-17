@@ -68,6 +68,7 @@ public static class SoldierTree
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new ActSpread()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(assaultMoves));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new CondClass(UnitClass.MachineGunner)).Add(new ActPrepareOverwatch()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new CondWounded()).Add(new ActPullToMedic()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new ActGoToSpot()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Reinforce, SquadOrder.Reinforce)).Add(new ActReinforce()));
         root.Add(new ActStand());
@@ -270,6 +271,9 @@ public static class SoldierTree
         {
             SoldierRules rules = SoldierRules.Current;
             if (!rules.EnableBounding) return BtStatus.Failure;
+            if (soldier.Target == null) return BtStatus.Failure;
+            // Close in, everyone stands and fires (bounding halves the shooters, so it is only used at range).
+            if (soldier.SimPos.DistanceTo(soldier.Target.SimPos) <= rules.BoundMinRangeFraction * soldier.Stats.RangePx) return BtStatus.Failure;
             int swaps = (int)(main.BattleTime / rules.AssaultBoundSeconds);
             int group = (soldier.SquadIndex + swaps) % 2;
             if (group == 0)
@@ -413,6 +417,36 @@ public static class SoldierTree
         if (allies < SoldierRules.Current.SpreadMinAllies) return false;
         middle = sum / allies;
         return true;
+    }
+
+    // Wounded in Hold or Ambush: walk to the nearest living medic of its side within WoundedMedicRadius (the
+    // medic heals the most wounded soldier of its side). Fails when no medic is near, so the soldier keeps its spot.
+    private class ActPullToMedic : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (!SoldierRules.Current.EnableWoundedPullBack) return BtStatus.Failure;
+            UnitIndex units = main.Units;
+            units.Near(soldier.SimPos, SoldierRules.Current.WoundedMedicRadiusPx, _nearby);
+            Vector2 medicPos = Vector2.Zero;
+            float bestDistanceSquared = float.MaxValue;
+            bool found = false;
+            foreach (int index in _nearby)
+            {
+                if (units.Enemy[index] != soldier.IsEnemy) continue; // opponents
+                Soldier other = units.Units[index];
+                if (other.Dead || other.Class != UnitClass.Medic) continue;
+                float distanceSquared = units.Pos[index].DistanceSquaredTo(soldier.SimPos);
+                if (distanceSquared < bestDistanceSquared)
+                {
+                    bestDistanceSquared = distanceSquared;
+                    medicPos = units.Pos[index];
+                    found = true;
+                }
+            }
+            if (!found) return BtStatus.Failure;
+            return GoTo(soldier, main, medicPos, StopRadiusPx);
+        }
     }
 
     // Machine gun overwatch: every OverwatchRecheckSeconds, pick a cell near its firing spot with the longest

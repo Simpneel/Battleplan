@@ -11,10 +11,12 @@ public partial class SoldierRules : Resource
     [ExportGroup("Bounding")]
     [Export] public bool EnableBounding = true;
     [Export(PropertyHint.Range, "0.5,30,0.5")] public float AssaultBoundSeconds = 4f; // Assault: with a clear shot, half the squad moves while the other half stands and fires; they swap this often
+    [Export(PropertyHint.Range, "0,1,0.05")] public float BoundMinRangeFraction = 0.6f; // only bound when the target is farther than this share of weapon range; closer, everyone stands and fires
 
     [ExportGroup("Wounded")]
     [Export] public bool EnableWoundedPullBack = true;
-    [Export(PropertyHint.Range, "0,1,0.05")] public float WoundedFraction = 0.35f;    // an Assault soldier with less than this share of its Health left pulls back to the squad
+    [Export(PropertyHint.Range, "0,1,0.05")] public float WoundedFraction = 0.35f;    // a soldier with less than this share of its Health left pulls back (Assault: to the squad; Hold/Ambush: to a medic)
+    [Export] public float WoundedMedicRadiusMeters = 15f; // Hold/Ambush: a wounded soldier walks to a medic of its side this close
 
     [ExportGroup("Lone soldier")]
     [Export] public bool EnableJoinSquad = true;
@@ -57,6 +59,11 @@ public partial class SoldierRules : Resource
     public float JoinRadiusPx
     {
         get { return JoinRadiusMeters * Map.CellPx; }
+    }
+
+    public float WoundedMedicRadiusPx
+    {
+        get { return WoundedMedicRadiusMeters * Map.CellPx; }
     }
 
     public float FlankRadiusPx
