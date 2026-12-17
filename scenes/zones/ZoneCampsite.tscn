@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+
+[node name="ZoneCampsite" type="Node2D"]
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -416
+offset_top = -416
+offset_right = -336
+offset_bottom = -368
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -416
+offset_top = -368
+offset_right = -336
+offset_bottom = -336
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 336
+offset_top = -416
+offset_right = 416
+offset_bottom = -368
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 336
+offset_top = -368
+offset_right = 416
+offset_bottom = -336
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Building3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -288
+offset_top = -304
+offset_right = -208
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -288
+offset_top = -256
+offset_right = -208
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Building4" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 208
+offset_top = -304
+offset_right = 288
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 208
+offset_top = -256
+offset_right = 288
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Building5" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -160
+offset_top = -192
+offset_right = -80
+offset_bottom = -144
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags5" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -160
+offset_top = -144
+offset_right = -80
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Building6" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 80
+offset_top = -192
+offset_right = 160
+offset_bottom = -144
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags6" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 80
+offset_top = -144
+offset_right = 160
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -160
+offset_top = -224
+offset_right = -128
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 64
+offset_top = -320
+offset_right = 96
+offset_bottom = -288
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)

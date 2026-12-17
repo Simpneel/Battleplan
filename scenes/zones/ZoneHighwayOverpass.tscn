@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_2.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_3.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bush.png" id="3"]
+
+[node name="ZoneHighwayOverpass" type="Node2D"]
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -224
+offset_top = -224
+offset_right = 224
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -192
+offset_top = -144
+offset_right = -160
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Building3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 160
+offset_top = -144
+offset_right = 192
+offset_bottom = -112
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -480
+offset_top = -352
+offset_right = -64
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 64
+offset_top = -352
+offset_right = 480
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -480
+offset_top = 288
+offset_right = -64
+offset_bottom = 320
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 64
+offset_top = 288
+offset_right = 480
+offset_bottom = 320
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -416
+offset_top = -96
+offset_right = -368
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 352
+offset_top = -96
+offset_right = 400
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -416
+offset_top = 96
+offset_right = -368
+offset_bottom = 128
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 352
+offset_top = 96
+offset_right = 400
+offset_bottom = 128
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-320, -288)
+texture = ExtResource("1")
+
+[node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(288, -288)
+texture = ExtResource("2")
+
+[node name="Bush" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-384, -32)
+texture = ExtResource("3")
+
+[node name="Bush2" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(384, 32)
+texture = ExtResource("3")

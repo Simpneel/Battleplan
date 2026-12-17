@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_1.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bush.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_2.png" id="3"]
+
+[node name="ZoneSwampChapel" type="Node2D"]
+
+[node name="Water" type="ColorRect" parent="."]
+offset_left = -480
+offset_top = -352
+offset_right = -96
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water2" type="ColorRect" parent="."]
+offset_left = 96
+offset_top = -352
+offset_right = 480
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -64
+offset_top = -512
+offset_right = 64
+offset_bottom = -416
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Tree" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-372.8, -262.4)
+texture = ExtResource("1")
+
+[node name="Bush" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(54.4, -276.8)
+texture = ExtResource("2")
+
+[node name="Bush2" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-385.6, -196.8)
+texture = ExtResource("2")
+
+[node name="Bush3" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(444.8, -296)
+texture = ExtResource("2")
+
+[node name="Tree2" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(198.4, -232)
+texture = ExtResource("3")
+
+[node name="Bush4" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(100.8, -414.4)
+texture = ExtResource("2")
+
+[node name="Bush5" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(324.8, -148.8)
+texture = ExtResource("2")
+
+[node name="Tree3" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-161.6, -473.6)
+texture = ExtResource("3")
+
+[node name="Tree4" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-35.2, -457.6)
+texture = ExtResource("1")
+
+[node name="Tree5" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(456, -160)
+texture = ExtResource("1")
+
+[node name="Bush6" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(163.2, -299.2)
+texture = ExtResource("2")
+
+[node name="Bush7" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(475.2, -134.4)
+texture = ExtResource("2")
+
+[node name="Bush8" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(150.4, -376)
+texture = ExtResource("2")
+
+[node name="Tree6" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(475.2, -246.4)
+texture = ExtResource("1")
+
+[node name="Tree7" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-132.8, -267.2)
+texture = ExtResource("1")
+
+[node name="Tree8" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(259.2, 54.4)
+texture = ExtResource("1")
+
+[node name="Tree9" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(203.2, -203.2)
+texture = ExtResource("1")
+
+[node name="Tree10" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(240, -393.6)
+texture = ExtResource("3")

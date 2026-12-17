@@ -1,0 +1,288 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_4.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_1.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_3.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_2.png" id="4"]
+
+[node name="ZoneSnowFort" type="Node2D"]
+
+[node name="Tower" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -352
+offset_top = -320
+offset_right = -288
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Tower2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 256
+offset_top = -320
+offset_right = 320
+offset_bottom = -256
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Tower3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -352
+offset_top = 96
+offset_right = -288
+offset_bottom = 160
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Tower4" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 256
+offset_top = 96
+offset_right = 320
+offset_bottom = 160
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -288
+offset_top = -256
+offset_right = -256
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -232
+offset_right = -224
+offset_bottom = -200
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = -200
+offset_right = -192
+offset_bottom = -168
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -192
+offset_top = -176
+offset_right = -160
+offset_bottom = -144
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags5" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -160
+offset_top = -152
+offset_right = -128
+offset_bottom = -120
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags6" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -128
+offset_top = -120
+offset_right = -96
+offset_bottom = -88
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags7" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -96
+offset_top = -96
+offset_right = -64
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags8" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = -256
+offset_right = 288
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags9" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 224
+offset_top = -224
+offset_right = 256
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags10" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 192
+offset_top = -192
+offset_right = 224
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags11" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 160
+offset_top = -160
+offset_right = 192
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags12" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = -128
+offset_right = 160
+offset_bottom = -96
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags13" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 96
+offset_top = -96
+offset_right = 128
+offset_bottom = -64
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags14" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -288
+offset_top = 128
+offset_right = -256
+offset_bottom = 160
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags15" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = 120
+offset_right = -224
+offset_bottom = 152
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags16" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = 104
+offset_right = -192
+offset_bottom = 136
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags17" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -192
+offset_top = 96
+offset_right = -160
+offset_bottom = 128
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags18" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -160
+offset_top = 88
+offset_right = -128
+offset_bottom = 120
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags19" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -128
+offset_top = 72
+offset_right = -96
+offset_bottom = 104
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags20" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -96
+offset_top = 64
+offset_right = -64
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags21" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = 128
+offset_right = 288
+offset_bottom = 160
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags22" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 224
+offset_top = 112
+offset_right = 256
+offset_bottom = 144
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags23" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 192
+offset_top = 104
+offset_right = 224
+offset_bottom = 136
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags24" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 160
+offset_top = 88
+offset_right = 192
+offset_bottom = 120
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags25" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = 80
+offset_right = 160
+offset_bottom = 112
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags26" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 96
+offset_top = 64
+offset_right = 128
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-441.6, -329.6)
+texture = ExtResource("1")
+
+[node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(395.2, -395.2)
+texture = ExtResource("1")
+
+[node name="Boulder3" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-374.4, -292.8)
+texture = ExtResource("1")
+
+[node name="Boulder4" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(280, -235.2)
+texture = ExtResource("2")
+
+[node name="Boulder5" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-360, -96)
+texture = ExtResource("3")
+
+[node name="Boulder6" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-49.6, 308.8)
+texture = ExtResource("1")
+
+[node name="Boulder7" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(193.6, -454.4)
+texture = ExtResource("2")
+
+[node name="Boulder8" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-291.2, -316.8)
+texture = ExtResource("2")
+
+[node name="Boulder9" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(456, 201.6)
+texture = ExtResource("1")
+
+[node name="Boulder10" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(38.4, -238.4)
+texture = ExtResource("4")
