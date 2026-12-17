@@ -99,6 +99,7 @@ public class Squad
     // Soldiers joined (positive) or left (negative): StartHealth changes by 'startChange' and the current total
     // Health by 'currentChange'. The strength history is rescaled to the new total, so recent real losses are kept
     // and the move itself does not look like a loss.
+    // shortcut: assumes the soldiers who move took no damage in the last 10 s (true for scouts, which only leave a quiet squad); upgrade if soldiers ever move mid-fight in bulk.
     public void ChangeHealthTotals(float startChange, float currentChange)
     {
         float oldStart = StartHealth;
