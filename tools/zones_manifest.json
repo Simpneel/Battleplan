@@ -340,9 +340,7 @@
         "boulders",
         "open"
       ],
-      "checker_problems": [
-        "gap narrower than 3 m on the way to the centre"
-      ]
+      "checker_problems": []
     },
     {
       "file": "ZoneFarmlandMaze.tscn",
@@ -394,12 +392,7 @@
         "bushes",
         "boulders"
       ],
-      "checker_problems": [
-        "Crates is 1.5 m thick (needs 2 m)",
-        "Crates2 is 1.5 m thick (needs 2 m)",
-        "Crates3 is 1.5 m thick (needs 2 m)",
-        "gap narrower than 3 m on the way to the centre"
-      ]
+      "checker_problems": []
     },
     {
       "file": "ZoneGrainSilos.tscn",
@@ -600,9 +593,7 @@
       ],
       "checker_problems": [
         "Water54 blocks the spawn strip",
-        "Water55 blocks the spawn strip",
-        "Crates2 blocks the spawn strip",
-        "Crates4 blocks the spawn strip"
+        "Water55 blocks the spawn strip"
       ]
     },
     {
@@ -1117,9 +1108,7 @@
         "bushes",
         "boulders"
       ],
-      "checker_problems": [
-        "gap narrower than 3 m on the way to the centre"
-      ]
+      "checker_problems": []
     },
     {
       "file": "ZoneVineyard.tscn",

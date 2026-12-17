@@ -10,17 +10,17 @@
 
 [node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
 offset_left = -384
-offset_top = -256
+offset_top = -288
 offset_right = -160
-offset_bottom = -112
+offset_bottom = -144
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
 [node name="Building2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
 offset_left = 160
-offset_top = -256
+offset_top = -288
 offset_right = 384
-offset_bottom = -112
+offset_bottom = -144
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.3, 1)
 
@@ -185,7 +185,7 @@ mouse_filter = 2
 color = Color(0.6, 0.52, 0.36, 1)
 
 [node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
-position = Vector2(0, 48)
+position = Vector2(0, 64)
 texture = ExtResource("3")
 
 [node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]

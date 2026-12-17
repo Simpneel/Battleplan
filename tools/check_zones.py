@@ -19,7 +19,7 @@ GATE_WIDTH_CELLS = 1  # widening every obstacle by 1 m each side must leave the 
 # Old problems in existing zones that the coordinator fixes at merge. They are printed as NOTE and do not fail the run.
 # Entries match the start of a problem message (the node name). Do not add new zones here.
 KNOWN_OLD_ISSUES = {
-    "ZoneMoat": ["Water54", "Water55", "Crates2", "Crates4"],  # moat ring and moat_extra cover sit in the spawn strip
+    "ZoneMoat": ["Water54", "Water55"],  # moat ring pieces sit in the spawn strip
 }
 
 

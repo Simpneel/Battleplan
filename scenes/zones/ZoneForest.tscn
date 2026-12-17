@@ -141,14 +141,14 @@ position = Vector2(112, 272)
 texture = ExtResource("3")
 
 [node name="Boulder5" type="Sprite2D" parent="." groups=["blocks_bullets"]]
-position = Vector2(-16, 32)
+position = Vector2(-32, 32)
 texture = ExtResource("3")
 
 [node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
 offset_left = -320
 offset_top = 0
 offset_right = -240
-offset_bottom = 24
+offset_bottom = 32
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -156,7 +156,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = 160
 offset_top = -192
 offset_right = 240
-offset_bottom = -168
+offset_bottom = -160
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -164,7 +164,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = -32
 offset_top = -288
 offset_right = 32
-offset_bottom = -264
+offset_bottom = -256
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
