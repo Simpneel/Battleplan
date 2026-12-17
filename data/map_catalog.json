@@ -1,0 +1,170 @@
+[
+  {
+    "id": "attack",
+    "name": "Attack",
+    "scene": "res://scenes/Main.tscn",
+    "description": "The original greybox attack: fords, a sandbag camp, a fort, a moat and a keep.",
+    "zones": 4,
+    "size_m": [
+      150,
+      350
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "crossroads",
+    "name": "Crossroads",
+    "scene": "res://scenes/Crossroads.tscn",
+    "description": "Farms and quarries at a river crossroads. 99 enemies.",
+    "zones": 4,
+    "size_m": [
+      200,
+      200
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "salt_flats",
+    "name": "Salt Flats",
+    "scene": "res://scenes/maps/salt_flats.tscn",
+    "description": "Pale flats south of a dry canyon. Four outposts in a zigzag, a small lake to walk around.",
+    "zones": 4,
+    "size_m": [
+      200,
+      300
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "harbour_road",
+    "name": "Harbour Road",
+    "scene": "res://scenes/maps/harbour_road.tscn",
+    "description": "A harbour below a river with two fords and a bridge. Attack north along the road.",
+    "zones": 4,
+    "size_m": [
+      240,
+      260
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "iron_ridge",
+    "name": "Iron Ridge",
+    "scene": "res://scenes/maps/iron_ridge.tscn",
+    "description": "Two long walls with gates cut the valley. Mills, a mine and a tunnel mouth hold the high ground.",
+    "zones": 4,
+    "size_m": [
+      180,
+      320
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "ember_pass",
+    "name": "Ember Pass",
+    "scene": "res://scenes/maps/ember_pass.tscn",
+    "description": "A narrow pass with a swamp at the bottom, a dam in the middle and a chapel at the top.",
+    "zones": 4,
+    "size_m": [
+      160,
+      280
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "willow_fen",
+    "name": "Willow Fen",
+    "scene": "res://scenes/maps/willow_fen.tscn",
+    "description": "Orchards and a maze of hedges sink into fen water. Two outposts give bonus troops.",
+    "zones": 4,
+    "size_m": [
+      200,
+      260
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "stonecross",
+    "name": "Stonecross",
+    "scene": "res://scenes/maps/stonecross.tscn",
+    "description": "A square of roadblocks and a monastery. A single wall with two gates splits the north from the south.",
+    "zones": 4,
+    "size_m": [
+      240,
+      240
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "red_mesa",
+    "name": "Red Mesa",
+    "scene": "res://scenes/maps/red_mesa.tscn",
+    "description": "A tall mesa of airfield, mine and lighthouse. The river has fords on both sides.",
+    "zones": 4,
+    "size_m": [
+      160,
+      320
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "frost_line",
+    "name": "Frost Line",
+    "scene": "res://scenes/maps/frost_line.tscn",
+    "description": "Snow cemeteries and a ruined town. A wall with one gate guards the first zone.",
+    "zones": 4,
+    "size_m": [
+      220,
+      280
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "long_bridge",
+    "name": "Long Bridge",
+    "scene": "res://scenes/maps/long_bridge.tscn",
+    "description": "A wide river with one ford in the middle. Bridge crossing on the south bank, dam and oil field north.",
+    "zones": 4,
+    "size_m": [
+      240,
+      200
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "dust_bowl",
+    "name": "Dust Bowl",
+    "scene": "res://scenes/maps/dust_bowl.tscn",
+    "description": "A long dry valley of dirt. A wall with two gates crosses it under the first oil field.",
+    "zones": 4,
+    "size_m": [
+      200,
+      340
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "cinder_valley",
+    "name": "Cinder Valley",
+    "scene": "res://scenes/maps/cinder_valley.tscn",
+    "description": "Trenches, sandbag lanes and a burnt outpost in a narrow valley. A lake sits on the east side.",
+    "zones": 4,
+    "size_m": [
+      180,
+      240
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "thornwood",
+    "name": "Thornwood",
+    "scene": "res://scenes/maps/thornwood.tscn",
+    "description": "A forest and swamp with thorn bushes. A wall with gates separates the forest from the farm.",
+    "zones": 4,
+    "size_m": [
+      240,
+      300
+    ],
+    "difficulty": "Hard"
+  }
+]
