@@ -55,6 +55,7 @@ public partial class Hud : CanvasLayer
         _retreatConfirm = GetNode<ConfirmationDialog>("RetreatConfirm");
 
         ApplyPixelTheme();
+        AddZoneSentencesToStartText();
 
         // Connect buttons to the methods below ("when this is pressed, run that").
         GetNode<Button>("StartPanel/Box/StartButton").Pressed += OnStartPressed;
@@ -64,6 +65,31 @@ public partial class Hud : CanvasLayer
         GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += OnQuitPressed;
 
         GameLog.Added += OnLogLineAdded;
+    }
+
+    // The start panel's text is the same on every map; the zone names and bonuses come from the map's
+    // Zones node, so a new map needs no HUD edits.
+    private void AddZoneSentencesToStartText()
+    {
+        string zoneNames = "";
+        string bonuses = "";
+        int zoneCount = 0;
+        foreach (Node child in _main.GetNode("Zones").GetChildren())
+        {
+            Objective zone = child as Objective;
+            if (zone == null) continue;
+            if (zoneCount > 0) zoneNames += ", ";
+            zoneNames += zone.ZoneName;
+            zoneCount++;
+            if (zone.BonusTroops > 0)
+            {
+                if (bonuses != "") bonuses += ", ";
+                bonuses += zone.ZoneName + " +" + zone.BonusTroops + " (" + zone.BonusMedics + " medics)";
+            }
+        }
+        Label body = GetNode<Label>("StartPanel/Box/Body");
+        body.Text += "\n\nCapture all " + zoneCount + " zones (" + zoneNames + ") to win, or wipe out the enemy.";
+        if (bonuses != "") body.Text += "\nCapturing a zone the first time brings reinforcements: " + bonuses + ".";
     }
 
     // The same look as the menus: monospace font, flat buttons. Colours and boxes are set in the scene.
