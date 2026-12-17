@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+
+[node name="ZoneCemetery" type="Node2D"]
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -384
+offset_top = -448
+offset_right = -352
+offset_bottom = -424
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -448
+offset_right = -224
+offset_bottom = -424
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = -448
+offset_right = 160
+offset_bottom = -424
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = -448
+offset_right = 288
+offset_bottom = -424
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates5" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -384
+offset_top = -352
+offset_right = -352
+offset_bottom = -328
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates6" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -352
+offset_right = -224
+offset_bottom = -328
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates7" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = -352
+offset_right = 160
+offset_bottom = -328
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates8" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = -352
+offset_right = 288
+offset_bottom = -328
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates9" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -384
+offset_top = -256
+offset_right = -352
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates10" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -256
+offset_right = -224
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates11" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = -256
+offset_right = 160
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates12" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = -256
+offset_right = 288
+offset_bottom = -232
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates13" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -384
+offset_top = -160
+offset_right = -352
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates14" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -160
+offset_right = -224
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates15" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = -160
+offset_right = 160
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates16" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = -160
+offset_right = 288
+offset_bottom = -136
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates17" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -384
+offset_top = -64
+offset_right = -352
+offset_bottom = -40
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates18" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -64
+offset_right = -224
+offset_bottom = -40
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates19" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 128
+offset_top = -64
+offset_right = 160
+offset_bottom = -40
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates20" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 256
+offset_top = -64
+offset_right = 288
+offset_bottom = -40
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Building" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -80
+offset_top = -544
+offset_right = 80
+offset_bottom = -448
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.3, 1)
+
+[node name="Hedge" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -480
+offset_top = -512
+offset_right = -64
+offset_bottom = -480
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge2" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = -512
+offset_right = 480
+offset_bottom = -480
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge3" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -480
+offset_top = 256
+offset_right = -64
+offset_bottom = 288
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge4" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 64
+offset_top = 256
+offset_right = 480
+offset_bottom = 288
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge5" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -480
+offset_top = -512
+offset_right = -448
+offset_bottom = 288
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge6" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 448
+offset_top = -512
+offset_right = 480
+offset_bottom = 288
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)

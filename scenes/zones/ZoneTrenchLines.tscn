@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+
+[node name="ZoneTrenchLines" type="Node2D"]
+
+[node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -480
+offset_top = -352
+offset_right = -288
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = -352
+offset_right = 480
+offset_bottom = -320
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -480
+offset_top = -256
+offset_right = 224
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags4" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 288
+offset_top = -256
+offset_right = 480
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags5" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -480
+offset_top = -160
+offset_right = -288
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags6" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -224
+offset_top = -160
+offset_right = 480
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags7" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -480
+offset_top = -64
+offset_right = 224
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags8" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 288
+offset_top = -64
+offset_right = 480
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)

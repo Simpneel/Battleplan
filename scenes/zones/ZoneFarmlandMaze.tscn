@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+
+[node name="ZoneFarmlandMaze" type="Node2D"]
+
+[node name="Hedge" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -416
+offset_right = -352
+offset_bottom = -384
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge2" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -288
+offset_top = -416
+offset_right = 448
+offset_bottom = -384
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge3" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -320
+offset_right = 288
+offset_bottom = -288
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge4" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 352
+offset_top = -320
+offset_right = 448
+offset_bottom = -288
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge5" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -224
+offset_right = -352
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge6" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -288
+offset_top = -224
+offset_right = 448
+offset_bottom = -192
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge7" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = -448
+offset_top = -128
+offset_right = 288
+offset_bottom = -96
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)
+
+[node name="Hedge8" type="ColorRect" parent="." groups=["blocks_vision"]]
+offset_left = 352
+offset_top = -128
+offset_right = 448
+offset_bottom = -96
+mouse_filter = 2
+color = Color(0.2, 0.4, 0.2, 1)

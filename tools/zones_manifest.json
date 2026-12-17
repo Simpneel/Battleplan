@@ -1,0 +1,642 @@
+{
+  "zones": [
+    {
+      "file": "ZoneAirfield.tscn",
+      "theme": "Airfield",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -30.0,
+        "max_y": 26.0
+      },
+      "obstacles": 15,
+      "tags": [
+        "sandbags",
+        "buildings",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneBridgeCrossing.tscn",
+      "theme": "Bridge crossing",
+      "footprint_m": {
+        "min_x": -40.0,
+        "max_x": 40.0,
+        "min_y": -16.0,
+        "max_y": -2.0
+      },
+      "obstacles": 8,
+      "tags": [
+        "water",
+        "sandbags",
+        "crates",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneBunkerComplex.tscn",
+      "theme": "Bunker complex",
+      "footprint_m": {
+        "min_x": -24.0,
+        "max_x": 23.0,
+        "min_y": -28.0,
+        "max_y": -1.0
+      },
+      "obstacles": 13,
+      "tags": [
+        "sandbags",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneCanyon.tscn",
+      "theme": "Canyon",
+      "footprint_m": {
+        "min_x": -31.21875,
+        "max_x": 31.60625,
+        "min_y": -34.0,
+        "max_y": 8.175
+      },
+      "obstacles": 24,
+      "tags": [
+        "walls",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneCemetery.tscn",
+      "theme": "Cemetery",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -34.0,
+        "max_y": 18.0
+      },
+      "obstacles": 27,
+      "tags": [
+        "crates",
+        "buildings",
+        "hedges",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneCompound.tscn",
+      "theme": "Walled compound (keep)",
+      "footprint_m": {
+        "min_x": -23.0,
+        "max_x": 23.0,
+        "min_y": -16.0,
+        "max_y": 19.5
+      },
+      "obstacles": 27,
+      "tags": [
+        "sandbags",
+        "crates",
+        "walls",
+        "buildings",
+        "rubble",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneDam.tscn",
+      "theme": "Dam",
+      "footprint_m": {
+        "min_x": -34.0,
+        "max_x": 34.0,
+        "min_y": -34.0,
+        "max_y": -3.875
+      },
+      "obstacles": 14,
+      "tags": [
+        "water",
+        "walls",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneDesertOutpost.tscn",
+      "theme": "Desert outpost",
+      "footprint_m": {
+        "min_x": -31.95625,
+        "max_x": 28.18125,
+        "min_y": -28.95,
+        "max_y": 18.0
+      },
+      "obstacles": 24,
+      "tags": [
+        "sandbags",
+        "bushes",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneFactory.tscn",
+      "theme": "Factory",
+      "footprint_m": {
+        "min_x": -26.0,
+        "max_x": 28.0,
+        "min_y": -30.0,
+        "max_y": 0.0
+      },
+      "obstacles": 8,
+      "tags": [
+        "crates",
+        "walls",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneFarm.tscn",
+      "theme": "Farm",
+      "footprint_m": {
+        "min_x": -33.1875,
+        "max_x": 30.0,
+        "min_y": -22.0625,
+        "max_y": 25.875
+      },
+      "obstacles": 29,
+      "tags": [
+        "sandbags",
+        "crates",
+        "walls",
+        "buildings",
+        "hedges",
+        "trees",
+        "bushes",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneFarmlandMaze.tscn",
+      "theme": "Farmland maze",
+      "footprint_m": {
+        "min_x": -28.0,
+        "max_x": 28.0,
+        "min_y": -26.0,
+        "max_y": -6.0
+      },
+      "obstacles": 8,
+      "tags": [
+        "hedges",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneForest.tscn",
+      "theme": "Forest",
+      "footprint_m": {
+        "min_x": -30.78125,
+        "max_x": 30.0,
+        "min_y": -21.25,
+        "max_y": 23.78125
+      },
+      "obstacles": 39,
+      "tags": [
+        "crates",
+        "hedges",
+        "trees",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneGraveyardChapel.tscn",
+      "theme": "Graveyard chapel",
+      "footprint_m": {
+        "min_x": -28.0,
+        "max_x": 28.0,
+        "min_y": -30.0,
+        "max_y": 22.0
+      },
+      "obstacles": 17,
+      "tags": [
+        "crates",
+        "buildings",
+        "hedges",
+        "trees",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneHarbour.tscn",
+      "theme": "Harbour",
+      "footprint_m": {
+        "min_x": -40.0,
+        "max_x": 29.0,
+        "min_y": -30.0,
+        "max_y": 30.0
+      },
+      "obstacles": 13,
+      "tags": [
+        "water",
+        "sandbags",
+        "crates",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneJungleRuins.tscn",
+      "theme": "Jungle ruins",
+      "footprint_m": {
+        "min_x": -31.7875,
+        "max_x": 29.61875,
+        "min_y": -29.975,
+        "max_y": 24.58125
+      },
+      "obstacles": 35,
+      "tags": [
+        "walls",
+        "trees",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneLighthouse.tscn",
+      "theme": "Lighthouse",
+      "footprint_m": {
+        "min_x": -18.0,
+        "max_x": 40.0,
+        "min_y": -35.0,
+        "max_y": -4.0
+      },
+      "obstacles": 10,
+      "tags": [
+        "water",
+        "sandbags",
+        "crates",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneMarketSquare.tscn",
+      "theme": "Market square",
+      "footprint_m": {
+        "min_x": -34.0,
+        "max_x": 32.0,
+        "min_y": -32.0,
+        "max_y": 12.0
+      },
+      "obstacles": 15,
+      "tags": [
+        "crates",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneMine.tscn",
+      "theme": "Mine",
+      "footprint_m": {
+        "min_x": -24.0,
+        "max_x": 30.91875,
+        "min_y": -32.0,
+        "max_y": 9.0
+      },
+      "obstacles": 27,
+      "tags": [
+        "buildings",
+        "rubble",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneMoat.tscn",
+      "theme": "Moat island",
+      "footprint_m": {
+        "min_x": -20.0,
+        "max_x": 19.0,
+        "min_y": -19.0,
+        "max_y": 25.5
+      },
+      "obstacles": 73,
+      "tags": [
+        "water",
+        "sandbags",
+        "crates",
+        "rubble"
+      ],
+      "checker_problems": [
+        "Water54 blocks the spawn strip",
+        "Water55 blocks the spawn strip",
+        "Crates2 blocks the spawn strip",
+        "Crates4 blocks the spawn strip"
+      ]
+    },
+    {
+      "file": "ZoneMonastery.tscn",
+      "theme": "Monastery",
+      "footprint_m": {
+        "min_x": -18.0,
+        "max_x": 18.0,
+        "min_y": -20.0,
+        "max_y": 18.0
+      },
+      "obstacles": 11,
+      "tags": [
+        "crates",
+        "walls",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneOilField.tscn",
+      "theme": "Oil field",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -28.0,
+        "max_y": -4.0
+      },
+      "obstacles": 14,
+      "tags": [
+        "sandbags",
+        "buildings",
+        "rubble",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneOrchard.tscn",
+      "theme": "Orchard",
+      "footprint_m": {
+        "min_x": -33.1875,
+        "max_x": 33.1875,
+        "min_y": -32.78125,
+        "max_y": -7.21875
+      },
+      "obstacles": 18,
+      "tags": [
+        "trees",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneQuarry.tscn",
+      "theme": "Quarry",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -24.0,
+        "max_y": 22.34375
+      },
+      "obstacles": 35,
+      "tags": [
+        "water",
+        "sandbags",
+        "crates",
+        "walls",
+        "rubble",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneRailYard.tscn",
+      "theme": "Rail yard",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -30.0,
+        "max_y": -1.0
+      },
+      "obstacles": 12,
+      "tags": [
+        "sandbags",
+        "crates",
+        "buildings",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneRoadblock.tscn",
+      "theme": "Roadblock",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -19.875,
+        "max_y": 24.0
+      },
+      "obstacles": 33,
+      "tags": [
+        "sandbags",
+        "crates",
+        "walls",
+        "buildings",
+        "rubble",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneRuins.tscn",
+      "theme": "Ruins",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -20.0,
+        "max_y": 24.0
+      },
+      "obstacles": 36,
+      "tags": [
+        "sandbags",
+        "crates",
+        "walls",
+        "rubble",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneSandbagLanes.tscn",
+      "theme": "Sandbag lanes (camp)",
+      "footprint_m": {
+        "min_x": -32.0,
+        "max_x": 30.0,
+        "min_y": -18.0,
+        "max_y": 24.0
+      },
+      "obstacles": 37,
+      "tags": [
+        "sandbags",
+        "crates",
+        "buildings",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneShipwreck.tscn",
+      "theme": "Shipwreck beach",
+      "footprint_m": {
+        "min_x": -40.0,
+        "max_x": 40.0,
+        "min_y": -34.0,
+        "max_y": 8.65
+      },
+      "obstacles": 15,
+      "tags": [
+        "water",
+        "buildings",
+        "rubble",
+        "bushes",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneSnowFort.tscn",
+      "theme": "Snow fort",
+      "footprint_m": {
+        "min_x": -28.56875,
+        "max_x": 29.46875,
+        "min_y": -30.4,
+        "max_y": 20.64375
+      },
+      "obstacles": 20,
+      "tags": [
+        "walls",
+        "buildings",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneSwamp.tscn",
+      "theme": "Swamp",
+      "footprint_m": {
+        "min_x": -28.88125,
+        "max_x": 31.93125,
+        "min_y": -30.35,
+        "max_y": 14.0
+      },
+      "obstacles": 29,
+      "tags": [
+        "water",
+        "trees",
+        "bushes",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneTrenchLines.tscn",
+      "theme": "Trench lines",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -22.0,
+        "max_y": -2.0
+      },
+      "obstacles": 8,
+      "tags": [
+        "sandbags",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneTunnelMouths.tscn",
+      "theme": "Tunnel mouths",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -30.0,
+        "max_y": -2.0
+      },
+      "obstacles": 13,
+      "tags": [
+        "sandbags",
+        "crates",
+        "walls",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneVillage.tscn",
+      "theme": "Ruined village (fort)",
+      "footprint_m": {
+        "min_x": -30.0,
+        "max_x": 30.0,
+        "min_y": -20.78125,
+        "max_y": 28.0625
+      },
+      "obstacles": 36,
+      "tags": [
+        "sandbags",
+        "crates",
+        "walls",
+        "buildings",
+        "hedges",
+        "rubble",
+        "trees",
+        "bushes",
+        "boulders"
+      ],
+      "checker_problems": []
+    },
+    {
+      "file": "ZoneWindmills.tscn",
+      "theme": "Windmills",
+      "footprint_m": {
+        "min_x": -30.88125,
+        "max_x": 29.30625,
+        "min_y": -29.05,
+        "max_y": 0.5
+      },
+      "obstacles": 12,
+      "tags": [
+        "crates",
+        "buildings",
+        "bushes",
+        "boulders",
+        "open"
+      ],
+      "checker_problems": []
+    }
+  ]
+}

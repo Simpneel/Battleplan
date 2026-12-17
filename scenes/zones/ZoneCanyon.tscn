@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_4.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_3.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boulder_2.png" id="4"]
+
+[node name="ZoneCanyon" type="Node2D"]
+
+[node name="Wall" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -208
+offset_top = -544
+offset_right = -176
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall2" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = -208
+offset_top = -288
+offset_right = -176
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall3" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 176
+offset_top = -544
+offset_right = 208
+offset_bottom = -352
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Wall4" type="ColorRect" parent="." groups=["blocks_vision", "blocks_bullets"]]
+offset_left = 176
+offset_top = -288
+offset_right = 208
+offset_bottom = 96
+mouse_filter = 2
+color = Color(0.5, 0.48, 0.44, 1)
+
+[node name="Boulder" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-387.2, -19.2)
+texture = ExtResource("1")
+
+[node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-435.2, 100.8)
+texture = ExtResource("2")
+
+[node name="Boulder3" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-268.8, -497.6)
+texture = ExtResource("1")
+
+[node name="Boulder4" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-291.2, -192)
+texture = ExtResource("3")
+
+[node name="Boulder5" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-374.4, -120)
+texture = ExtResource("4")
+
+[node name="Boulder6" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-467.2, -318.4)
+texture = ExtResource("4")
+
+[node name="Boulder7" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-443.2, -265.6)
+texture = ExtResource("4")
+
+[node name="Boulder8" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-244.8, -190.4)
+texture = ExtResource("3")
+
+[node name="Boulder9" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-334.4, -382.4)
+texture = ExtResource("3")
+
+[node name="Boulder10" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(-480, -94.4)
+texture = ExtResource("4")
+
+[node name="Boulder11" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(332.8, -19.2)
+texture = ExtResource("1")
+
+[node name="Boulder12" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(284.8, 100.8)
+texture = ExtResource("2")
+
+[node name="Boulder13" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(451.2, -497.6)
+texture = ExtResource("1")
+
+[node name="Boulder14" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(428.8, -192)
+texture = ExtResource("3")
+
+[node name="Boulder15" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(345.6, -120)
+texture = ExtResource("4")
+
+[node name="Boulder16" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(252.8, -318.4)
+texture = ExtResource("4")
+
+[node name="Boulder17" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(276.8, -265.6)
+texture = ExtResource("4")
+
+[node name="Boulder18" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(475.2, -190.4)
+texture = ExtResource("3")
+
+[node name="Boulder19" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(385.6, -382.4)
+texture = ExtResource("3")
+
+[node name="Boulder20" type="Sprite2D" parent="." groups=["blocks_bullets"]]
+position = Vector2(240, -94.4)
+texture = ExtResource("4")

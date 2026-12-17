@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_1.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_2.png" id="2"]
+
+[node name="ZoneOrchard" type="Node2D"]
+
+[node name="Tree" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-480, -480)
+texture = ExtResource("1")
+
+[node name="Tree2" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-320, -480)
+texture = ExtResource("2")
+
+[node name="Tree3" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-160, -480)
+texture = ExtResource("1")
+
+[node name="Tree4" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(160, -480)
+texture = ExtResource("2")
+
+[node name="Tree5" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(320, -480)
+texture = ExtResource("1")
+
+[node name="Tree6" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(480, -480)
+texture = ExtResource("2")
+
+[node name="Tree7" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-480, -320)
+texture = ExtResource("2")
+
+[node name="Tree8" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-320, -320)
+texture = ExtResource("1")
+
+[node name="Tree9" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-160, -320)
+texture = ExtResource("2")
+
+[node name="Tree10" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(160, -320)
+texture = ExtResource("1")
+
+[node name="Tree11" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(320, -320)
+texture = ExtResource("2")
+
+[node name="Tree12" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(480, -320)
+texture = ExtResource("1")
+
+[node name="Tree13" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-480, -160)
+texture = ExtResource("1")
+
+[node name="Tree14" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-320, -160)
+texture = ExtResource("2")
+
+[node name="Tree15" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(-160, -160)
+texture = ExtResource("1")
+
+[node name="Tree16" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(160, -160)
+texture = ExtResource("2")
+
+[node name="Tree17" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(320, -160)
+texture = ExtResource("1")
+
+[node name="Tree18" type="Sprite2D" parent="." groups=["blocks_vision"]]
+position = Vector2(480, -160)
+texture = ExtResource("2")

@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+
+[node name="ZoneBridgeCrossing" type="Node2D"]
+
+[node name="Water" type="ColorRect" parent="."]
+offset_left = -640
+offset_top = -96
+offset_right = -48
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water2" type="ColorRect" parent="."]
+offset_left = 48
+offset_top = -96
+offset_right = 224
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Water3" type="ColorRect" parent="."]
+offset_left = 288
+offset_top = -96
+offset_right = 640
+offset_bottom = -32
+mouse_filter = 2
+color = Color(0.25, 0.45, 0.75, 1)
+
+[node name="Sandbags" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -192
+offset_right = -160
+offset_bottom = -160
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -256
+offset_top = -160
+offset_right = -224
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Sandbags3" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -192
+offset_top = -160
+offset_right = -160
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.6, 0.52, 0.36, 1)
+
+[node name="Crates" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = 96
+offset_top = -160
+offset_right = 144
+offset_bottom = -128
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
+
+[node name="Crates2" type="ColorRect" parent="." groups=["blocks_bullets"]]
+offset_left = -128
+offset_top = -256
+offset_right = -80
+offset_bottom = -224
+mouse_filter = 2
+color = Color(0.45, 0.34, 0.2, 1)
