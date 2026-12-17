@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/MissionScript.cs" id="2"]
 [sub_resource type="Resource" id="Spec0"]
 script = ExtResource("1")
-SquadName = "Heights Quarry Garrison"
+SquadName = "Quarry Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -18,7 +18,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec1"]
 script = ExtResource("1")
-SquadName = "Heights Quarry Ambush"
+SquadName = "Quarry Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -32,7 +32,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec2"]
 script = ExtResource("1")
-SquadName = "Heights Canyon Garrison"
+SquadName = "Canyon Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -46,7 +46,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec3"]
 script = ExtResource("1")
-SquadName = "Heights Canyon Ambush"
+SquadName = "Canyon Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -60,7 +60,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec4"]
 script = ExtResource("1")
-SquadName = "Heights Maze Garrison"
+SquadName = "Farmland maze Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -74,7 +74,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec5"]
 script = ExtResource("1")
-SquadName = "Heights Maze Ambush"
+SquadName = "Farmland maze Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -88,7 +88,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec6"]
 script = ExtResource("1")
-SquadName = "Heights Trenches Garrison"
+SquadName = "Rock pass Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -102,7 +102,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec7"]
 script = ExtResource("1")
-SquadName = "Heights Trenches Ambush"
+SquadName = "Rock pass Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1

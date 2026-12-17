@@ -65,8 +65,8 @@ public partial class MainMenu : Control
         return box;
     }
 
-    // The list scrolls (there are more maps than fit on screen). Each button shows the map's name, difficulty,
-    // zone count and size; the description is its tooltip.
+    // The list scrolls (there are more maps than fit on screen). Each button shows the map's name, zone count
+    // and size; the description is its tooltip.
     private Control BuildMapBox()
     {
         VBoxContainer box = new VBoxContainer();
@@ -81,6 +81,10 @@ public partial class MainMenu : Control
         scroll.AddChild(list);
         box.AddChild(scroll);
         Godot.Collections.Array maps = ReadCatalog();
+        if (maps.Count == 0)
+        {
+            list.AddChild(PixelTheme.MakeLabel("NO MAPS: data/map_catalog.json is missing or empty", 20, PixelTheme.Text));
+        }
         for (int i = 0; i < maps.Count; i++)
         {
             Godot.Collections.Dictionary entry = (Godot.Collections.Dictionary)maps[i];
@@ -117,12 +121,12 @@ public partial class MainMenu : Control
         return parsed.AsGodotArray();
     }
 
-    // For example "ATTACK   STANDARD   4 ZONES   150 x 350 M".
+    // For example "ATTACK   4 ZONES   150 x 350 M".
     private static string MapLabel(Godot.Collections.Dictionary entry)
     {
         Godot.Collections.Array size = entry["size_m"].AsGodotArray();
-        return entry["name"].AsString().ToUpper() + "   " + entry["difficulty"].AsString().ToUpper()
-            + "   " + entry["zones"].AsInt32() + " ZONES   " + size[0].AsInt32() + " x " + size[1].AsInt32() + " M";
+        return entry["name"].AsString().ToUpper() + "   " + entry["zones"].AsInt32() + " ZONES   "
+            + size[0].AsInt32() + " x " + size[1].AsInt32() + " M";
     }
 
     private void ShowMainBox()
@@ -137,7 +141,7 @@ public partial class MainMenu : Control
     {
         _mainBox.Visible = false;
         _mapBox.Visible = true;
-        _firstMapButton.GrabFocus();
+        if (_firstMapButton != null) _firstMapButton.GrabFocus();
     }
 
     private void ShowSettings()

@@ -34,7 +34,7 @@ ZoneName = "Cemetery"
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(1120, 2560)
 script = ExtResource("14")
-ZoneName = "Frost Chapel"
+ZoneName = "Graveyard chapel"
 BonusTroops = 8
 BonusMedics = 2
 
@@ -46,7 +46,7 @@ ZoneName = "Ruins"
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(1280, 640)
 script = ExtResource("14")
-ZoneName = "Compound"
+ZoneName = "Ice lake"
 
 [node name="Map" type="Node2D" parent="."]
 script = ExtResource("2")

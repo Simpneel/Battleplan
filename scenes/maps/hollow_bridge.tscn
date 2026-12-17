@@ -29,24 +29,24 @@ tile_set = ExtResource("5")
 [node name="Zone1" type="Node2D" parent="Zones"]
 position = Vector2(1760, 3200)
 script = ExtResource("14")
-ZoneName = "Hollow Bridge"
+ZoneName = "Bridge crossing"
 BonusTroops = 8
 BonusMedics = 2
 
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(640, 2080)
 script = ExtResource("14")
-ZoneName = "Hollow Roadblock"
+ZoneName = "Roadblock"
 
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(2720, 1920)
 script = ExtResource("14")
-ZoneName = "Hollow Compound"
+ZoneName = "Field hospital"
 
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(1760, 800)
 script = ExtResource("14")
-ZoneName = "Hollow Lanes"
+ZoneName = "Sandbag lanes"
 
 [node name="Map" type="Node2D" parent="."]
 script = ExtResource("2")

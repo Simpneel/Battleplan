@@ -34,19 +34,19 @@ ZoneName = "Forest"
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(960, 2880)
 script = ExtResource("14")
-ZoneName = "Thorn Swamp"
+ZoneName = "Swamp"
 BonusTroops = 8
 BonusMedics = 2
 
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(2720, 1840)
 script = ExtResource("14")
-ZoneName = "Thorn Farm"
+ZoneName = "Farm"
 
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(1600, 640)
 script = ExtResource("14")
-ZoneName = "Thorn Keep"
+ZoneName = "Hedge labyrinth"
 
 [node name="Map" type="Node2D" parent="."]
 script = ExtResource("2")

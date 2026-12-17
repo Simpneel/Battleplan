@@ -60,7 +60,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec4"]
 script = ExtResource("1")
-SquadName = "Stonecross Market Garrison"
+SquadName = "Market square Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -74,7 +74,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec5"]
 script = ExtResource("1")
-SquadName = "Stonecross Market Ambush"
+SquadName = "Market square Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -88,7 +88,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec6"]
 script = ExtResource("1")
-SquadName = "Trenches Garrison"
+SquadName = "Step temple Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -102,7 +102,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec7"]
 script = ExtResource("1")
-SquadName = "Trenches Ambush"
+SquadName = "Step temple Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1

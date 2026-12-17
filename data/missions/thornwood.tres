@@ -32,7 +32,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec2"]
 script = ExtResource("1")
-SquadName = "Thorn Swamp Garrison"
+SquadName = "Swamp Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -46,7 +46,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec3"]
 script = ExtResource("1")
-SquadName = "Thorn Swamp Ambush"
+SquadName = "Swamp Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -60,7 +60,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec4"]
 script = ExtResource("1")
-SquadName = "Thorn Farm Garrison"
+SquadName = "Farm Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -74,7 +74,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec5"]
 script = ExtResource("1")
-SquadName = "Thorn Farm Ambush"
+SquadName = "Farm Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -88,7 +88,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec6"]
 script = ExtResource("1")
-SquadName = "Thorn Keep Garrison"
+SquadName = "Hedge labyrinth Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -102,7 +102,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec7"]
 script = ExtResource("1")
-SquadName = "Thorn Keep Ambush"
+SquadName = "Hedge labyrinth Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1

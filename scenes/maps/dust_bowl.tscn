@@ -29,24 +29,24 @@ tile_set = ExtResource("5")
 [node name="Zone1" type="Node2D" parent="Zones"]
 position = Vector2(1600, 4480)
 script = ExtResource("14")
-ZoneName = "Dust Oil"
+ZoneName = "Oil field"
 
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(800, 3440)
 script = ExtResource("14")
-ZoneName = "Dust Tunnels"
+ZoneName = "Tunnel mouths"
 
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(2400, 2400)
 script = ExtResource("14")
-ZoneName = "Dust Orchard"
+ZoneName = "Dune checkpoint"
 BonusTroops = 8
 BonusMedics = 2
 
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(960, 1120)
 script = ExtResource("14")
-ZoneName = "Dust Village"
+ZoneName = "Village"
 
 [node name="Map" type="Node2D" parent="."]
 script = ExtResource("2")

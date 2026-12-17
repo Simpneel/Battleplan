@@ -29,7 +29,7 @@ tile_set = ExtResource("5")
 [node name="Zone1" type="Node2D" parent="Zones"]
 position = Vector2(1280, 3680)
 script = ExtResource("14")
-ZoneName = "Swamp"
+ZoneName = "Reedbed"
 
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(1280, 2400)
@@ -39,14 +39,14 @@ ZoneName = "Dam"
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(720, 1280)
 script = ExtResource("14")
-ZoneName = "Bridge"
+ZoneName = "Bridge crossing"
 BonusTroops = 8
 BonusMedics = 2
 
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(1760, 640)
 script = ExtResource("14")
-ZoneName = "Chapel"
+ZoneName = "Graveyard chapel"
 
 [node name="Map" type="Node2D" parent="."]
 script = ExtResource("2")

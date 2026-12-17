@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/MissionScript.cs" id="2"]
 [sub_resource type="Resource" id="Spec0"]
 script = ExtResource("1")
-SquadName = "Orchard Garrison"
+SquadName = "Vineyard Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -18,7 +18,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec1"]
 script = ExtResource("1")
-SquadName = "Orchard Ambush"
+SquadName = "Vineyard Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -32,7 +32,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec2"]
 script = ExtResource("1")
-SquadName = "Maze Garrison"
+SquadName = "Farmland maze Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -46,7 +46,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec3"]
 script = ExtResource("1")
-SquadName = "Maze Ambush"
+SquadName = "Farmland maze Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -60,7 +60,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec4"]
 script = ExtResource("1")
-SquadName = "Jungle Garrison"
+SquadName = "Jungle ruins Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -74,7 +74,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec5"]
 script = ExtResource("1")
-SquadName = "Jungle Ambush"
+SquadName = "Jungle ruins Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1
@@ -88,7 +88,7 @@ TriggerDistanceMeters = 22
 
 [sub_resource type="Resource" id="Spec6"]
 script = ExtResource("1")
-SquadName = "Old Fort Garrison"
+SquadName = "Snow fort Garrison"
 Riflemen = 8
 MachineGunners = 2
 Medics = 1
@@ -102,7 +102,7 @@ TriggerDistanceMeters = 25
 
 [sub_resource type="Resource" id="Spec7"]
 script = ExtResource("1")
-SquadName = "Old Fort Ambush"
+SquadName = "Snow fort Ambush"
 Riflemen = 7
 MachineGunners = 1
 Medics = 1

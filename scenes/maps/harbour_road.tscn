@@ -36,7 +36,7 @@ BonusMedics = 2
 [node name="Zone2" type="Node2D" parent="Zones"]
 position = Vector2(960, 2048)
 script = ExtResource("14")
-ZoneName = "Market"
+ZoneName = "Market square"
 
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(2880, 1280)
@@ -46,7 +46,7 @@ ZoneName = "Lighthouse"
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(1760, 720)
 script = ExtResource("14")
-ZoneName = "Snow Fort"
+ZoneName = "River ferry"
 
 [node name="Map" type="Node2D" parent="."]
 script = ExtResource("2")

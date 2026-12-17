@@ -1,3 +1,5 @@
+# Helper of tools/check_maps.py (part of that checker, not a one-off probe): check_maps.py runs this script
+# in Godot. It is committed on purpose; do not delete it.
 # Headless map checker run by tools/check_maps.py: loads every map in data/map_catalog.json (one Godot process),
 # checks walkable ground for the start, zones, rally points and every soldier slot of every spawn block, and that
 # they all lie in one connected area.
