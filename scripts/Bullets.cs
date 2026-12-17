@@ -4,7 +4,7 @@ using System.Collections.Generic;
 // =====================================================================================================
 // Bullets — moves and draws every bullet sprite in the battle.
 //
-// Bullets are only for looks: damage comes from the drain formula in Combat.cs.
+// Bullets are only for looks: damage comes from the hit chance in Combat.cs.
 //
 // Performance: instead of making a separate Godot node for every bullet (slow when hundreds are flying),
 // all bullets are kept in one list and this one node moves and draws them all. Where a bullet stops is
@@ -29,12 +29,6 @@ public partial class Bullets : Node2D
 
     // The four bullet pictures: friendly small, friendly large, enemy small, enemy large.
     private Texture2D _friendlySmall, _friendlyLarge, _enemySmall, _enemyLarge;
-
-    // How many bullets are flying right now (the stress test reads this).
-    public int Count
-    {
-        get { return _bullets.Count; }
-    }
 
     public override void _Ready()
     {

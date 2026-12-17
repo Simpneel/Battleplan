@@ -1,7 +1,7 @@
 using Godot;
 
 // =====================================================================================================
-// PixelTheme — the look of every menu (main, settings, pause): dark background, green text, hard square
+// PixelTheme — the look of every menu (main, settings, pause) and the HUD: dark background, green text, hard square
 // corners, no smoothing. One place to change colours or fonts. The menus build their own widgets in code
 // and use the helpers here, so all three screens always match.
 // =====================================================================================================

@@ -14,7 +14,7 @@ public enum Blocks : byte
 // =====================================================================================================
 // Map — knows where soldiers can walk, see and shoot.
 //
-// The 1600 x 1600 px map is divided into a grid of 1 m cells (16 x 16 px, so 100 x 100 cells). At startup
+// The map (its size is Map.SizeCells, in metres, set per map scene) is divided into a grid of 1 m cells (16 x 16 px). At startup
 // every object under Map/Obstacles marks the cells it covers:
 //   - every obstacle blocks WALKING;
 //   - objects in the "blocks_vision" group also block SIGHT;

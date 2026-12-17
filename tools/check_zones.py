@@ -33,7 +33,7 @@ def read_zone(path):
         line = raw.strip()
         if line.startswith("[ext_resource"):
             res_path = re.search(r'path="res://([^"]+)"', line).group(1)
-            ext[re.search(r'id="([^"]+)"', line).group(1)] = res_path
+            ext[re.search(r'\bid="([^"]+)"', line).group(1)] = res_path
             current = None
         elif line.startswith("[node"):
             name = re.search(r'name="([^"]*)"', line).group(1)

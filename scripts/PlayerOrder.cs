@@ -2,7 +2,7 @@ using Godot;
 
 // =====================================================================================================
 // PlayerOrder — one command the player gave a soldier: either "walk to this spot" or "use this behaviour"
-// (Fire at will, Hold, Attack, Capture; Attack may name one enemy). SelectionManager makes them. A soldier
+// (a stance: Fire at will, Defend, Advance, Rush (Behavior.Attack), Capture; Rush may name one enemy; or a walk). SelectionManager makes them. A soldier
 // carries out one at a time; orders given with Shift held wait in Soldier.OrderQueue until the current one
 // is finished (see Combat.OrderInProgress and Combat.DecideMovement).
 // =====================================================================================================

@@ -205,7 +205,8 @@ public partial class Soldier : Node2D
     // clicked spot): the latest command wins. Queued orders are kept; whoever gives an unqueued order clears them.
     public void ExecuteOrder(Map map, PlayerOrder order)
     {
-        Vector2 toGoal = (order.IsMove ? order.Point : order.Goal) - SimPos;
+        Vector2 toGoal = order.Goal - SimPos;
+        if (order.IsMove) toGoal = order.Point - SimPos;
         if (toGoal.Length() > 1f && (order.IsMove || order.HasGoal)) Facing = toGoal.Normalized();
 
         if (order.IsMove)

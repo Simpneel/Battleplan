@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // Fog — the player's fog of war: darkens every part of the map none of your soldiers can see.
 //
 // Each soldier sees a circle (its vision range) minus the shadows behind buildings, walls and trees.
-// The picture is a tiny 100 x 100 pixel image (one pixel per metre) stretched over the whole map, with
+// The picture is a small image (one pixel per metre of the map) stretched over the whole map, with
 // smooth filtering so the edges look soft. It's redrawn 5 times a second.
 //
 // (Which ENEMIES are visible is decided in Combat.cs with exact lines of sight. This file only draws
@@ -26,7 +26,7 @@ public partial class Fog : Sprite2D
     private const int MaxNewViewsPerRedraw = 24;
 
     private Map _map;
-    private int _width, _height;               // in cells (100 x 100)
+    private int _width, _height;               // in cells (one cell = 1 m, the size of the map)
     private Image _image;
     private ImageTexture _texture;
     private byte[] _pixels;                    // 2 bytes per pixel: grey value, then darkness (alpha)
@@ -34,7 +34,6 @@ public partial class Fog : Sprite2D
     private bool[] _castScratch;               // working space for working out one view
     private float _timeUntilRedraw;
 
-    public double LastRedrawMs;                // how long the last redraw took (the stress test reads this)
 
     // Saved views. The key is a number made from the cell and the vision range: cellIndex * 1000 + range.
     // The value is the list of cell indices visible from there.
@@ -71,7 +70,6 @@ public partial class Fog : Sprite2D
 
     private void Redraw()
     {
-        long startTime = System.Diagnostics.Stopwatch.GetTimestamp();
 
         System.Array.Clear(_visibleNow);
         _viewsInUse.Clear();
@@ -120,7 +118,6 @@ public partial class Fog : Sprite2D
         _image.SetData(_width, _height, false, Image.Format.La8, _pixels);
         _texture.Update(_image);
 
-        LastRedrawMs = System.Diagnostics.Stopwatch.GetElapsedTime(startTime).TotalMilliseconds;
     }
 
     // Drop saved views nobody is using any more, and soldiers that have died, so memory doesn't keep growing.

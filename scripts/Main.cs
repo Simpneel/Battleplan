@@ -8,14 +8,14 @@ using System.Collections.Generic;
 //     pauses the game for PLANNING.
 //   - StartBattle() (the Start button) un-pauses it. From then on, 30 times a second, _PhysicsProcess runs
 //     one "tick" of the game (order: remember positions, snapshot, separate, Combat.Tick, bonus troops,
-//     mission spawns, squad brain, then each zone counts its soldiers and each soldier walks).
+//     mission spawns, squad brain, enemy strategy, path queue, then each zone counts its soldiers and each soldier walks).
 //   - The battle is OVER when you hold every capture zone, a side has no soldiers left, or the player
 //     retreats. Then the game pauses again and the HUD shows the results.
 //   - The first time you capture a zone that has BonusTroops set, that many new soldiers arrive there.
 //
-// Each soldier has its own Health. A side's "pool" (FriendlyPool / EnemyPool) is not stored per side: it is the
+// Each soldier has its own Health. A side's "pool" (FriendlyPool / EnemyPool) is not kept per soldier: it is the
 // total Health of that side's living soldiers as a percentage of what they started with (bonus troops and
-// enemy waves add to the starting total when they arrive). RecalculatePools adds it up.
+// enemy waves add to the starting total when they arrive). RecalculatePools adds it up and stores the result.
 // =====================================================================================================
 public partial class Main : Node2D
 {

@@ -360,7 +360,8 @@ public static class SquadBrain
             {
                 if (squad.Members.Count <= 2) break; // the squad keeps at least two soldiers
                 Soldier soldier = squad.Members[i];
-                bool fits = pass == 0 ? soldier.Class == UnitClass.Rifleman : soldier.Class != UnitClass.Medic;
+                bool fits = soldier.Class != UnitClass.Medic; // second pass: any non-medic
+                if (pass == 0) fits = soldier.Class == UnitClass.Rifleman; // first pass: riflemen only
                 if (!fits) continue;
                 squad.Members.RemoveAt(i);
                 scouts.Members.Add(soldier);
@@ -706,7 +707,6 @@ public static class SquadBrain
         foreach (Soldier member in squad.Members) member.HoldFire = false;
         squad.Order = SquadOrder.Hold;
         squad.OrderStartTime = now;
-        squad.ReleaseTime = now;
         Log(squad, "Ambush -> Hold (opens fire)");
     }
 
@@ -786,19 +786,6 @@ public static class SquadBrain
             member.AiGoal = spot;
             member.HasAiGoal = true;
         }
-    }
-
-    // One line describing every squad, for tests and debugging: "Alpha=Assault 100% n=5; Bravo=Flank(waiting) 100% n=5".
-    public static string Summary()
-    {
-        string text = "";
-        foreach (Squad squad in Squads)
-        {
-            text += squad.Name + "=" + OrderName(squad.Order);
-            if (squad.Order == SquadOrder.Flank && squad.FlankWaiting) text += "(waiting)";
-            text += " " + Percent(squad.Strength) + " n=" + squad.AliveCount + "; ";
-        }
-        return text;
     }
 
     // ---- Small helpers ----

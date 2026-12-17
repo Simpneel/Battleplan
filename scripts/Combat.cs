@@ -223,7 +223,7 @@ public static class Combat
 
     // Is the soldier in the middle of a player order that ends by itself? Walking to a clicked spot ends on
     // arrival, attacking one named enemy when it dies, Capture when the zone it started on is ours. Fire at will,
-    // Hold and plain Attack never end, so a Shift order after them starts at once.
+    // Fire at will, Defend and plain Rush never end, so a Shift order after them starts at once.
     public static bool OrderInProgress(Soldier soldier, Main main)
     {
         if (soldier.ManualMove) return true;

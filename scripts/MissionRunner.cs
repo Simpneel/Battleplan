@@ -94,6 +94,8 @@ public class MissionRunner
             else if (i < spec.Riflemen + spec.MachineGunners) soldier.Class = UnitClass.MachineGunner;
             else soldier.Class = UnitClass.Medic;
             soldiersNode.AddChild(soldier); // Soldier._Ready runs now and loads its stats
+            soldier.ShownToPlayer = false; // fog of war: hidden until spotted. Combat.ShowIfSpotted does not run while
+            soldier.Visible = false;       // the game is paused for planning, so hide the enemy here from the start
 
             squad.Members.Add(soldier);
             health += soldier.Stats.MaxHealth;

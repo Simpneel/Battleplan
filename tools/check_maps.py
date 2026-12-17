@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DEFAULT_GODOT = "/c/Users/sethi/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe"
+DEFAULT_GODOT = os.environ.get("GODOT", "C:/Users/sethi/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe")
 ZONES_MANIFEST = os.path.join(REPO, "tools", "zones_manifest.json")
 PX_PER_M = 16
 TILE_M = 4

@@ -49,7 +49,10 @@ public partial class CameraController : Camera2D
     // Godot calls this for mouse and keyboard input that no button or panel used.
     public override void _UnhandledInput(InputEvent inputEvent)
     {
-        if (inputEvent is InputEventMouseButton mouseButton)
+        InputEventMouseButton mouseButton = inputEvent as InputEventMouseButton;
+        InputEventMouseMotion mouseMotion = inputEvent as InputEventMouseMotion;
+
+        if (mouseButton != null)
         {
             if (mouseButton.ButtonIndex == MouseButton.Right)
             {
@@ -64,7 +67,7 @@ public partial class CameraController : Camera2D
                 ZoomAtMouse(1 / ZoomStep);
             }
         }
-        else if (inputEvent is InputEventMouseMotion mouseMotion && _rightButtonDown)
+        else if (mouseMotion != null && _rightButtonDown)
         {
             // Start panning once the mouse has moved far enough while the right button is held.
             if (mouseMotion.Position.DistanceTo(_rightPressScreenPosition) > DragThresholdPx)

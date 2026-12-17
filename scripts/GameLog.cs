@@ -115,7 +115,7 @@ public static class GameLog
         int totalSeconds = (int)Time;
         int minutes = totalSeconds / 60;
         int seconds = totalSeconds % 60;
-        string line = $"[color=#8a8a8a]{minutes:00}:{seconds:00}[/color] {message}";
+        string line = "[color=#8a8a8a]" + minutes.ToString("00") + ":" + seconds.ToString("00") + "[/color] " + message;
 
         if (EchoToConsole)
         {

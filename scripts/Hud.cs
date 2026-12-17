@@ -9,7 +9,7 @@ using System.Collections.Generic;
 //   Right side .... panel with CONTROLS, SELECTION (info on selected soldiers) and LOG
 //   Centre ........ the start panel (before the battle) and the results panel (after it)
 //
-// The layout, colours and fonts are set in the editor (scenes/Main.tscn → HUD); this script only fills
+// The layout, colours and fonts are set in the editor (assets/hud/Hud.tscn, shared by every map); this script only fills
 // in the text and shows/hides panels. The HUD keeps working while the battle is paused (its process_mode
 // is "Always"), so it works during planning and on the results screen.
 // =====================================================================================================
@@ -332,8 +332,10 @@ public partial class Hud : CanvasLayer
         if (count == 0) return "Nothing selected (click or drag over your soldiers)";
         if (count > 1)
         {
+            string queuedText = "";
+            if (queued > 0) queuedText = "  (" + queued + " with queued orders)";
             return count + " soldiers: " + riflemen + " riflemen, " + machineGunners + " machine gunners, " + medics + " medics\n" +
-                   "Stance: " + StanceSummary(stanceCounts, walking) + (queued > 0 ? "  (" + queued + " with queued orders)" : "") + "\n" +
+                   "Stance: " + StanceSummary(stanceCounts, walking) + queuedText + "\n" +
                    "Damage dealt together: " + damageDealtTogether.ToString("0") + " HP\n" +
                    "Select one soldier for details.";
         }
@@ -367,13 +369,13 @@ public partial class Hud : CanvasLayer
         else if (soldier.IsDugIn) title += " (dug in)";
         else if (soldier.Behavior == Behavior.Defend) title += " (taking cover)";
         else if (soldier.IsMoving) title += ", moving";
-        if (soldier.OrderQueue != null && soldier.OrderQueue.Count > 0) title += "  ·  " + soldier.OrderQueue.Count + " queued";
+        if (soldier.OrderQueue != null && soldier.OrderQueue.Count > 0) title += "  |  " + soldier.OrderQueue.Count + " queued";
 
-        string distances = "Range " + (stats.RangePx / Map.CellPx).ToString("0") + " m · vision "
-                           + (stats.VisionPx / Map.CellPx).ToString("0") + " m · speed "
+        string distances = "Range " + (stats.RangePx / Map.CellPx).ToString("0") + " m | vision "
+                           + (stats.VisionPx / Map.CellPx).ToString("0") + " m | speed "
                            + (stats.SpeedPx / Map.CellPx).ToString("0.0") + " m/s";
 
-        string drain = "Hit chance " + (Combat.HitChance(stats, 1, 1) * 100).ToString("0") + "% in the open · "
+        string drain = "Hit chance " + (Combat.HitChance(stats, 1, 1) * 100).ToString("0") + "% in the open | "
                        + stats.BulletDamage.ToString("0.#") + " damage per hit";
         if (soldier.Class == UnitClass.Medic)
         {
@@ -392,7 +394,7 @@ public partial class Hud : CanvasLayer
         }
 
         string damage = "Health " + soldier.Health.ToString("0") + " / " + stats.MaxHealth.ToString("0")
-                        + " · damage dealt " + soldier.DamageDealt.ToString("0") + " HP";
+                        + " | damage dealt " + soldier.DamageDealt.ToString("0") + " HP";
 
         return title + "\n" + distances + "\n" + drain + "\nTarget: " + target + "\n" + damage;
     }

@@ -67,11 +67,15 @@ public partial class SelectionManager : Node2D
         if (_main.Pause.IsOpen) return; // the pause menu is up
         RemoveDeadFromSelection();
 
-        if (inputEvent is InputEventKey key && key.Pressed && !key.Echo)
+        InputEventKey key = inputEvent as InputEventKey;
+        InputEventMouseButton mouseButton = inputEvent as InputEventMouseButton;
+        InputEventMouseMotion mouseMotion = inputEvent as InputEventMouseMotion;
+
+        if (key != null && key.Pressed && !key.Echo)
         {
             HandleKey(key.PhysicalKeycode); // the physical key, so Shift + 1 still counts as 1
         }
-        else if (inputEvent is InputEventMouseButton mouseButton && mouseButton.ButtonIndex == MouseButton.Left)
+        else if (mouseButton != null && mouseButton.ButtonIndex == MouseButton.Left)
         {
             if (mouseButton.Pressed && _pending != PendingOrder.None)
             {
@@ -91,7 +95,7 @@ public partial class SelectionManager : Node2D
                 QueueRedraw(); // hide the selection box
             }
         }
-        else if (inputEvent is InputEventMouseMotion mouseMotion && _leftButtonDown)
+        else if (mouseMotion != null && _leftButtonDown)
         {
             if (mouseMotion.Position.DistanceTo(_pressScreenPosition) > DragThresholdPx)
             {
@@ -180,9 +184,7 @@ public partial class SelectionManager : Node2D
             {
                 if (soldier.Dead) continue;
                 if (leader == null) leader = soldier;
-                int queued = soldier.OrderQueue == null ? 0 : soldier.OrderQueue.Count;
-                int leaderQueued = leader.OrderQueue == null ? 0 : leader.OrderQueue.Count;
-                if (queued > leaderQueued) leader = soldier;
+                if (QueueLength(soldier) > QueueLength(leader)) leader = soldier;
             }
             if (leader == null) return text + "Nothing selected";
 
@@ -193,6 +195,13 @@ public partial class SelectionManager : Node2D
             }
             return text;
         }
+    }
+
+    // How many orders wait in the soldier's queue (the queue is created on first use).
+    private static int QueueLength(Soldier soldier)
+    {
+        if (soldier.OrderQueue == null) return 0;
+        return soldier.OrderQueue.Count;
     }
 
     private static string CurrentOrderText(Soldier soldier)
@@ -288,7 +297,7 @@ public partial class SelectionManager : Node2D
         if (GetTree().Paused) PathQueue.Process(_map, double.MaxValue);
     }
 
-    private enum PointOrderKind { Walk, AttackMove, FallBack }
+    private enum PointOrderKind { AttackMove, FallBack }
 
     // Flank: every soldier walks to its place in a formation at the waypoint, then attack-moves to the SAME place
     // (same rank and file) in a formation at the target. Both formations face the same way, so nobody swaps
@@ -321,29 +330,16 @@ public partial class SelectionManager : Node2D
     // Gives every selected soldier its own place in a formation around 'point' and an order to go there.
     private void IssuePointOrder(Vector2 point, Vector2 forward, PointOrderKind kind, bool queue)
     {
-        float groupSpeedPx = Formations.SlowestSpeedPx(_selected);
         List<Vector2> slots = Formations.MoveFormationSlots(point, _selected.Count, forward);
         List<Soldier> placed = Formations.SoldiersBySlot(_selected, slots);
         for (int i = 0; i < slots.Count; i++)
         {
-            Soldier soldier = placed[i];
-            Vector2 slot = slots[i];
-
             PlayerOrder order = new PlayerOrder();
-            if (kind == PointOrderKind.Walk)
-            {
-                order.IsMove = true;
-                order.Point = slot;
-                order.GroupSpeedPx = groupSpeedPx;
-            }
-            else
-            {
-                order.Behavior = Behavior.Advance;
-                order.HasGoal = true;
-                order.Goal = slot;
-                order.FallingBack = kind == PointOrderKind.FallBack;
-            }
-            GiveOrder(soldier, order, queue);
+            order.Behavior = Behavior.Advance;
+            order.HasGoal = true;
+            order.Goal = slots[i];
+            order.FallingBack = kind == PointOrderKind.FallBack;
+            GiveOrder(placed[i], order, queue);
         }
     }
 
