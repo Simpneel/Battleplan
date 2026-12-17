@@ -15,15 +15,13 @@ public partial class SoldierRules : Resource
 
     [ExportGroup("Wounded")]
     [Export] public bool EnableWoundedPullBack = true;
-    [Export(PropertyHint.Range, "0,1,0.05")] public float WoundedFraction = 0.35f;    // a soldier with less than this share of its Health left pulls back (Assault: to the squad; Hold/Ambush: to a medic)
-    [Export] public float WoundedMedicRadiusMeters = 15f; // Hold/Ambush: a wounded soldier walks to a medic of its side this close
+    [Export(PropertyHint.Range, "0,1,0.05")] public float WoundedFraction = 0.35f;    // a soldier with less than this share of its Health left pulls back (Assault only: it walks back to the squad's middle; medics heal wherever they stand)
 
     [ExportGroup("Lone soldier")]
     [Export] public bool EnableJoinSquad = true;
     [Export] public float JoinRadiusMeters = 40f;   // a lone soldier looks this far for another squad to join
     [Export] public int JoinMinSize = 3;            // ...that has at least this many living soldiers
-    [Export] public float JoinArrivalMeters = 6f;   // within this distance of that squad's place it has joined
-    [Export] public float JoinRestSeconds = 30f;    // then it runs its own order for this long before joining again
+    [Export] public float JoinArrivalMeters = 6f;   // within this distance of that squad's place it joins (becomes a member)
 
     [ExportGroup("Flanked")]
     [Export] public bool EnableFlankRelocation = true;
@@ -66,11 +64,6 @@ public partial class SoldierRules : Resource
     public float JoinArrivalPx
     {
         get { return JoinArrivalMeters * Map.CellPx; }
-    }
-
-    public float WoundedMedicRadiusPx
-    {
-        get { return WoundedMedicRadiusMeters * Map.CellPx; }
     }
 
     public float FlankRadiusPx

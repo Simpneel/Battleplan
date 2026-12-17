@@ -71,6 +71,9 @@ public class Squad
     public bool Rushing;               // a Hold squad is being rushed (many contacts closing fast)
     public bool IsScout;               // split off from another squad by a probe (never probed again)
     public bool LaneAmbush;            // Ambush set because a nearby squad is being rushed: back to Hold when the rush ends
+    public Squad Parent;               // scouts only: the squad they were split off from
+    public bool ReturningHome;         // scouts only: walking back to the parent squad to rejoin it
+    public string MergedInto = "";     // set when the last member moved to another squad (so the log does not say "wiped out")
     public double ProbeArrivedAt = -1; // probe: when it reached its spot (waits ProbeHomeSeconds there), or -1
     public Vector2 NearestContact;     // the spotted enemy nearest the squad (used when flanked)
 
@@ -80,6 +83,32 @@ public class Squad
     public Squad()
     {
         for (int i = 0; i < _strengthHistory.Length; i++) _strengthHistory[i] = 1f;
+    }
+
+    // For a brand-new squad (scouts) that has no past: Strength and the whole history start at what its members
+    // really have, so the 10-second loss check does not see a loss that never happened.
+    public void ReseedStrength()
+    {
+        if (Members.Count == 0 || StartHealth <= 0) return;
+        float health = 0;
+        foreach (Soldier member in Members) health += member.Health;
+        Strength = health / StartHealth;
+        for (int i = 0; i < _strengthHistory.Length; i++) _strengthHistory[i] = Strength;
+    }
+
+    // Soldiers joined (positive) or left (negative): StartHealth changes by 'startChange' and the current total
+    // Health by 'currentChange'. The strength history is rescaled to the new total, so recent real losses are kept
+    // and the move itself does not look like a loss.
+    public void ChangeHealthTotals(float startChange, float currentChange)
+    {
+        float oldStart = StartHealth;
+        StartHealth += startChange;
+        if (StartHealth <= 0) return; // squad is empty
+        for (int i = 0; i < _strengthHistory.Length; i++)
+        {
+            _strengthHistory[i] = (_strengthHistory[i] * oldStart + currentChange) / StartHealth;
+        }
+        Strength = (Strength * oldStart + currentChange) / StartHealth;
     }
 
     public int AliveCount

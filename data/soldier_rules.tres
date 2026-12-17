@@ -11,16 +11,14 @@ script = ExtResource("1")
 EnableBounding = true
 AssaultBoundSeconds = 4.0
 BoundMinRangeFraction = 0.6
-; Wounded: Assault soldiers pull back to the squad; Hold/Ambush soldiers walk to a medic within 15 m.
+; Wounded: Assault soldiers pull back to the squad's middle (medics heal wherever they stand).
 EnableWoundedPullBack = true
 WoundedFraction = 0.35
-WoundedMedicRadiusMeters = 15.0
-; Lone soldier joins the nearest squad with at least JoinMinSize members.
+; Lone soldier walks to the nearest squad with at least JoinMinSize members and becomes a member of it.
 EnableJoinSquad = true
 JoinRadiusMeters = 40.0
 JoinMinSize = 3
 JoinArrivalMeters = 6.0
-JoinRestSeconds = 30.0
 ; Flanked: step to cover facing a spotted enemy on the far side of the target.
 EnableFlankRelocation = true
 FlankRadiusMeters = 15.0

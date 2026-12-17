@@ -48,7 +48,8 @@ public static class SquadBrain
             UpdateStats(Squads[i], main, now);
             if (Squads[i].AliveCount == 0)
             {
-                Log(Squads[i], "wiped out");
+                if (Squads[i].MergedInto != "") Log(Squads[i], "merged into " + Squads[i].MergedInto);
+                else Log(Squads[i], "wiped out");
                 Squads.RemoveAt(i); // (other squads still know it as AliveCount 0)
             }
         }
@@ -345,6 +346,7 @@ public static class SquadBrain
         Squad scouts = new Squad();
         scouts.Name = UniqueScoutName(squad.Name);
         scouts.IsScout = true;
+        scouts.Parent = squad;
         scouts.IsReserve = false;   // reserves are never probed, so a scout party is never a reserve
         scouts.Committed = false;
         scouts.IsEnemy = squad.IsEnemy;
@@ -371,17 +373,20 @@ public static class SquadBrain
         if (scouts.Members.Count == 0) return squad;
 
         float health = 0;
+        float currentHealth = 0;
         Vector2 positionSum = Vector2.Zero;
         foreach (Soldier soldier in scouts.Members)
         {
             health += soldier.Stats.MaxHealth;
+            currentHealth += soldier.Health;
             positionSum += soldier.SimPos;
         }
         scouts.StartCount = scouts.Members.Count;
         scouts.StartHealth = health;
         scouts.Centre = positionSum / scouts.Members.Count;
         squad.StartCount -= scouts.StartCount;
-        squad.StartHealth -= health;
+        squad.ChangeHealthTotals(-health, -currentHealth); // the parent keeps its recent losses on record
+        scouts.ReseedStrength();                          // the scouts have no past: start from what they have
         Squads.Add(scouts);
         return scouts;
     }
@@ -411,6 +416,50 @@ public static class SquadBrain
         squad.Probing = false;
         squad.HoldPoint = squad.HomePoint;
         SwitchOrder(squad, main, SquadOrder.Hold, "probe found nothing, going back");
+        squad.ReturningHome = squad.Parent != null; // ThinkHold merges the scouts into the parent when they arrive
+    }
+
+    // Scouts that walked home: once most of them are back, they rejoin the squad they came from (if it still exists).
+    private static bool TryRejoinParent(Squad squad)
+    {
+        if (!squad.ReturningHome) return false;
+        if (squad.Parent == null || squad.Parent.AliveCount == 0 || !Squads.Contains(squad.Parent))
+        {
+            squad.ReturningHome = false; // the parent is gone: stay a squad of their own
+            return false;
+        }
+        if (squad.FractionNear(squad.HomePoint, 6 * Map.CellPx) < 0.6f) return false; // still walking: the usual Hold rules apply
+        for (int i = squad.Members.Count - 1; i >= 0; i--) MoveSoldier(squad.Members[i], squad, squad.Parent);
+        return true;
+    }
+
+    // Moves one soldier from one squad to another: member lists, starting totals, fire control, a place in the new
+    // squad's block, and a fresh strength history for both. The emptied squad is removed (and logged as merged) at the
+    // next once-a-second update, not here, because Think is looping over the squad list.
+    public static void MoveSoldier(Soldier soldier, Squad from, Squad to)
+    {
+        from.Members.Remove(soldier);
+        to.Members.Add(soldier);
+        soldier.Squad = to;
+
+        float maxHealth = soldier.Stats.MaxHealth;
+        from.StartCount--;
+        from.ChangeHealthTotals(-maxHealth, -soldier.Health);
+        to.StartCount++;
+        to.ChangeHealthTotals(maxHealth, soldier.Health);
+        if (from.Members.Count == 0) from.MergedInto = to.Name;
+
+        soldier.HoldFire = to.Order == SquadOrder.Ambush;
+        soldier.HasAiGoal = false;
+        soldier.FlankSearchTime = 0;
+        soldier.SpreadSearchTime = 0;
+        soldier.OverwatchSearchTime = 0;
+        soldier.RepositionSearchTime = 0;
+
+        // Only the newcomer gets a new place; the others keep theirs.
+        List<Vector2> slots = Formations.FormationSlots(Vector2.Zero, to.Members.Count);
+        soldier.AiOffset = slots[to.Members.Count - 1];
+        soldier.SquadIndex = to.Members.Count - 1;
     }
 
     // A Hold or Ambush squad defends the capture zone next to its area: when a spotted enemy has stood in (or
@@ -513,6 +562,7 @@ public static class SquadBrain
     private static void ThinkHold(Squad squad, Main main, double now)
     {
         AiRules rules = AiRules.Current;
+        if (TryRejoinParent(squad)) return;
         if (ShouldFallBack(squad, rules.HoldFallBackStrength))
         {
             SwitchOrder(squad, main, SquadOrder.FallBack, "strength " + Percent(squad.Strength));
@@ -705,6 +755,7 @@ public static class SquadBrain
     private static void ReleaseAmbush(Squad squad, double now)
     {
         foreach (Soldier member in squad.Members) member.HoldFire = false;
+        squad.LaneAmbush = false; // the rush that caused a lane ambush is over once it fires
         squad.Order = SquadOrder.Hold;
         squad.OrderStartTime = now;
         Log(squad, "Ambush -> Hold (opens fire)");
@@ -733,6 +784,7 @@ public static class SquadBrain
         squad.Order = order;
         squad.OrderStartTime = main.BattleTime;
         squad.CounterSince = -1;
+        squad.ReturningHome = false; // ThinkProbe sets it again after its SwitchOrder
         if (order != SquadOrder.Assault) squad.Probing = false; // a probe is only an Assault; StartProbe sets it after this
         squad.LaneAmbush = false;                              // TryRushLane sets it again after its SwitchOrder
         if (order == SquadOrder.Flank) squad.RouteIndex = 0;
@@ -742,7 +794,10 @@ public static class SquadBrain
         {
             member.HoldFire = order == SquadOrder.Ambush;
             member.HasAiGoal = false;
-            member.AiNextSearchTime = 0;
+            member.FlankSearchTime = 0;
+            member.SpreadSearchTime = 0;
+            member.OverwatchSearchTime = 0;
+            member.RepositionSearchTime = 0;
         }
         if (order == SquadOrder.Hold || order == SquadOrder.Ambush)
         {

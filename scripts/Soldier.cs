@@ -70,7 +70,15 @@ public partial class Soldier : Node2D
     public Vector2 AiGoal;        // the firing spot picked for Hold / Ambush
     public bool HasAiGoal;        // is AiGoal valid?
     public bool HoldFire;         // Ambush: don't shoot yet
-    public double AiNextSearchTime; // battle time before which this soldier doesn't search for a firing spot again
+    // One search timer and one remembered spot per behaviour, so the behaviours do not use up each other's cooldown
+    // or keep walking to a spot that another behaviour chose. A new order resets them (SquadBrain.BeginOrder).
+    public double FlankSearchTime;     // flank relocation: battle time before which it does not search again
+    public Vector2 FlankSpot;          // ...and the cover spot it chose
+    public double SpreadSearchTime;    // spread out from a crowd
+    public Vector2 SpreadSpot;
+    public double OverwatchSearchTime; // machine gun overwatch lane
+    public double RepositionSearchTime; // step to a spot with a clear shot
+    public Vector2 RepositionSpot;
 
     // ---- Filled in by Combat.cs when the soldier "looks around" (5 times a second) ----
 
