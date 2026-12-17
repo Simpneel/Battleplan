@@ -28,6 +28,7 @@ public static class PixelTheme
         theme.DefaultFontSize = 20;
 
         theme.SetColor("font_color", "Label", Text);
+        theme.SetColor("default_color", "RichTextLabel", Text);
 
         // Buttons: plain text; the hovered or focused one is filled green with dark text.
         theme.SetStylebox("normal", "Button", Box(Colors.Transparent, 0));

@@ -26,50 +26,39 @@ content_margin_left = 10.0
 content_margin_top = 6.0
 content_margin_right = 10.0
 content_margin_bottom = 6.0
-bg_color = Color(0, 0, 0, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+bg_color = Color(0.071, 0.086, 0.102, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.545, 0.851, 0.29, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
-bg_color = Color(0, 0, 0, 0.6)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.106, 0.129, 0.153, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
-bg_color = Color(0.9, 0.9, 0.9, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.545, 0.851, 0.29, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 14.0
 content_margin_top = 14.0
 content_margin_right = 14.0
 content_margin_bottom = 14.0
-bg_color = Color(0.16, 0.16, 0.17, 1)
+bg_color = Color(0.071, 0.086, 0.102, 0.94)
 border_width_left = 2
-border_color = Color(0.3, 0.3, 0.32, 1)
+border_color = Color(0.545, 0.851, 0.29, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]
 content_margin_left = 24.0
 content_margin_top = 20.0
 content_margin_right = 24.0
 content_margin_bottom = 20.0
-bg_color = Color(0.1, 0.1, 0.11, 0.94)
+bg_color = Color(0.071, 0.086, 0.102, 0.94)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.8, 0.35, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+border_color = Color(0.545, 0.851, 0.29, 1)
 
 [node name="Main" type="Node2D" unique_id=636515756]
 script = ExtResource("1")
@@ -507,7 +496,7 @@ script = ExtResource("13")
 [node name="Time" type="Label" parent="HUD" unique_id=39500960]
 offset_left = 16.0
 offset_top = 16.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_hud")
 text = "Time 00:00"
@@ -520,7 +509,7 @@ offset_left = -376.0
 offset_top = 16.0
 offset_right = -376.0
 grow_horizontal = 0
-theme_override_colors/font_color = Color(1, 0.3, 0.3, 1)
+theme_override_colors/font_color = Color(0.847, 0.227, 0.227, 1)
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_hud")
 text = "Enemy HP 100%"
@@ -533,7 +522,7 @@ offset_left = 16.0
 offset_top = -16.0
 offset_bottom = -16.0
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.3, 1)
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_hud")
 text = "Friendly HP 100%"
@@ -549,7 +538,7 @@ theme_override_constants/separation = 4
 
 [node name="Text" type="Label" parent="HUD/ObjectiveBox" unique_id=217733792]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxFlat_hud")
 text = "Objective: neutral"
@@ -579,14 +568,15 @@ theme_override_constants/separation = 8
 
 [node name="ControlsTitle" type="Label" parent="HUD/SidePanel/Box" unique_id=1349142686]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 16
 text = "CONTROLS"
 
 [node name="Controls" type="Label" parent="HUD/SidePanel/Box" unique_id=1878764923]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.88, 0.88, 1)
+theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
 theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
 text = "Left click  -  select a soldier
 Left drag  -  box select
 Shift + click  -  add to selection
@@ -613,14 +603,14 @@ layout_mode = 2
 
 [node name="SelectionTitle" type="Label" parent="HUD/SidePanel/Box" unique_id=2094189208]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 16
 text = "SELECTION"
 
 [node name="Selection" type="Label" parent="HUD/SidePanel/Box" unique_id=1419585850]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.88, 0.88, 1)
+theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
 theme_override_font_sizes/font_size = 13
 text = "Nothing selected"
 autowrap_mode = 3
@@ -630,14 +620,14 @@ layout_mode = 2
 
 [node name="PendingTitle" type="Label" parent="HUD/SidePanel/Box"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 16
 text = "ORDERS"
 
 [node name="Pending" type="Label" parent="HUD/SidePanel/Box"]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.88, 0.88, 1)
+theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
 theme_override_font_sizes/font_size = 13
 text = "Nothing selected"
 autowrap_mode = 3
@@ -647,7 +637,7 @@ layout_mode = 2
 
 [node name="LogTitle" type="Label" parent="HUD/SidePanel/Box" unique_id=1086330881]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 16
 text = "LOG"
 
@@ -670,7 +660,7 @@ offset_top = -104.0
 offset_right = 136.0
 offset_bottom = -66.0
 grow_vertical = 0
-theme_override_colors/font_color = Color(1, 0.55, 0.5, 1)
+theme_override_colors/font_color = Color(0.847, 0.227, 0.227, 1)
 theme_override_font_sizes/font_size = 16
 text = "Retreat"
 
@@ -703,7 +693,7 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="HUD/StartPanel/Box" unique_id=2164354]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 26
 text = "BATTLEPLAN"
 horizontal_alignment = 1

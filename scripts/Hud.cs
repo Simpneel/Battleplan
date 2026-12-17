@@ -54,6 +54,8 @@ public partial class Hud : CanvasLayer
         _retreatButton = GetNode<Button>("RetreatButton");
         _retreatConfirm = GetNode<ConfirmationDialog>("RetreatConfirm");
 
+        ApplyPixelTheme();
+
         // Connect buttons to the methods below ("when this is pressed, run that").
         GetNode<Button>("StartPanel/Box/StartButton").Pressed += OnStartPressed;
         _retreatButton.Pressed += OnRetreatPressed;
@@ -62,6 +64,18 @@ public partial class Hud : CanvasLayer
         GetNode<Button>("ResultsPanel/Box/Buttons/QuitButton").Pressed += OnQuitPressed;
 
         GameLog.Added += OnLogLineAdded;
+    }
+
+    // The same look as the menus: monospace font, flat buttons. Colours and boxes are set in the scene.
+    private void ApplyPixelTheme()
+    {
+        Theme theme = PixelTheme.Create();
+        foreach (Node child in GetChildren())
+        {
+            Control control = child as Control;
+            if (control != null) control.Theme = theme;
+        }
+        _retreatConfirm.Theme = theme; // a Window, so it does not inherit from the HUD
     }
 
     // Godot calls this when the HUD is removed (e.g. "Play again" reloads the scene).

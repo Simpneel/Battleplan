@@ -18,6 +18,8 @@ public partial class PauseMenu : CanvasLayer
 
     public bool IsOpen { get; private set; }
 
+    private CanvasLayer _hud; // hidden while this menu is open
+
     private Main _main;
     private Control _root;
     private Control _buttonBox;
@@ -33,6 +35,7 @@ public partial class PauseMenu : CanvasLayer
     public override void _Ready()
     {
         _main = GetParent<Main>();
+        _hud = _main.GetNode<CanvasLayer>("HUD");
         Layer = 10;
         ProcessMode = ProcessModeEnum.Always; // must keep working while the tree is paused
 
@@ -87,6 +90,7 @@ public partial class PauseMenu : CanvasLayer
         _wasPaused = GetTree().Paused;
         GetTree().Paused = true;
         _root.Visible = true;
+        _hud.Visible = false;
         ShowButtons();
     }
 
@@ -94,6 +98,7 @@ public partial class PauseMenu : CanvasLayer
     {
         IsOpen = false;
         _root.Visible = false;
+        _hud.Visible = true;
         GetTree().Paused = _wasPaused;
     }
 
