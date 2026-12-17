@@ -9,7 +9,10 @@ using System.Collections.Generic;
 // wait far behind the front; the strategy sends each one where it is needed:
 //   - Reinforce: the zone with the most pressure beyond its defence. If the defenders there have been fighting
 //     for a while, the reserve flanks round the side instead of walking straight in (a pincer).
-//   - Retake: a zone the player has held for a while, when the reserve clearly outnumbers the player soldiers there.
+//   - Retake: a zone the player has held for a while, when the reserve clearly outnumbers the player soldiers there
+//     (sooner when nobody is near the zone). With two threatened zones at once the smaller threat is answered first.
+//   - Probe: when no enemy has spotted anything for ProbeAfterSeconds, one Hold squad walks out to look (so a
+//     turtling player or a stalled battle cannot last forever).
 // Only spotted soldiers count, so the enemy knows what the player's fog would allow and nothing more.
 // All numbers are in data/ai_rules.tres (group "Strategy").
 // =====================================================================================================
@@ -20,6 +23,10 @@ public static class EnemyStrategy
     private static double[] _pressureTime = new double[0];  // battle time that count was seen
     private static double[] _heldByPlayerSince = new double[0]; // battle time the player took the zone, or -1
     private static int _sideToggle;                          // alternates the flank side
+    private static double _lastContactTime;                  // battle time any enemy squad last had a spotted contact
+    private static double _lastProbeTime = -1000;           // battle time the last probe was sent
+    private static Vector2 _lastContactPoint;                // where the last contact was (centre of its squad's contacts)
+    private static bool _hasContactPoint;
 
     public static void Reset()
     {
@@ -28,6 +35,9 @@ public static class EnemyStrategy
         _pressureTime = new double[0];
         _heldByPlayerSince = new double[0];
         _sideToggle = 0;
+        _lastContactTime = 0;
+        _lastProbeTime = -1000;
+        _hasContactPoint = false;
     }
 
     public static void Tick(Main main, float seconds)
@@ -106,6 +116,66 @@ public static class EnemyStrategy
             int zone = ChooseZoneToRetake(main, squad, now);
             if (zone >= 0) Dispatch(squad, main, zone, "retaking", defence[zone], now);
         }
+
+        TrackContacts(now);
+        TryProbe(main, now);
+    }
+
+    // Remembers when and where the enemy last spotted anything. Reads the per-squad numbers SquadBrain already made.
+    private static void TrackContacts(double now)
+    {
+        foreach (Squad squad in SquadBrain.Squads)
+        {
+            if (squad.Contacts <= 0) continue;
+            _lastContactTime = now;
+            _lastContactPoint = squad.ContactCentre;
+            _hasContactPoint = true;
+        }
+    }
+
+    // Time-pressure probe: nothing spotted for ProbeAfterSeconds (the player is turtling, or nobody is touching).
+    // One Hold squad that is not in contact walks toward the last known contact, or toward the player's start, and
+    // looks. Only one probe at a time, at most one per ProbeCooldownSeconds. Stops the battle stalling forever.
+    private static void TryProbe(Main main, double now)
+    {
+        AiRules rules = AiRules.Current;
+        if (rules.ProbeAfterSeconds <= 0) return;
+        if (now - _lastContactTime < rules.ProbeAfterSeconds) return;
+        if (now - _lastProbeTime < rules.ProbeCooldownSeconds) return;
+        foreach (Squad squad in SquadBrain.Squads)
+        {
+            if (squad.Probing) return;
+        }
+
+        Squad chosen = NearestHoldSquadForProbe(main.PlayerSpawn);
+        if (chosen == null) return;
+
+        Vector2 target = _lastContactPoint;
+        if (!_hasContactPoint)
+        {
+            Vector2 towardSquad = (chosen.Centre - main.PlayerSpawn).Normalized();
+            target = main.PlayerSpawn + towardSquad * rules.ProbeStandoffPx;
+        }
+        _lastProbeTime = now;
+        SquadBrain.StartProbe(chosen, main, target, "probe: no enemy spotted for " + (now - _lastContactTime).ToString("0") + " s");
+    }
+
+    // The Hold squad nearest the player's start that is not in contact and has at least 3 soldiers.
+    private static Squad NearestHoldSquadForProbe(Vector2 point)
+    {
+        Squad best = null;
+        float bestDistance = float.MaxValue;
+        foreach (Squad squad in SquadBrain.Squads)
+        {
+            if (squad.Order != SquadOrder.Hold || squad.Contacts > 0 || squad.AliveCount < 3 || squad.Probing) continue;
+            float distance = squad.Centre.DistanceTo(point);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = squad;
+            }
+        }
+        return best;
     }
 
     private static Squad NearestWaitingReserve(Vector2 point)
@@ -126,9 +196,18 @@ public static class EnemyStrategy
     }
 
     // The zone where the spotted player soldiers most exceed the defenders, or -1 if none reaches MinPressure.
+    // Split fronts: when two or more zones are threatened at once, the SMALLEST threat gets the reserve first
+    // (defeat in detail), because that is the one a single reserve can actually turn.
     private static int ChooseZoneToReinforce(Main main, float[] defence)
     {
         AiRules rules = AiRules.Current;
+        int threatened = 0;
+        for (int z = 0; z < main.Zones.Count; z++)
+        {
+            if (_pressure[z] - rules.DefenceWeight * defence[z] >= rules.MinPressure) threatened++;
+        }
+        if (rules.SplitSmallestFirst && threatened >= 2) return ChooseSmallestThreat(main, defence);
+
         int best = -1;
         float bestNeed = rules.MinPressure;
         for (int z = 0; z < main.Zones.Count; z++)
@@ -137,6 +216,24 @@ public static class EnemyStrategy
             if (need >= bestNeed)
             {
                 bestNeed = need;
+                best = z;
+            }
+        }
+        return best;
+    }
+
+    // The threatened zone (need at least MinPressure) with the smallest need. Returns -1 if none.
+    private static int ChooseSmallestThreat(Main main, float[] defence)
+    {
+        AiRules rules = AiRules.Current;
+        int best = -1;
+        float smallestNeed = float.MaxValue;
+        for (int z = 0; z < main.Zones.Count; z++)
+        {
+            float need = _pressure[z] - rules.DefenceWeight * defence[z];
+            if (need >= rules.MinPressure && need < smallestNeed)
+            {
+                smallestNeed = need;
                 best = z;
             }
         }
@@ -152,7 +249,10 @@ public static class EnemyStrategy
         float bestDistance = float.MaxValue;
         for (int z = 0; z < main.Zones.Count; z++)
         {
-            if (_heldByPlayerSince[z] < 0 || now - _heldByPlayerSince[z] < rules.RetakeDelaySeconds) continue;
+            // An unattended zone (no player soldier near it lately) is retaken sooner.
+            float delay = rules.RetakeDelaySeconds;
+            if (_pressure[z] <= 0) delay = rules.UnattendedRetakeDelaySeconds;
+            if (_heldByPlayerSince[z] < 0 || now - _heldByPlayerSince[z] < delay) continue;
             if (squad.AliveCount < rules.RetakeRatio * _pressure[z]) continue;
             float distance = squad.Centre.DistanceTo(main.Zones[z].Position);
             if (distance < bestDistance)

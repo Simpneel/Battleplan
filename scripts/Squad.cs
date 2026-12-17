@@ -61,6 +61,15 @@ public class Squad
     public bool IsReserve;             // waits until EnemyStrategy sends it somewhere
     public bool Committed;             // a reserve that has been sent
     public bool LastStand;             // already fell back once: holds its ground now instead of retreating again
+    public bool Probing;               // Assault sent to look for the enemy (time-pressure probe), not a real assault
+    public Vector2 HomePoint;          // where a probing squad goes back to if it finds nothing
+    public float FlankSpread;          // 0 = all contacts on one side, 1 = opposite sides (SquadBrain.UpdateStats)
+    public double FlankedSince = -1;   // when contacts first became two-sided, or -1
+    public bool Flanked;               // contacts have been two-sided for FlankSeconds
+    public bool FlankReacted;          // the flank response was already applied (logs once)
+    public float LastContactDistance = -1; // distance from centre to contacts last second, or -1 when none
+    public double RushSince = -1;      // when the contacts first started closing fast, or -1
+    public bool Rushing;               // a Hold squad is being rushed (many contacts closing fast)
 
     private readonly float[] _strengthHistory = new float[10]; // the last 10 once-a-second strengths
     private int _historyIndex;
