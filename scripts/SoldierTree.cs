@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 // =====================================================================================================
 // SoldierTree — the behaviour tree every enemy soldier runs ("layer 3" of the enemy AI), and the small
@@ -13,18 +14,24 @@ using Godot;
 //   1. FallBack order ........ move to the rally point; one half of the squad covers while the other moves
 //   2. Medic ................. stand a few metres behind the squad
 //   3. Flank order ........... wait, then walk the route (no stopping to shoot)
-//   4. Has a clear shot ...... stand and fire
-//   5. Assault order ......... if the target is in range but blocked, step to a spot with a clear shot;
+//   4. Assault, clear shot ... bounding: half the squad (by serial) stands and fires, the other half advances
+//   5. Has a clear shot ...... stand and fire
+//   6. Lone soldier .......... its squad is gone: walk to the nearest squad that has enough soldiers
+//   7. Assault, wounded ...... pull back to the squad instead of advancing
+//   8. Assault order ......... if the target is in range but blocked, step to a spot with a clear shot;
 //                              otherwise walk toward the objective
-//   6. Hold / Ambush order ... go to the firing spot chosen for this soldier
-//   7. Reinforce order ....... walk to the squad being helped
-//   8. Otherwise ............. stand
+//   9. Hold / Ambush order ... go to the firing spot chosen for this soldier
+//  10. Reinforce order ....... walk to the squad being helped
+//  11. Otherwise ............. stand
 // =====================================================================================================
 public static class SoldierTree
 {
     private const float StopRadiusPx = 28f; // a soldier within this distance of its goal counts as arrived
 
     private static readonly BtNode _root = BuildTree();
+
+    // Lists reused every time (no new lists in the sensing code).
+    private static readonly List<int> _nearby = new List<int>();
 
     // Runs the tree for one soldier, then sets how dug in it is: soldiers in a Hold or Ambush squad use
     // the Hold behaviour (harder to hit while standing still), everyone else Fire at will.
@@ -49,12 +56,23 @@ public static class SoldierTree
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.FallBack, SquadOrder.FallBack)).Add(new ActFallBack()));
         root.Add(new BtSequence().Add(new CondClass(UnitClass.Medic)).Add(new ActMedic()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Flank, SquadOrder.Flank)).Add(new ActFlank()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new CondHasClearShot()).Add(new ActBoundAssault()));
         root.Add(new BtSequence().Add(new CondHasClearShot()).Add(new ActStand()));
+        root.Add(new BtSequence().Add(new CondLone()).Add(new ActJoinSquad()));
+        root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(new CondWounded()).Add(new ActPullBack()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Assault, SquadOrder.Assault)).Add(assaultMoves));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Hold, SquadOrder.Ambush)).Add(new ActGoToSpot()));
         root.Add(new BtSequence().Add(new CondOrder(SquadOrder.Reinforce, SquadOrder.Reinforce)).Add(new ActReinforce()));
         root.Add(new ActStand());
         return root;
+    }
+
+    // Where an Assault soldier walks: its own spot in the zone, or the squad's target point.
+    private static Vector2 AssaultGoal(Soldier soldier)
+    {
+        Squad squad = soldier.Squad;
+        if (squad.TargetIsZone) return squad.Zone.SpotFor(soldier.Serial, soldier.IsEnemy);
+        return squad.TargetPoint + soldier.AiOffset;
     }
 
     // ---- Shared helpers ----
@@ -146,6 +164,26 @@ public static class SoldierTree
         }
     }
 
+    // Is this soldier the last one left of its squad (so it has no squad to fight with)?
+    private class CondLone : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (soldier.Squad.AliveCount <= 1) return BtStatus.Success;
+            return BtStatus.Failure;
+        }
+    }
+
+    // Is this soldier badly hurt (below WoundedFraction of its maximum Health)?
+    private class CondWounded : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            if (soldier.Health < soldier.Stats.MaxHealth * SoldierRules.Current.WoundedFraction) return BtStatus.Success;
+            return BtStatus.Failure;
+        }
+    }
+
     // ---- Actions ----
 
     private class ActStand : BtNode
@@ -212,10 +250,62 @@ public static class SoldierTree
     {
         public override BtStatus Tick(Soldier soldier, Main main)
         {
-            Squad squad = soldier.Squad;
-            Vector2 goal = squad.TargetPoint + soldier.AiOffset;
-            if (squad.TargetIsZone) goal = squad.Zone.SpotFor(soldier.Serial, soldier.IsEnemy);
-            return GoTo(soldier, main, goal, StopRadiusPx);
+            return GoTo(soldier, main, AssaultGoal(soldier), StopRadiusPx);
+        }
+    }
+
+    // Assault with a clear shot: bounding, as the player's Advance does. Half the squad (by a count that
+    // flips every AssaultBoundSeconds) stands and fires; the other half walks on. Soldiers in the walking
+    // half that cannot walk (no route) fall through to the normal stand-and-fire branch.
+    private class ActBoundAssault : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            int swaps = (int)(main.BattleTime / SoldierRules.Current.AssaultBoundSeconds);
+            int group = (soldier.SquadIndex + swaps) % 2;
+            if (group == 0)
+            {
+                if (soldier.IsMoving) soldier.Stop();
+                return BtStatus.Success;
+            }
+            return GoTo(soldier, main, AssaultGoal(soldier), StopRadiusPx);
+        }
+    }
+
+    // Wounded in an assault: walk back to the middle of the squad and stay there.
+    private class ActPullBack : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            return GoTo(soldier, main, soldier.Squad.Centre, StopRadiusPx);
+        }
+    }
+
+    // The squad is gone except for this soldier: walk to the nearest friendly squad that has enough soldiers.
+    // Fails (so the soldier stands) if there is no such squad in range.
+    private class ActJoinSquad : BtNode
+    {
+        public override BtStatus Tick(Soldier soldier, Main main)
+        {
+            UnitIndex units = main.Units;
+            units.Near(soldier.SimPos, SoldierRules.Current.JoinRadiusPx, _nearby);
+            Squad best = null;
+            float bestDistanceSquared = float.MaxValue;
+            foreach (int index in _nearby)
+            {
+                if (units.Enemy[index] != soldier.IsEnemy) continue;
+                Soldier other = units.Units[index];
+                if (other.Dead || other.Squad == null || other.Squad == soldier.Squad) continue;
+                if (other.Squad.AliveCount < SoldierRules.Current.JoinMinSize) continue;
+                float distanceSquared = units.Pos[index].DistanceSquaredTo(soldier.SimPos);
+                if (distanceSquared < bestDistanceSquared)
+                {
+                    bestDistanceSquared = distanceSquared;
+                    best = other.Squad;
+                }
+            }
+            if (best == null) return BtStatus.Failure;
+            return GoTo(soldier, main, best.Centre + soldier.AiOffset, StopRadiusPx);
         }
     }
 

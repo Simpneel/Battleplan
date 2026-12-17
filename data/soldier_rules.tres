@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SoldierRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/SoldierRules.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+AssaultBoundSeconds = 4.0
+WoundedFraction = 0.35
+JoinRadiusMeters = 40.0
+JoinMinSize = 3
