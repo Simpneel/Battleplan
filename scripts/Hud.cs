@@ -21,6 +21,7 @@ public partial class Hud : CanvasLayer
     private Main _main;
     private SelectionManager _selection;
 
+    private Control _sideBox, _controlsView; // the side panel shows one of these: the normal sections, or the full controls list
     private Label _timeLabel, _friendlyHpLabel, _enemyHpLabel, _objectiveLabel, _selectionLabel, _pendingLabel, _controlsLabel;
     private ProgressBar _objectiveBar;
     private StyleBoxFlat _objectiveBarFill;   // the coloured part of the progress bar
@@ -44,7 +45,9 @@ public partial class Hud : CanvasLayer
         _objectiveLabel = GetNode<Label>("ObjectiveBox/Text");
         _objectiveBar = GetNode<ProgressBar>("ObjectiveBox/Bar");
         _objectiveBarFill = (StyleBoxFlat)_objectiveBar.GetThemeStylebox("fill");
-        _controlsLabel = GetNode<Label>("SidePanel/Box/Controls");
+        _controlsLabel = GetNode<Label>("SidePanel/ControlsView/Scroll/Controls");
+        _sideBox = GetNode<Control>("SidePanel/Box");
+        _controlsView = GetNode<Control>("SidePanel/ControlsView");
         _controlsLabel.Text = KeyBindings.ControlsText();
         _selectionLabel = GetNode<Label>("SidePanel/Box/Selection");
         _pendingLabel = GetNode<Label>("SidePanel/Box/Pending");
@@ -61,6 +64,8 @@ public partial class Hud : CanvasLayer
 
         // Connect buttons to the methods below ("when this is pressed, run that").
         GetNode<Button>("StartPanel/Box/StartButton").Pressed += OnStartPressed;
+        GetNode<Button>("SidePanel/Box/ControlsButton").Pressed += OnControlsListPressed;
+        GetNode<Button>("SidePanel/ControlsView/BackButton").Pressed += OnControlsBackPressed;
         _retreatButton.Pressed += OnRetreatPressed;
         _retreatConfirm.Confirmed += OnRetreatConfirmed;
         GetNode<Button>("ResultsPanel/Box/Buttons/RestartButton").Pressed += OnPlayAgainPressed;
@@ -121,6 +126,19 @@ public partial class Hud : CanvasLayer
     }
 
     // ---- Buttons and keys ----
+
+    // "Controls list": the key list takes over the whole side panel.
+    private void OnControlsListPressed()
+    {
+        _sideBox.Visible = false;
+        _controlsView.Visible = true;
+    }
+
+    private void OnControlsBackPressed()
+    {
+        _controlsView.Visible = false;
+        _sideBox.Visible = true;
+    }
 
     private void OnStartPressed()
     {

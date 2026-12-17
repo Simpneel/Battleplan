@@ -118,18 +118,10 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ControlsTitle" type="Label" parent="SidePanel/Box"]
+[node name="ControlsButton" type="Button" parent="SidePanel/Box"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
 theme_override_font_sizes/font_size = 16
-text = "CONTROLS"
-
-[node name="Controls" type="Label" parent="SidePanel/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
-theme_override_font_sizes/font_size = 16
-autowrap_mode = 3
-text = "Keys are loaded from the settings menu."
+text = "Controls list"
 
 [node name="SelectionSeparator" type="HSeparator" parent="SidePanel/Box"]
 layout_mode = 2
@@ -178,11 +170,42 @@ text = "LOG"
 layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 2
-theme_override_font_sizes/normal_font_size = 14
-theme_override_font_sizes/bold_font_size = 14
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
 scroll_following = true
 selection_enabled = true
+
+[node name="ControlsView" type="VBoxContainer" parent="SidePanel"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="SidePanel/ControlsView"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 16
+text = "< Back"
+
+[node name="ControlsTitle" type="Label" parent="SidePanel/ControlsView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.851, 0.29, 1)
+theme_override_font_sizes/font_size = 16
+text = "CONTROLS"
+
+[node name="Scroll" type="ScrollContainer" parent="SidePanel/ControlsView"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Controls" type="Label" parent="SidePanel/ControlsView/Scroll"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.812, 0.91, 0.753, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+text = "Keys are loaded from the settings menu."
 
 [node name="RetreatButton" type="Button" parent="."]
 anchors_preset = 2
