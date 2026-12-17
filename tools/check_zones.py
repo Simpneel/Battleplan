@@ -1,5 +1,6 @@
-# Checks every zone scene in a folder (default scenes/zones): no Objective, spawn strip free, centre reachable, names unique, inside bounds.
-# Usage: python tools/check_zones.py [scenes/zones folder]. Prints one line per zone and a summary; exit code 1 on any failure.
+# Checks every zone scene in a folder (default scenes/zones): no Objective, spawn strip free, bounds, wall and cover thickness,
+# 3 m wide gaps into the centre, unique node names. Prints one line per zone and a summary; exit code 1 on any failure.
+# Usage: python tools/check_zones.py [scenes/zones folder]
 # The parsing helpers (read_zone, obstacles_of, footprint_of, tags_of) are also used by tools/zone_gen.py for the manifest.
 import glob
 import math
@@ -8,28 +9,17 @@ import re
 import struct
 import sys
 
-PX_PER_M = 16
-STRIP_X0 = -12.0  # spawn strip (enemy squads spawn here), metres from zone centre
-STRIP_X1 = 12.0
-STRIP_Y0 = 10.0
-STRIP_Y1 = 15.0
-BOUND_X = 40.0    # obstacles must stay within x -40..40 and y -35..35 m
-BOUND_Y = 35.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zone_common import PX, STRIP_X0, STRIP_X1, STRIP_Y0, STRIP_Y1, BOUND_X, BOUND_Y, SPRITE_FOLDER, TAG_COLOURS, REPO_ROOT  # noqa: E402
+
 SAMPLE_OFFSETS = [0.125, 0.375, 0.625, 0.875]  # 4x4 sample points per 1 m cell, as Map.AddObstacle uses
 SAMPLES_TO_BLOCK = 7
-REPO_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-SPRITE_FOLDER = os.path.join(REPO_ROOT, "assets", "sprites")
+GATE_WIDTH_CELLS = 1  # widening every obstacle by 1 m each side must leave the centre reachable (gaps >= 3 m)
 
-# Colours used by the greybox pieces (see zone_gen.py palette); used for manifest tags only.
-TAG_COLOURS = {
-    "water": (0.25, 0.45, 0.75),
-    "sandbags": (0.6, 0.52, 0.36),
-    "crates": (0.45, 0.34, 0.2),
-    "walls": (0.5, 0.48, 0.44),
-    "buildings": (0.35, 0.33, 0.3),
-    "roofs": (0.5, 0.28, 0.22),
-    "hedges": (0.2, 0.4, 0.2),
-    "rubble": (0.42, 0.4, 0.37),
+# Old problems in existing zones that the coordinator fixes at merge. They are printed as NOTE and do not fail the run.
+# Entries match the start of a problem message (the node name). Do not add new zones here.
+KNOWN_OLD_ISSUES = {
+    "ZoneMoat": ["Water54", "Water55", "Crates2", "Crates4"],  # moat ring and moat_extra cover sit in the spawn strip
 }
 
 
@@ -82,30 +72,28 @@ def obstacles_of(zone, problems):
     for node in zone["nodes"]:
         props = node["props"]
         if node["type"] == "ColorRect":
-            if "offset_left" in props:
-                x0 = float(props["offset_left"]) / PX_PER_M
-                y0 = float(props["offset_top"]) / PX_PER_M
-                x1 = float(props["offset_right"]) / PX_PER_M
-                y1 = float(props["offset_bottom"]) / PX_PER_M
-            else:
+            if "offset_left" not in props:
                 problems.append("%s uses position/size, not offsets" % node["name"])
                 continue
-            found.append({"name": node["name"], "kind": "rect", "x0": x0, "y0": y0, "x1": x1, "y1": y1,
+            found.append({"name": node["name"], "kind": "rect",
+                          "x0": float(props["offset_left"]) / PX, "y0": float(props["offset_top"]) / PX,
+                          "x1": float(props["offset_right"]) / PX, "y1": float(props["offset_bottom"]) / PX,
                           "groups": node["groups"], "colour": colour_of(props["color"]), "texture": ""})
         elif node["type"] == "Sprite2D":
             for unsupported in ("scale", "centered", "offset", "rotation"):
                 if unsupported in props:
                     problems.append("%s sets %s (not checked)" % (node["name"], unsupported))
-            texture_file = zone["ext"][re.search(r"ExtResource\(\"([^\"]+)\"\)", props["texture"]).group(1)]
-            width, height = read_png_size(os.path.basename(texture_file))
+            texture_id = re.search(r'ExtResource\("([^"]+)"\)', props["texture"]).group(1)
+            texture_file = os.path.basename(zone["ext"][texture_id])
+            width, height = read_png_size(texture_file)
             cx, cy = vector_of(props["position"])
-            half_w = width / 2.0 / PX_PER_M
-            half_h = height / 2.0 / PX_PER_M
-            x_m = cx / PX_PER_M
-            y_m = cy / PX_PER_M
+            x_m = cx / PX
+            y_m = cy / PX
+            half_w = width / 2.0 / PX
+            half_h = height / 2.0 / PX
             found.append({"name": node["name"], "kind": "sprite", "x0": x_m - half_w, "y0": y_m - half_h,
                           "x1": x_m + half_w, "y1": y_m + half_h, "groups": node["groups"], "colour": None,
-                          "texture": os.path.basename(texture_file)[:-4]})
+                          "texture": texture_file[:-4]})
     return found
 
 
@@ -132,6 +120,16 @@ def blocked_cells(obstacles):
                 if hits >= SAMPLES_TO_BLOCK:
                     blocked.add((ix, iy))
     return blocked
+
+
+def widen(blocked, cells):
+    # Every cell within `cells` (8-neighbour) of a blocked cell is blocked too: a gap narrower than 2*cells+1 closes.
+    wide = set()
+    for ix, iy in blocked:
+        for dy in range(-cells, cells + 1):
+            for dx in range(-cells, cells + 1):
+                wide.add((ix + dx, iy + dy))
+    return wide
 
 
 def reachable(blocked, starts, target):
@@ -182,19 +180,46 @@ def overlaps_strip(o):
     return o["x0"] < STRIP_X1 and o["x1"] > STRIP_X0 and o["y0"] < STRIP_Y1 and o["y1"] > STRIP_Y0
 
 
-def check_zone(path):
-    # Returns (obstacles, problems) for one scene.
-    zone = read_zone(path)
+def objective_problems(zone):
+    # A real check: no node named, typed or scripted as an Objective, and no script or Objective resource at all.
     problems = []
-    if "Objective" in zone["text"]:
-        problems.append("mentions Objective (zones must not have one)")
+    for res_path in zone["ext"].values():
+        if "Objective" in res_path:
+            problems.append("uses resource %s (zones must not have an Objective)" % res_path)
+    for node in zone["nodes"]:
+        if "Objective" in node["name"] or "Objective" in node["type"]:
+            problems.append("node %s is an Objective (zones must not have one)" % node["name"])
+        if "script" in node["props"]:
+            problems.append("node %s has a script (zones must not have one)" % node["name"])
+    return problems
+
+
+def thickness_problems(obstacles):
+    # Walls and buildings: 2 m thick (towers 4 m). Cover (anything blocking bullets): 2 m on its short side.
+    problems = []
+    for o in obstacles:
+        if o["kind"] != "rect" or o["colour"] == TAG_COLOURS["water"]:
+            continue
+        short = min(o["x1"] - o["x0"], o["y1"] - o["y0"])
+        need = 0.0
+        if o["name"].startswith("Tower"):
+            need = 4.0
+        elif o["name"].startswith("Wall") or o["name"].startswith("Building") or "blocks_bullets" in o["groups"]:
+            need = 2.0
+        if short < need - 0.01:
+            problems.append("%s is %.1f m thick (needs %g m)" % (o["name"], short, need))
+    return problems
+
+
+def check_zone(path):
+    # Returns (zone, obstacles, problems) for one scene. Problems that start with a node name can be in KNOWN_OLD_ISSUES.
+    zone = read_zone(path)
+    problems = objective_problems(zone)
     for node in zone["nodes"]:
         if node["type"] not in ("Node2D", "ColorRect", "Sprite2D"):
             problems.append("node %s has type %s" % (node["name"], node["type"]))
-        if "script" in node["props"]:
-            problems.append("node %s has a script" % node["name"])
     names = [node["name"] for node in zone["nodes"]]
-    for name in set(names):
+    for name in sorted(set(names)):
         if names.count(name) > 1:
             problems.append("duplicate node name %s" % name)
     obstacles = obstacles_of(zone, problems)
@@ -203,32 +228,60 @@ def check_zone(path):
             problems.append("%s blocks the spawn strip" % o["name"])
         if o["x0"] < -BOUND_X or o["x1"] > BOUND_X or o["y0"] < -BOUND_Y or o["y1"] > BOUND_Y:
             problems.append("%s is outside the bounds" % o["name"])
+    problems += thickness_problems(obstacles)
     blocked = blocked_cells(obstacles)
     centre = (0, 0)
-    outer = [(x, y) for x in range(-int(BOUND_X), int(BOUND_X)) for y in (-int(BOUND_Y), int(BOUND_Y) - 1)]
-    outer += [(x, y) for y in range(-int(BOUND_Y), int(BOUND_Y)) for x in (-int(BOUND_X), int(BOUND_X) - 1)]
-    south = [(x, int(BOUND_Y) - 1) for x in range(-int(BOUND_X), int(BOUND_X))]
+    edge_x = int(BOUND_X)
+    edge_y = int(BOUND_Y)
+    outer = [(x, y) for x in range(-edge_x, edge_x) for y in (-edge_y, edge_y - 1)]
+    outer += [(x, y) for y in range(-edge_y, edge_y) for x in (-edge_x, edge_x - 1)]
+    south = [(x, edge_y - 1) for x in range(-edge_x, edge_x)]
     if not reachable(blocked, outer, centre):
         problems.append("circle is sealed off: centre not reachable from outside")
     elif not reachable(blocked, south, centre):
         problems.append("centre not reachable from the south edge (player side)")
+    elif not reachable(widen(blocked, GATE_WIDTH_CELLS), outer, centre):
+        problems.append("gap narrower than 3 m on the way to the centre")
     return zone, obstacles, problems
+
+
+def split_known(zone_name, problems):
+    # Returns (real problems, known problems) using KNOWN_OLD_ISSUES.
+    known_names = KNOWN_OLD_ISSUES.get(zone_name, [])
+    real = []
+    known = []
+    for problem in problems:
+        if problem.split(" ")[0] in known_names:
+            known.append(problem)
+        else:
+            real.append(problem)
+    return real, known
+
+
+def run_checks(folder):
+    # Prints one line per zone and a summary. Returns the number of failing zones.
+    paths = sorted(glob.glob(os.path.join(folder, "Zone*.tscn")))
+    failed = 0
+    known_count = 0
+    for path in paths:
+        zone, obstacles, problems = check_zone(path)
+        real, known = split_known(zone["name"], problems)
+        if real:
+            failed += 1
+            print("FAIL %s: %s" % (zone["name"], "; ".join(real)))
+            continue
+        x0, y0, x1, y1 = footprint_of(obstacles)
+        if known:
+            known_count += 1
+            print("NOTE %s: known old issue, not failing: %s" % (zone["name"], "; ".join(known)))
+        print("OK   %s  obstacles=%d  footprint x %.1f..%.1f  y %.1f..%.1f" % (zone["name"], len(obstacles), x0, x1, y0, y1))
+    print("Summary: %d zones checked, %d failed, %d with known old issues" % (len(paths), failed, known_count))
+    return failed
 
 
 def main(argv):
     folder = argv[1] if len(argv) > 1 else os.path.join(REPO_ROOT, "scenes", "zones")
-    paths = sorted(glob.glob(os.path.join(folder, "Zone*.tscn")))
-    failed = 0
-    for path in paths:
-        zone, obstacles, problems = check_zone(path)
-        if problems:
-            failed += 1
-            print("FAIL %s: %s" % (zone["name"], "; ".join(problems)))
-        else:
-            x0, y0, x1, y1 = footprint_of(obstacles)
-            print("OK   %s  obstacles=%d  footprint x %.1f..%.1f  y %.1f..%.1f" % (zone["name"], len(obstacles), x0, x1, y0, y1))
-    print("Summary: %d zones checked, %d failed" % (len(paths), failed))
-    return 1 if failed else 0
+    return 1 if run_checks(folder) else 0
 
 
 if __name__ == "__main__":

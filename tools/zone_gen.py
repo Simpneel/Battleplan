@@ -1,29 +1,20 @@
 # Generates the new zone-area scenes in scenes/zones (obstacles only, metres, origin = zone centre, +y = south) and the zones manifest.
-# Usage: python tools/zone_gen.py write scenes/zones   (writes only the NEW zones listed in NEW_ZONES; never the existing ones)
+# Usage: python tools/zone_gen.py write scenes/zones   (writes only the NEW zones in NEW_ZONES, then runs the checker)
 #        python tools/zone_gen.py manifest scenes/zones tools/zones_manifest.json
-# Then check with: python tools/check_zones.py scenes/zones
 import json
 import math
 import os
 import random
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check_zones  # noqa: E402  (parser shared with the checker)
+import check_zones  # noqa: E402
+from zone_common import PX, STRIP_X0, STRIP_X1, STRIP_Y0, STRIP_Y1, WATER, SAND, WALL, HOUSE, CRATE, HEDGE, RUBBLE  # noqa: E402
 
-PX = 16  # pixels per metre
 SB = ["blocks_bullets"]
 BLD = ["blocks_vision", "blocks_bullets"]
 VIS = ["blocks_vision"]
-SAND = (0.6, 0.52, 0.36)
-WALL = (0.5, 0.48, 0.44)
-HOUSE = (0.35, 0.33, 0.3)
-CRATE = (0.45, 0.34, 0.2)
-HEDGE = (0.2, 0.4, 0.2)
-RUBBLE = (0.42, 0.4, 0.37)
-ROOF = (0.5, 0.28, 0.22)
-WATER = (0.25, 0.45, 0.75)
-STRIP_X0, STRIP_X1, STRIP_Y0, STRIP_Y1 = -12.0, 12.0, 10.0, 15.0
 
 
 class Z:
@@ -75,13 +66,17 @@ class Z:
     def bld(self, x0, y0, x1, y1):
         self.rect("Building", BLD, x0, y0, x1, y1, HOUSE)
 
+    def tower(self, x, y, size=4):
+        # Tall building: at least 4 m on each side (the checker enforces it).
+        self.rect("Tower", BLD, x, y, x + size, y + size, HOUSE)
+
     def crate(self, x, y, w=2, h=2):
         self.rect("Crates", SB, x, y, x + w, y + h, CRATE)
 
     def rubble(self, x, y, w, h):
         self.rect("Rubble", SB, x, y, x + w, y + h, RUBBLE)
 
-    def hedge(self, x, y, w, h=1.5):
+    def hedge(self, x, y, w, h=2):
         self.rect("Hedge", VIS, x, y, x + w, y + h, HEDGE)
 
     def water(self, x0, y0, x1, y1):
@@ -124,7 +119,7 @@ def piece(z, mat, x0, y0, x1, y1):
     if mat == "bag":
         z.bag(x0, y0, x1 - x0, y1 - y0)
     elif mat == "hedge":
-        z.rect("Hedge", VIS, x0, y0, x1, y1, HEDGE)
+        z.hedge(x0, y0, x1 - x0, y1 - y0)
     elif mat == "bld":
         z.bld(x0, y0, x1, y1)
     else:
@@ -153,6 +148,32 @@ def row_y(z, mat, x, y0, y1, gaps=()):
     # Vertical line at x (2 m thick) from y0 to y1, with gaps.
     for a, b in cut(y0, y1, gaps):
         piece(z, mat, x, a, x + 2, b)
+
+
+def diag(z, mat, x0, y0, x1, y1, step=2.0):
+    # Diagonal line of 2x2 pieces from (x0, y0) to (x1, y1), one piece every `step` metres (positions on a 0.5 m grid).
+    count = max(1, int(max(abs(x1 - x0), abs(y1 - y0)) / step))
+    for i in range(count + 1):
+        t = i / float(count)
+        x = round((x0 + (x1 - x0) * t) * 2) / 2
+        y = round((y0 + (y1 - y0) * t) * 2) / 2
+        piece(z, mat, x, y, x + 2, y + 2)
+
+
+def arc(z, cx, cy, r, mat, start, end, gaps=()):
+    # Circle arc of 2x2 pieces, angles in degrees (0 = east, 90 = south). gaps are (a, b) angle spans left open.
+    step = 2.0 / r * 57.2958
+    angle = start
+    while angle <= end:
+        open_here = True
+        for a, b in gaps:
+            if a <= angle <= b:
+                open_here = False
+        x = round((cx + r * math.cos(math.radians(angle))) * 2) / 2
+        y = round((cy + r * math.sin(math.radians(angle))) * 2) / 2
+        if open_here and not in_strip(x, y, 2.0):
+            piece(z, mat, x - 1, y - 1, x + 1, y + 1)
+        angle += step
 
 
 def water_band(z, x0, x1, y0, y1, gaps=()):
@@ -194,7 +215,7 @@ def bld_grid(z, x0, y0, cols, rows, w, h, gx, gy):
             z.bld(x, y, x + w, y + h)
 
 
-# ---------- batch 1 ----------
+# ---------- batch 1 (redesigned where marked) ----------
 def desert_outpost():
     z = Z("ZoneDesertOutpost")
     ring(z, -20, -22, 20, 18, {"N": [(-4, 4)], "W": [(-8, -4)], "E": [(4, 8)], "S": [(-2, 2)]}, "bag")
@@ -246,18 +267,21 @@ def cemetery():
     z = Z("ZoneCemetery")
     for y in (-28, -22, -16, -10, -4):
         for x in (-24, -16, 8, 16):
-            z.crate(x, y, 2, 1.5)
+            z.crate(x, y, 2, 2)
     z.bld(-5, -34, 5, -28)
     ring(z, -30, -32, 30, 18, {"N": [(-4, 4)], "S": [(-4, 4)]}, "hedge")
     return z
 
 
 def monastery():
+    # Redesigned: an L-shaped wall with a chapel and cloister pieces, instead of a closed ring.
     z = Z("ZoneMonastery")
-    ring(z, -18, -20, 18, 18, {"N": [(-3, 3)], "S": [(-3, 3)], "E": [(-14, -10)], "W": [(-14, -10)]})
-    z.bld(-5, -14, 5, -6)
-    z.crate(-10, 4, 3, 2)
-    z.crate(7, 4, 3, 2)
+    row_y(z, "wall", -18, -22, 6, [(-4, 0)])          # west wing, gate in the middle
+    row_x(z, "wall", -18, 14, -4, [(4, 8)])           # south wing, gate to the east
+    z.bld(-12, -18, -6, -12)                          # chapel in the north-west corner
+    z.bld(4, -16, 10, -10)                            # cloister block
+    row_x(z, "bag", -12, 4, -22, [(-2, 0)])           # cloister wall along the north
+    z.crate(-10, 0, 3, 2)
     return z
 
 
@@ -270,10 +294,14 @@ def farmland_maze():
 
 
 def snow_fort():
+    # Redesigned: four tower islands joined to the centre by diagonal causeways.
     z = Z("ZoneSnowFort")
-    ring(z, -16, -16, 16, 18, {"N": [(-3, 3)], "S": [(-3, 3)]})
-    for x, y in [(-20, -20), (16, -20), (-20, 14), (16, 14)]:
-        z.bld(x, y, x + 4, y + 4)
+    for x, y in [(-22, -20), (16, -20), (-22, 6), (16, 6)]:
+        z.tower(x, y, 4)
+    diag(z, "bag", -18, -16, -6, -6)
+    diag(z, "bag", 16, -16, 6, -6)
+    diag(z, "bag", -18, 8, -6, 4)
+    diag(z, "bag", 16, 8, 6, 4)
     scatter(z, (-30, -30, 30, 30), 10, ["boulder"])
     return z
 
@@ -288,9 +316,11 @@ def bridge_crossing():
 
 
 def trench_lines():
+    # Redesigned: three diagonal trenches instead of parallel rows.
     z = Z("ZoneTrenchLines")
-    for y, gap in [(-22, (-18, -14)), (-16, (14, 18)), (-10, (-18, -14)), (-4, (14, 18))]:
-        row_x(z, "bag", -30, 30, y, [gap])
+    for k in range(3):
+        x0 = -30 + k * 10
+        diag(z, "bag", x0, -28, x0 + 22, -6)
     return z
 
 
@@ -356,7 +386,7 @@ def dam():
 def windmills():
     z = Z("ZoneWindmills")
     for x, y in [(-16, -12), (10, -18), (-6, -26)]:
-        z.bld(x, y, x + 4, y + 4)
+        z.tower(x, y, 4)
     z.crate(-2, -8, 3, 2)
     scatter(z, (-30, -30, 30, 0), 8, ["boulder", "bush"])
     return z
@@ -367,7 +397,7 @@ def graveyard_chapel():
     z.bld(-4, -30, 4, -22)
     for x in (-20, -12, 12, 20):
         for y in (-16, -8):
-            z.crate(x, y, 2, 1.5)
+            z.crate(x, y, 2, 2)
     ring(z, -28, -26, 28, 22, {"N": [(-4, 4)], "S": [(-4, 4)]}, "hedge")
     z.tree(-24, -20, 1)
     z.tree(22, -22, 2)
@@ -434,48 +464,62 @@ def tunnel_mouths():
     return z
 
 
-# ---------- batch 2 ----------
+# ---------- batch 2 (redesigned where marked) ----------
 def observatory():
+    # Redesigned: one tall block with satellite cover around it, plus partial outer walls.
     z = Z("ZoneObservatory")
-    ring(z, -18, -18, 18, 18, {"N": [(-3, 3)], "S": [(-3, 3)], "E": [(-10, -6)]})
-    z.bld(-8, -12, -2, -6)  # dome, north-west of the centre
-    z.crate(6, 4, 3, 2)
-    z.crate(-10, 6, 3, 2)
+    z.tower(-9, -14, 4)
+    z.bag(-11, -10, 6)
+    z.crate(-13, -16, 2, 2)
+    z.crate(-2, -16, 2, 2)
+    z.crate(-13, -6, 2, 2)
+    row_x(z, "wall", -20, -12, -22, [])
+    row_x(z, "wall", 8, 20, -22, [])
     return z
 
 
 def castle_gatehouse():
+    # Redesigned: a long spine wall with side pockets, instead of a gatehouse ring.
     z = Z("ZoneCastleGatehouse")
-    ring(z, -24, -16, 24, 20, {"N": [(-4, 4)], "S": [(-4, 4)], "W": [(-6, -2)], "E": [(2, 6)]})
-    z.bld(-10, 16, -4, 20)  # gate towers either side of the south gate
-    z.bld(4, 16, 10, 20)
-    z.crate(-12, -4, 3, 2)
-    z.crate(9, -6, 3, 2)
+    row_y(z, "wall", -6, -30, 8, [(-14, -10)])
+    z.bag(-12, -22, 4)
+    z.bag(-12, -4, 4)
+    z.crate(-2, -24, 3, 2)
+    z.crate(-12, 4, 3, 2)
+    z.bld(2, -12, 8, -8)
     return z
 
 
 def vineyard():
+    # Redesigned: four diagonal hedge rows, the gentle slope of a terraced vineyard.
     z = Z("ZoneVineyard")
-    for i, y in enumerate((-30, -25, -20, -15, -10)):
-        gap = (-18, -14) if i % 2 == 0 else (14, 18)
-        row_x(z, "hedge", -30, 30, y, [gap])
-    z.bld(20, -4, 28, 2)  # farm shed
+    for i in range(4):
+        diag(z, "hedge", -28, -30 + i * 4, 28, -14 + i * 4)
+    z.bld(24, 4, 30, 8)
     return z
 
 
 def stadium():
+    # Redesigned: four blocks around a cross of open streets.
     z = Z("ZoneStadium")
-    ring(z, -28, -24, 28, 22, {"N": [(-6, 6)], "S": [(-6, 6)], "W": [(-8, -4)], "E": [(4, 8)]}, "bag")
-    z.crate(-18, -14, 3, 2)
-    z.crate(14, -14, 3, 2)
+    z.bld(-22, -22, -6, -6)
+    z.bld(6, -22, 22, -6)
+    z.bld(-22, 6, -6, 9)
+    z.bld(6, 6, 22, 9)
+    z.crate(-2, -14, 3, 2)
+    z.crate(-2, 3, 3, 2)
     return z
 
 
 def watchtower_ring():
+    # Redesigned: four tower islands joined to the centre by diagonal causeways.
     z = Z("ZoneWatchtowerRing")
-    ring(z, -22, -22, 22, 8, {"N": [(-3, 3)], "S": [(-3, 3)], "W": [(-10, -6)], "E": [(6, 10)]}, "bag")
-    for x, y in [(-26, -26), (22, -26), (-26, 4), (22, 4)]:
-        z.bld(x, y, x + 4, y + 4)
+    for x, y in [(-24, -24), (20, -24), (-24, 4), (20, 4)]:
+        z.tower(x, y, 4)
+    diag(z, "bag", -20, -20, -6, -6)
+    diag(z, "bag", 20, -20, 6, -6)
+    diag(z, "bag", -20, 4, -6, -2)
+    diag(z, "bag", 20, 4, 6, -2)
     return z
 
 
@@ -516,10 +560,22 @@ def hedge_labyrinth():
 
 
 def river_ferry():
+    # Thickened: river, dock, bank piers, crates along both banks, boulders and bushes.
     z = Z("ZoneRiverFerry")
-    z.water(2, -34, 8, 6)  # river ends short of the centre and the strip
-    z.bag(-10, -4, 6, 2)   # ferry dock on the west bank
+    z.water(2, -34, 8, 6)
+    z.bag(-10, -4, 6, 2)
     z.crate(-8, -10, 3, 2)
+    row_y(z, "bag", -20, -30, -14, [(-24, -20)])
+    z.crate(-16, -22, 3, 2)
+    z.crate(-16, -10, 3, 2)
+    z.crate(12, -20, 3, 2)
+    z.crate(12, -12, 3, 2)
+    z.crate(12, -4, 2, 2)
+    z.boulder(-26, -24, 2)
+    z.boulder(22, -26, 3)
+    z.boulder(20, -6, 1)
+    z.bush(-24, -6)
+    z.bush(24, -18)
     return z
 
 
@@ -536,11 +592,21 @@ def ruined_cathedral():
 
 
 def stone_bridge():
+    # Thickened: river with a bridge gap and a ford, stone walls on the north bank, crates and boulders.
     z = Z("ZoneStoneBridge")
-    water_band(z, -40, 40, -8, -2, [(-4, 4)])
+    water_band(z, -40, 40, -8, -2, [(-4, 4), (20, 24)])
     z.stone(-12, -14)
     z.stone(8, -14)
+    z.stone(-12, -22)
+    z.stone(8, -22)
     z.crate(-8, 4, 3, 2)
+    z.crate(4, 4, 3, 2)
+    z.crate(-14, 6, 3, 2)
+    z.boulder(-20, -16, 2)
+    z.boulder(18, -18, 3)
+    z.boulder(20, 4, 1)
+    z.bush(-24, 2)
+    z.bush(22, 8)
     return z
 
 
@@ -558,18 +624,27 @@ def salt_marsh():
 
 
 def campsite():
+    # Redesigned: tents set on two diagonals, no rings.
     z = Z("ZoneCampsite")
-    for x, y in [(-22, -22), (12, -24), (-20, -6), (14, -6)]:
-        ring(z, x, y, x + 8, y + 6, {"S": [(x + 3, x + 5)]}, "bag")
-    z.crate(-6, -22, 2, 2)
+    for i in range(3):
+        x = -26 + i * 8
+        y = -26 + i * 7
+        z.bld(x, y, x + 5, y + 3)
+        z.bag(x, y + 3, 5)
+        x2 = 26 - i * 8 - 5
+        z.bld(x2, y, x2 + 5, y + 3)
+        z.bag(x2, y + 3, 5)
+    z.crate(-10, -14, 2, 2)
     z.crate(4, -20, 2, 2)
     return z
 
 
 def spiral_fort():
+    # Redesigned: concentric partial arcs (rects along circles), each with a gap at a different angle.
     z = Z("ZoneSpiralFort")
-    ring(z, -26, -26, 26, 20, {"N": [(-3, 3)], "W": [(-18, -14)]})
-    ring(z, -12, -12, 12, 8, {"N": [(-3, 3)], "S": [(-3, 3)]})
+    arc(z, 0, 0, 6, "wall", 0, 360, [(70, 110)])
+    arc(z, 0, 0, 12, "wall", 0, 360, [(170, 200)])
+    arc(z, 0, 0, 18, "wall", 0, 360, [(-12, 14)])
     return z
 
 
@@ -596,11 +671,21 @@ def cliff_edge():
 
 
 def highway_overpass():
+    # Thickened: deck and pillars, two lanes of barriers with gaps, crate verges, boulders and bushes.
     z = Z("ZoneHighwayOverpass")
-    z.bld(-14, -14, 14, -10)  # deck, road passes under it
-    z.bld(-12, -9, -10, -7)   # pillars
+    z.bld(-14, -14, 14, -10)
+    z.bld(-12, -9, -10, -7)
     z.bld(10, -9, 12, -7)
     row_x(z, "bag", -30, 30, -22, [(-4, 4)])
+    row_x(z, "bag", -30, 30, 18, [(-4, 4)])
+    z.crate(-26, -6, 3, 2)
+    z.crate(22, -6, 3, 2)
+    z.crate(-26, 6, 3, 2)
+    z.crate(22, 6, 3, 2)
+    z.boulder(-20, -18, 2)
+    z.boulder(18, -18, 3)
+    z.bush(-24, -2)
+    z.bush(24, 2)
     return z
 
 
@@ -625,20 +710,26 @@ def field_hospital():
 
 
 def substation():
+    # Redesigned: a U-shaped complex open to the north, with transformers inside.
     z = Z("ZoneSubstation")
-    ring(z, -26, -30, 26, -4, {"S": [(-4, 4)], "W": [(-22, -18)]})
-    for x in (-18, -8, 4, 14):
-        z.bld(x, -24, x + 3, -20)
-    z.crate(-16, -12, 4, 2)
-    z.crate(6, -12, 4, 2)
+    row_y(z, "wall", -20, -30, -8)
+    row_y(z, "wall", -8, -30, -8)
+    row_x(z, "wall", -20, -6, -8)
+    z.bld(-16, -26, -12, -22)
+    z.bld(-16, -16, -12, -12)
+    z.tower(-26, -30, 4)
+    z.crate(-26, -16, 3, 2)
+    z.crate(-2, -22, 3, 2)
     return z
 
 
 def step_temple():
+    # Redesigned: a funnel of two diagonal walls narrowing to a 12 m mouth, with terraces inside.
     z = Z("ZoneStepTemple")
-    ring(z, -24, -24, 24, 20, {"N": [(-4, 4)], "S": [(-4, 4)], "W": [(-16, -12)], "E": [(12, 16)]}, "bag")
-    ring(z, -14, -14, 14, 8, {"N": [(-3, 3)], "S": [(-3, 3)]}, "bag")
-    z.bld(-10, -10, -6, -6)
+    diag(z, "bag", -24, -24, -6, 6)
+    diag(z, "bag", 24, -24, 6, 6)
+    row_x(z, "bag", -14, 14, -14, [(-3, 3)])
+    row_x(z, "bag", -10, 10, -6, [(-3, 3)])
     return z
 
 
@@ -765,25 +856,15 @@ NEW_ZONES = [
     ("ZoneDuneCheckpoint", "Dune checkpoint", dune_checkpoint),
 ]
 
-# The nine zones already in the repo: never written here, themes only for the manifest.
-EXISTING_THEMES = {
-    "ZoneSandbagLanes": "Sandbag lanes (camp)",
-    "ZoneVillage": "Ruined village (fort)",
-    "ZoneCompound": "Walled compound (keep)",
-    "ZoneMoat": "Moat island",
-    "ZoneRuins": "Ruins",
-    "ZoneForest": "Forest",
-    "ZoneFarm": "Farm",
-    "ZoneRoadblock": "Roadblock",
-    "ZoneQuarry": "Quarry",
-}
+
+def theme_from_name(zone_name):
+    # ZoneSandbagLanes -> "Sandbag lanes": the manifest theme for zones this tool did not write.
+    words = re.sub(r"(?<!^)(?=[A-Z])", " ", zone_name[4:]).lower()
+    return words[:1].upper() + words[1:]
 
 
 def write_new(folder):
     names = [entry[0] for entry in NEW_ZONES]
-    for name in names:
-        if name in EXISTING_THEMES:
-            raise SystemExit("refusing to write %s: it is an existing zone" % name)
     if len(set(names)) != len(names):
         raise SystemExit("duplicate zone name in NEW_ZONES")
     for name, theme, builder in NEW_ZONES:
@@ -794,21 +875,23 @@ def write_new(folder):
         with open(path, "w", newline="\n", encoding="utf-8") as handle:
             handle.write(zone.text())
         print("wrote %s (%s)" % (path, theme))
+    print("running the checker on %s" % folder)
+    if check_zones.run_checks(folder):
+        raise SystemExit(1)
 
 
 def write_manifest(folder, out_path):
-    themes = dict(EXISTING_THEMES)
-    for name, theme, builder in NEW_ZONES:
-        themes[name] = theme
+    new_themes = dict((name, theme) for name, theme, builder in NEW_ZONES)
     entries = []
     for path in sorted(os.listdir(folder)):
         if not (path.startswith("Zone") and path.endswith(".tscn")):
             continue
         zone, obstacles, problems = check_zones.check_zone(os.path.join(folder, path))
         x0, y0, x1, y1 = check_zones.footprint_of(obstacles)
+        name = zone["name"]
         entries.append({
             "file": path,
-            "theme": themes.get(zone["name"], "unknown"),
+            "theme": new_themes.get(name, theme_from_name(name)),
             "footprint_m": {"min_x": x0, "max_x": x1, "min_y": y0, "max_y": y1},
             "obstacles": len(obstacles),
             "tags": check_zones.tags_of(zone, obstacles),

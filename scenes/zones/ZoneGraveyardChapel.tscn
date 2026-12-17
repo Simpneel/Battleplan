@@ -17,7 +17,7 @@ color = Color(0.35, 0.33, 0.3, 1)
 offset_left = -320
 offset_top = -256
 offset_right = -288
-offset_bottom = -232
+offset_bottom = -224
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -25,7 +25,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = -320
 offset_top = -128
 offset_right = -288
-offset_bottom = -104
+offset_bottom = -96
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -33,7 +33,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = -192
 offset_top = -256
 offset_right = -160
-offset_bottom = -232
+offset_bottom = -224
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -41,7 +41,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = -192
 offset_top = -128
 offset_right = -160
-offset_bottom = -104
+offset_bottom = -96
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -49,7 +49,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = 192
 offset_top = -256
 offset_right = 224
-offset_bottom = -232
+offset_bottom = -224
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -57,7 +57,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = 192
 offset_top = -128
 offset_right = 224
-offset_bottom = -104
+offset_bottom = -96
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -65,7 +65,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = 320
 offset_top = -256
 offset_right = 352
-offset_bottom = -232
+offset_bottom = -224
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
@@ -73,7 +73,7 @@ color = Color(0.45, 0.34, 0.2, 1)
 offset_left = 320
 offset_top = -128
 offset_right = 352
-offset_bottom = -104
+offset_bottom = -96
 mouse_filter = 2
 color = Color(0.45, 0.34, 0.2, 1)
 
