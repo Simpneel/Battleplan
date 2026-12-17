@@ -35,13 +35,13 @@ ZoneName = "Long Bridge"
 position = Vector2(2960, 880)
 script = ExtResource("14")
 ZoneName = "Long Dam"
+BonusTroops = 8
+BonusMedics = 2
 
 [node name="Zone3" type="Node2D" parent="Zones"]
 position = Vector2(720, 992)
 script = ExtResource("14")
 ZoneName = "Quarry Lane"
-BonusTroops = 8
-BonusMedics = 2
 
 [node name="Zone4" type="Node2D" parent="Zones"]
 position = Vector2(1760, 560)

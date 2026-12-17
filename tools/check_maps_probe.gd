@@ -1,5 +1,6 @@
 # Headless map checker run by tools/check_maps.py: loads every map in data/map_catalog.json (one Godot process),
-# checks walkable ground for the start, zones, spawn and rally points, and that they all lie in one connected area.
+# checks walkable ground for the start, zones, rally points and every soldier slot of every spawn block, and that
+# they all lie in one connected area.
 # Connectivity is a flood fill over Map.IsWalkable (4-way, 1 m cells): Map.FindPath has an out parameter,
 # which Godot's call() cannot pass, so the route search itself is not used here.
 # With the argument --smoke it also starts each battle for 60 physics frames and checks that soldiers exist.
@@ -9,6 +10,7 @@ extends SceneTree
 const CATALOG_PATH := "res://data/map_catalog.json"
 const DEFAULT_MISSION_PATH := "res://data/missions/attack.tres"
 const PX_PER_M := 16.0
+const SLOT_SPACING_PX := 24.0  # 1.5 m between soldiers, as SelectionManager.SlotSpacing
 
 var _smoke := false
 var _only_id := ""
@@ -83,7 +85,46 @@ func check_nodes(map_scene: Node) -> String:
 			return "rally of %s is not walkable" % squad.get("SquadName")
 		must_reach.append(spawn_m * PX_PER_M)
 		must_reach.append(rally_m * PX_PER_M)
+	# Every soldier slot of every spawn block must be walkable: a blocked slot is moved by NearestWalkable,
+	# which can put a soldier on the far side of a wall.
+	for block in spawn_blocks(map_scene, mission, zones, start_px):
+		for slot in formation_slots(block["centre"], block["count"]):
+			if not map_node.call("IsWalkable", slot):
+				return "%s: a soldier slot at %s is not walkable" % [block["label"], str(slot / PX_PER_M)]
+			must_reach.append(slot)
 	return check_connected(map_node, start_px, must_reach)
+
+
+# The blocks the game spawns: the player's army, each zone's bonus troops (placed half a zone radius toward
+# the player, as Main.cs does) and every mission squad.
+func spawn_blocks(map_scene: Node, mission: Resource, zones: Array, start_px: Vector2) -> Array:
+	var blocks: Array = []
+	blocks.append({"centre": start_px, "count": int(map_scene.get("PlayerSoldiers")), "label": "player army"})
+	for zone in zones:
+		var bonus: int = int(zone.get("BonusTroops"))
+		if bonus <= 0:
+			continue
+		var radius_m: float = float(zone.get("RadiusMeters"))
+		var toward_player: Vector2 = (start_px - zone.position).normalized()
+		blocks.append({"centre": zone.position + toward_player * radius_m * PX_PER_M * 0.5, "count": bonus, "label": "bonus troops at zone"})
+	for squad in mission.get("Squads"):
+		var count: int = int(squad.get("Riflemen")) + int(squad.get("MachineGunners")) + int(squad.get("Medics"))
+		var spawn_m: Vector2 = squad.get("SpawnMeters")
+		blocks.append({"centre": spawn_m * PX_PER_M, "count": count, "label": squad.get("SquadName")})
+	return blocks
+
+
+# Mirrors SelectionManager.FormationSlots: the square block a squad spawns in, centred on centre_px.
+func formation_slots(centre_px: Vector2, count: int) -> Array[Vector2]:
+	var columns: int = int(ceil(sqrt(float(count))))
+	var rows: int = (count + columns - 1) / columns
+	var top_left: Vector2 = centre_px - Vector2(columns - 1, rows - 1) * SLOT_SPACING_PX / 2.0
+	var slots: Array[Vector2] = []
+	for i in range(count):
+		var column: int = i % columns
+		var row: int = i / columns
+		slots.append(top_left + Vector2(column, row) * SLOT_SPACING_PX)
+	return slots
 
 
 # Flood fill from the player start. Every zone, spawn and rally point must be in the same walkable area.

@@ -92,7 +92,7 @@ def check_scene(entry, footprints, problems, facts):
     if (width_m, height_m) != tuple(entry["size_m"]):
         problems.append("catalog size %s differs from scene %dx%d" % (entry["size_m"], width_m, height_m))
     ext = ext_path_by_id(text)
-    zone_nodes = re.findall(r'\[node name="Zone\d+" type="Node2D" parent="Zones"\]\s*\nposition = Vector2\(([^)]+)\)[^\[]*?ZoneName = "([^"]+)"', text, re.S)
+    zone_nodes = re.findall(r'\[node name="[^"]+" type="Node2D" parent="Zones"[^\]]*\]\s*\nposition = Vector2\(([^)]+)\)[^\[]*?ZoneName = "([^"]+)"', text, re.S)
     if len(zone_nodes) != 4:
         problems.append("expected 4 Objective zones, found %d" % len(zone_nodes))
     zones = []
@@ -101,7 +101,7 @@ def check_scene(entry, footprints, problems, facts):
         zones.append((name, x_px / PX_PER_M, y_px / PX_PER_M))
     # Zone area instances under Map/Obstacles, matched to a zone by position (the original maps also hold a forest).
     instances = []
-    for match in re.finditer(r'\[node name="[^"]+" parent="Map/Obstacles" instance=ExtResource\("([^"]+)"\)\]\s*\nposition = Vector2\(([^)]+)\)', text):
+    for match in re.finditer(r'\[node name="[^"]+" parent="Map/Obstacles" instance=ExtResource\("([^"]+)"\)[^\]]*\]\s*\nposition = Vector2\(([^)]+)\)', text):
         path = ext.get(match.group(1), "")
         if not path.startswith("res://scenes/zones/"):
             continue
@@ -219,8 +219,8 @@ def check_mission(entry, facts, problems, footprints_unused):
 
 
 def run_godot(godot, smoke, only_id=None):
-    """Runs the probe once. Smoke runs use one process per map: a freed battle leaves static state behind,
-    so a second battle in the same process crashes Godot."""
+    """Runs the probe once. Smoke runs use one process per map: in one process, a battle started after an earlier map
+    was freed crashed Godot with a null reference (seen after several maps; cause not found)."""
     command = [godot, "--headless", "--path", REPO, "-s", "tools/check_maps_probe.gd"]
     user_args = []
     if smoke:
@@ -254,7 +254,8 @@ def main():
         if scene_path is not None:
             check_footprints(facts.get("zone_files", []), facts["zones"], facts["size"], footprints, problems)
             check_mission(entry, facts, problems, None)
-            if len(set(facts.get("zone_files", []))) != len(facts.get("zone_files", [])):
+            found_files = [name for name in facts.get("zone_files", []) if name is not None]
+            if len(set(found_files)) != len(found_files):
                 problems.append("the same zone scene is used twice")
             used_zone_files.update(facts.get("zone_files", []))
         static_problems[entry["id"]] = problems

@@ -74,6 +74,7 @@ public partial class MainMenu : Control
         ScrollContainer scroll = new ScrollContainer();
         scroll.CustomMinimumSize = new Vector2(600, 520);
         scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        scroll.FollowFocus = true; // keyboard focus scrolls the list
         VBoxContainer list = new VBoxContainer();
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         list.AddThemeConstantOverride("separation", 6);

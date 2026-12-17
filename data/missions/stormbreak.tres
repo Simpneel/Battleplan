@@ -120,11 +120,11 @@ SquadName = "Reserve A"
 Riflemen = 3
 MachineGunners = 1
 Medics = 1
-SpawnMeters = Vector2(30, 200)
-RallyMeters = Vector2(30, 200)
+SpawnMeters = Vector2(40, 232)
+RallyMeters = Vector2(40, 232)
 StartOrder = 1
 TargetIsZone = false
-TargetMeters = Vector2(30, 200)
+TargetMeters = Vector2(40, 232)
 AreaRadiusMeters = 4
 IsReserve = true
 

@@ -55,12 +55,12 @@ MAPS = [
         "description": "Two long walls with gates cut the valley. Mills, a mine and a tunnel mouth hold the high ground.",
         "zones": [
             ("ZoneWatchtowerRing", "Factory", 90, 260, 8, 2),
-            ("ZoneWindmills", "Windmills", 60, 180, 0, 0),
-            ("ZoneMine", "Mine", 130, 105, 0, 0),
-            ("ZoneTunnelMouths", "Tunnels", 60, 35, 0, 0),
+            ("ZoneWindmills", "Windmills", 90, 180, 0, 0),
+            ("ZoneMine", "Mine", 90, 105, 0, 0),
+            ("ZoneTunnelMouths", "Tunnels", 90, 35, 0, 0),
         ],
         "reserves": [(25, 200), (150, 200), (160, 40)],
-        "features": [("wall", 215, 0, 180, [(20, 32), (120, 132)]), ("wall", 135, 10, 170, [(80, 92)])],
+                "features": [("wall", 215, 0, 180, [(20, 32), (120, 132)]), ("wall", 135, 10, 170, [(80, 92)])],
     },
     {
         "id": "ember_pass", "name": "Ember Pass", "difficulty": "Hard", "size": (160, 280),
@@ -133,8 +133,8 @@ MAPS = [
         "description": "A wide river with one ford in the middle. Bridge crossing on the south bank, dam and oil field north.",
         "zones": [
             ("ZoneBridgeCrossing", "Long Bridge", 120, 150, 0, 0),
-            ("ZoneDam", "Long Dam", 185, 55, 0, 0),
-            ("ZoneQuarry", "Quarry Lane", 45, 62, 8, 2),
+            ("ZoneDam", "Long Dam", 185, 55, 8, 2),
+            ("ZoneQuarry", "Quarry Lane", 45, 62, 0, 0),
             ("ZoneCoastalBattery", "Oil Field", 110, 35, 0, 0),
         ],
         "reserves": [(30, 110), (200, 120), (150, 75)],
@@ -293,7 +293,7 @@ MAPS = [
             ("ZoneBridgeCrossing", "Storm Bridge", 60, 100, 0, 0),
             ("ZoneStoneBridge", "Storm Chapel", 170, 40, 0, 0),
         ],
-        "reserves": [(30, 200), (120, 140), (200, 100)],
+        "reserves": [(40, 232), (120, 140), (200, 100)],
         "features": [("river", 116, 124, [(120, 136)])],
     },
     {
@@ -389,28 +389,28 @@ MAPS = [
     },
     {
         "id": "bramble_ford", "name": "Bramble Ford", "difficulty": "Entry", "size": (160, 252),
-        "start": (100, 235), "wave_x": 20,
+                "start": (100, 240), "wave_x": 20,
         "description": "A forest and a desert outpost either side of a ford with brambles. Fewest zones, most cover.",
         "zones": [
-            ("ZoneForest", "Bramble Forest", 100, 170, 0, 0),
-            ("ZoneDesertOutpost", "Bramble Outpost", 40, 100, 0, 0),
-            ("ZoneBunkerComplex", "Bramble Bunkers", 120, 60, 8, 2),
-            ("ZoneSwampChapel", "Bramble Cemetery", 60, 40, 0, 0),
+            ("ZoneForest", "Bramble Forest", 45, 190, 0, 0),
+            ("ZoneDesertOutpost", "Bramble Outpost", 115, 190, 0, 0),
+            ("ZoneBunkerComplex", "Bramble Bunkers", 45, 120, 8, 2),
+            ("ZoneSwampChapel", "Bramble Cemetery", 115, 120, 0, 0),
         ],
-        "reserves": [(140, 150), (20, 180), (150, 100)],
-        "features": [("river", 120, 127, [(60, 76)])],
+                "reserves": [(140, 140), (10, 230), (150, 100)],
+                "features": [("river", 150, 157, [(60, 76)])],
     },
     {
         "id": "dry_wells", "name": "Dry Wells", "difficulty": "Standard", "size": (240, 240),
         "start": (200, 215), "wave_x": 200,
         "description": "Dry wells and quarries in a desert. Dirt roads run between the zones.",
         "zones": [
-            ("ZoneOrchard", "Well Orchard", 150, 185, 0, 0),
-            ("ZoneTrenchLines", "Well Trenches", 80, 150, 0, 0),
-            ("ZoneGraveyardChapel", "Well Chapel", 150, 90, 8, 2),
-            ("ZoneContainerYard", "Well Quarry", 60, 60, 0, 0),
+            ("ZoneOrchard", "Well Orchard", 120, 190, 0, 0),
+            ("ZoneTrenchLines", "Well Trenches", 50, 130, 0, 0),
+            ("ZoneGraveyardChapel", "Well Chapel", 190, 130, 8, 2),
+            ("ZoneContainerYard", "Well Quarry", 120, 60, 0, 0),
         ],
-        "reserves": [(30, 150), (210, 110), (40, 230)],
+                "reserves": [(25, 185), (222, 75), (40, 230)],
         "features": [("dirt", 0, 100, 240, 120), ("lake", 30, 200, 10)],
     },
 ]
@@ -456,10 +456,15 @@ def paint_disc(tiles, cx, cy, radius, atlas):
             tiles[(tx, ty)] = atlas
 
 
+def tile_order(cell):
+    """Sort key: row by row, left to right."""
+    return (cell[1], cell[0])
+
+
 def encode_tiles(tiles):
     """Packs tiles in Godot 4 TileMapLayer format: a 2 byte header, then 12 bytes per cell."""
     data = bytearray(b"\x00\x00")
-    for (tx, ty) in sorted(tiles, key=lambda cell: (cell[1], cell[0])):
+    for (tx, ty) in sorted(tiles, key=tile_order):
         atlas = tiles[(tx, ty)]
         data += struct.pack("<hhHhhH", tx, ty, 0, atlas[0], atlas[1], 0)
     return base64.b64encode(bytes(data)).decode("ascii")
@@ -657,7 +662,7 @@ def build_mission(map_def):
               '[ext_resource type="Script" path="res://scripts/MissionScript.cs" id="2"]', ""]
     footer = ['[resource]', 'script = ExtResource("2")',
               'Squads = Array[ExtResource("1")]([%s])' % sub_names]
-    return "\n".join(header) + "\n".join(texts).replace("\n[sub_resource", "\n[sub_resource") + "\n" + "\n".join(footer) + "\n"
+    return "\n".join(header) + "\n".join(texts) + "\n" + "\n".join(footer) + "\n"
 
 
 def catalog_entry(map_def):
