@@ -20,9 +20,14 @@ TILE_M = 4
 MIN_ZONE_SPACING_M = 45.0
 ZONE_EDGE_MARGIN_M = 15.0
 RESERVE_MIN_DISTANCE_M = 25.0
+PLAYER_START_MIN_M = 45.0
 NEW_MAP_ENEMY_COUNT = 99
 # Maps made before the generator (not edited by it). Their problems are printed as KNOWN and do not fail the run.
 EXISTING_MAP_IDS = ("attack", "crossroads")
+
+
+def entry_is_new(entry):
+    return entry["id"] not in EXISTING_MAP_IDS
 
 
 def read_text(path):
@@ -117,6 +122,14 @@ def check_scene(entry, footprints, problems, facts):
     facts["zones"] = zones
     facts["zone_files"] = zone_files
     check_zone_layout(zones, (width_m, height_m), problems)
+    start_match = re.search(r"PlayerSpawnMeters = Vector2\(([^)]+)\)", text)
+    if start_match and zones:
+        start_x, start_y = parse_vector2(start_match.group(1))
+        if math.hypot(start_x - zones[0][1], start_y - zones[0][2]) < PLAYER_START_MIN_M:
+            problems.append("player start is less than %d m from zone 1" % PLAYER_START_MIN_M)
+    bonus_count = len(re.findall(r"^BonusTroops = \d+", text, re.M))
+    if entry_is_new(entry) and not 1 <= bonus_count <= 2:
+        problems.append("%d zones give bonus troops (want 1 or 2)" % bonus_count)
     mission_match = re.search(r'MissionFile = ExtResource\("([^"]+)"\)', text)
     if mission_match:
         facts["mission_path"] = ext.get(mission_match.group(1), "")
@@ -205,10 +218,17 @@ def check_mission(entry, facts, problems, footprints_unused):
         problems.append("enemy count is %d, expected %d" % (total, NEW_MAP_ENEMY_COUNT))
 
 
-def run_godot(godot, smoke):
+def run_godot(godot, smoke, only_id=None):
+    """Runs the probe once. Smoke runs use one process per map: a freed battle leaves static state behind,
+    so a second battle in the same process crashes Godot."""
     command = [godot, "--headless", "--path", REPO, "-s", "tools/check_maps_probe.gd"]
+    user_args = []
     if smoke:
-        command += ["--", "--smoke"]
+        user_args.append("--smoke")
+    if only_id is not None:
+        user_args.append("--only=" + only_id)
+    if user_args:
+        command += ["--"] + user_args
     completed = subprocess.run(command, capture_output=True, text=True, timeout=900)
     results = {}
     for line in completed.stdout.splitlines():
@@ -226,6 +246,7 @@ def main():
     catalog = json.load(open(os.path.join(REPO, "data", "map_catalog.json"), encoding="utf8"))
     footprints = load_zone_footprints()
     static_problems = {}
+    used_zone_files = set()
     for entry in catalog:
         problems = []
         facts = {}
@@ -233,8 +254,18 @@ def main():
         if scene_path is not None:
             check_footprints(facts.get("zone_files", []), facts["zones"], facts["size"], footprints, problems)
             check_mission(entry, facts, problems, None)
+            if len(set(facts.get("zone_files", []))) != len(facts.get("zone_files", [])):
+                problems.append("the same zone scene is used twice")
+            used_zone_files.update(facts.get("zone_files", []))
         static_problems[entry["id"]] = problems
-    godot_results = run_godot(args.godot, args.smoke)
+    godot_results = run_godot(args.godot, False)
+    if args.smoke:
+        for entry in catalog:
+            smoke_results = run_godot(args.godot, True, entry["id"])
+            if entry["id"] not in smoke_results:
+                godot_results[entry["id"]] = (False, "smoke: no result from Godot")
+            elif not smoke_results[entry["id"]][0]:
+                godot_results[entry["id"]] = (False, "smoke: " + smoke_results[entry["id"]][1])
     failures = 0
     for entry in catalog:
         problems = list(static_problems[entry["id"]])
@@ -252,6 +283,18 @@ def main():
             if problems:
                 failures += 1
         print("%-16s %s %s" % (entry["id"], status, "; ".join(problems)))
+    # Zones from the zones manifest that no map uses (ZoneMoat is left out: it is known to block the spawn strip).
+    # The original Attack map (scenes/Main.tscn) also uses zone scenes; count every scene file that references them.
+    for scene_file in os.listdir(os.path.join(REPO, "scenes")):
+        if scene_file.endswith(".tscn"):
+            for match in re.finditer(r"res://scenes/zones/(\w+\.tscn)", read_text(os.path.join(REPO, "scenes", scene_file))):
+                used_zone_files.add(match.group(1))
+    unused = []
+    for file_name in sorted(footprints):
+        if file_name not in used_zone_files and file_name != "ZoneMoat.tscn":
+            unused.append(file_name)
+    if unused:
+        print("zone scenes not used by any map: " + ", ".join(unused))
     print("%d maps, %d failing" % (len(catalog), failures))
     return 1 if failures else 0
 

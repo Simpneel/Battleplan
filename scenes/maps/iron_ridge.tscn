@@ -9,7 +9,7 @@
 [ext_resource type="Script" uid="uid://cb7r08wqnfjks" path="res://scripts/Objective.cs" id="14"]
 [ext_resource type="Script" uid="uid://dopqsk0xtylk1" path="res://scripts/Bullets.cs" id="15"]
 [ext_resource type="Script" uid="uid://bajaqxxfnv80" path="res://scripts/Fog.cs" id="16"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneFactory.tscn" id="z1"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneWatchtowerRing.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneWindmills.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneMine.tscn" id="z3"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneTunnelMouths.tscn" id="z4"]
@@ -54,7 +54,7 @@ SizeCells = Vector2i(180, 320)
 
 [node name="Obstacles" type="Node2D" parent="Map"]
 
-[node name="FactoryArea" parent="Map/Obstacles" instance=ExtResource("z1")]
+[node name="WatchtowerRingArea" parent="Map/Obstacles" instance=ExtResource("z1")]
 position = Vector2(1440, 4160)
 
 [node name="WindmillsArea" parent="Map/Obstacles" instance=ExtResource("z2")]

@@ -11,10 +11,15 @@ const DEFAULT_MISSION_PATH := "res://data/missions/attack.tres"
 const PX_PER_M := 16.0
 
 var _smoke := false
+var _only_id := ""
 
 
 func _initialize() -> void:
-	_smoke = OS.get_cmdline_user_args().has("--smoke")
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--smoke":
+			_smoke = true
+		if arg.begins_with("--only="):
+			_only_id = arg.trim_prefix("--only=")
 	run_all()
 
 
@@ -22,6 +27,8 @@ func run_all() -> void:
 	var catalog_file := FileAccess.open(CATALOG_PATH, FileAccess.READ)
 	var catalog: Array = JSON.parse_string(catalog_file.get_as_text())
 	for entry in catalog:
+		if _only_id != "" and entry["id"] != _only_id:
+			continue
 		var reason: String = await check_map(entry)
 		if reason == "":
 			print("RESULT %s PASS" % entry["id"])

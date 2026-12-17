@@ -11,7 +11,7 @@
 [ext_resource type="Script" uid="uid://bajaqxxfnv80" path="res://scripts/Fog.cs" id="16"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneOilField.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneTunnelMouths.tscn" id="z2"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneOrchard.tscn" id="z3"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneDuneCheckpoint.tscn" id="z3"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneVillage.tscn" id="z4"]
 [ext_resource type="Resource" path="res://data/missions/dust_bowl.tres" id="mission"]
 
@@ -60,7 +60,7 @@ position = Vector2(1600, 4480)
 [node name="TunnelMouthsArea" parent="Map/Obstacles" instance=ExtResource("z2")]
 position = Vector2(800, 3440)
 
-[node name="OrchardArea" parent="Map/Obstacles" instance=ExtResource("z3")]
+[node name="DuneCheckpointArea" parent="Map/Obstacles" instance=ExtResource("z3")]
 position = Vector2(2400, 2400)
 
 [node name="VillageArea" parent="Map/Obstacles" instance=ExtResource("z4")]

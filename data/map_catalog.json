@@ -166,5 +166,221 @@
       300
     ],
     "difficulty": "Hard"
+  },
+  {
+    "id": "signal_hill",
+    "name": "Signal Hill",
+    "scene": "res://scenes/maps/signal_hill.tscn",
+    "description": "A cemetery at the foot of a hill with a lighthouse and a signal tower at the top.",
+    "zones": 4,
+    "size_m": [
+      220,
+      320
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "lantern_coast",
+    "name": "Lantern Coast",
+    "scene": "res://scenes/maps/lantern_coast.tscn",
+    "description": "A shipwreck beach and a lake on the way inland. The last zone sits on the coast road.",
+    "zones": 4,
+    "size_m": [
+      240,
+      280
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "broken_rail",
+    "name": "Broken Rail",
+    "scene": "res://scenes/maps/broken_rail.tscn",
+    "description": "Old rail lines behind two walls. Gates in each wall force the attack through narrow lanes.",
+    "zones": 4,
+    "size_m": [
+      200,
+      300
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "oakhollow",
+    "name": "Oakhollow",
+    "scene": "res://scenes/maps/oakhollow.tscn",
+    "description": "Oak woods and a market square. The first zone gives bonus troops.",
+    "zones": 4,
+    "size_m": [
+      180,
+      260
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "ash_plateau",
+    "name": "Ash Plateau",
+    "scene": "res://scenes/maps/ash_plateau.tscn",
+    "description": "A flat plateau of ash cut by a river. Ford crossings are the only way across.",
+    "zones": 4,
+    "size_m": [
+      240,
+      300
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "glass_orchard",
+    "name": "Glass Orchard",
+    "scene": "res://scenes/maps/glass_orchard.tscn",
+    "description": "Orchards and a swamp of glass-grey water. A bridge is the first crossing, a farm the second.",
+    "zones": 4,
+    "size_m": [
+      240,
+      300
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "frostgate",
+    "name": "Frostgate",
+    "scene": "res://scenes/maps/frostgate.tscn",
+    "description": "A snow gate in a long wall. Bunkers and windmills guard the gate, the village holds the top.",
+    "zones": 4,
+    "size_m": [
+      200,
+      300
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "quarry_heights",
+    "name": "Quarry Heights",
+    "scene": "res://scenes/maps/quarry_heights.tscn",
+    "description": "Quarry pits above a river with two fords. The high zones look down on the road.",
+    "zones": 4,
+    "size_m": [
+      220,
+      260
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "stormbreak",
+    "name": "Stormbreak",
+    "scene": "res://scenes/maps/stormbreak.tscn",
+    "description": "A harbour at the south with a ruined town and a chapel on the cliffs. A river divides the north.",
+    "zones": 4,
+    "size_m": [
+      240,
+      240
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "canyon_run",
+    "name": "Canyon Run",
+    "scene": "res://scenes/maps/canyon_run.tscn",
+    "description": "A long canyon run with a wall and two gates. Quarry pits at the top end.",
+    "zones": 4,
+    "size_m": [
+      160,
+      300
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "sunken_road",
+    "name": "Sunken Road",
+    "scene": "res://scenes/maps/sunken_road.tscn",
+    "description": "A sunken road runs east to west. Market and snow fort lie along it.",
+    "zones": 4,
+    "size_m": [
+      200,
+      240
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "rustwater",
+    "name": "Rustwater",
+    "scene": "res://scenes/maps/rustwater.tscn",
+    "description": "A river of rust water behind a factory yard. Fords on both sides of the middle.",
+    "zones": 4,
+    "size_m": [
+      240,
+      320
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "greyline",
+    "name": "Greyline",
+    "scene": "res://scenes/maps/greyline.tscn",
+    "description": "A grey coast with a shipwreck, a dam and an orchard. A wall with two gates cuts it in half.",
+    "zones": 4,
+    "size_m": [
+      180,
+      300
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "hollow_bridge",
+    "name": "Hollow Bridge",
+    "scene": "res://scenes/maps/hollow_bridge.tscn",
+    "description": "A bridge over a river in a hollow, with a compound and a sandbag camp on the far bank.",
+    "zones": 4,
+    "size_m": [
+      220,
+      280
+    ],
+    "difficulty": "Standard"
+  },
+  {
+    "id": "cliffside",
+    "name": "Cliffside",
+    "scene": "res://scenes/maps/cliffside.tscn",
+    "description": "A lighthouse on a cliff, an oil field below it and a rail yard by the wall.",
+    "zones": 4,
+    "size_m": [
+      180,
+      260
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "pale_crossing",
+    "name": "Pale Crossing",
+    "scene": "res://scenes/maps/pale_crossing.tscn",
+    "description": "A pale river with fords near both banks. Village and airfield guard the north.",
+    "zones": 4,
+    "size_m": [
+      200,
+      340
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "bramble_ford",
+    "name": "Bramble Ford",
+    "scene": "res://scenes/maps/bramble_ford.tscn",
+    "description": "A forest and a desert outpost either side of a ford with brambles. Fewest zones, most cover.",
+    "zones": 4,
+    "size_m": [
+      160,
+      252
+    ],
+    "difficulty": "Entry"
+  },
+  {
+    "id": "dry_wells",
+    "name": "Dry Wells",
+    "scene": "res://scenes/maps/dry_wells.tscn",
+    "description": "Dry wells and quarries in a desert. Dirt roads run between the zones.",
+    "zones": 4,
+    "size_m": [
+      240,
+      240
+    ],
+    "difficulty": "Standard"
   }
 ]

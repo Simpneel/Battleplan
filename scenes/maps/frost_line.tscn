@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneCemetery.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneGraveyardChapel.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneRuins.tscn" id="z3"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneCompound.tscn" id="z4"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneIceLake.tscn" id="z4"]
 [ext_resource type="Resource" path="res://data/missions/frost_line.tres" id="mission"]
 
 [node name="Main" type="Node2D"]
@@ -63,7 +63,7 @@ position = Vector2(1120, 2560)
 [node name="RuinsArea" parent="Map/Obstacles" instance=ExtResource("z3")]
 position = Vector2(2720, 1760)
 
-[node name="CompoundArea" parent="Map/Obstacles" instance=ExtResource("z4")]
+[node name="IceLakeArea" parent="Map/Obstacles" instance=ExtResource("z4")]
 position = Vector2(1280, 640)
 
 [node name="Wall1" type="ColorRect" parent="Map/Obstacles" groups=["blocks_vision", "blocks_bullets"]]

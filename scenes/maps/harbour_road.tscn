@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneHarbour.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneMarketSquare.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneLighthouse.tscn" id="z3"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneSnowFort.tscn" id="z4"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneRiverFerry.tscn" id="z4"]
 [ext_resource type="Resource" path="res://data/missions/harbour_road.tres" id="mission"]
 
 [node name="Main" type="Node2D"]
@@ -63,7 +63,7 @@ position = Vector2(960, 2048)
 [node name="LighthouseArea" parent="Map/Obstacles" instance=ExtResource("z3")]
 position = Vector2(2880, 1280)
 
-[node name="SnowFortArea" parent="Map/Obstacles" instance=ExtResource("z4")]
+[node name="RiverFerryArea" parent="Map/Obstacles" instance=ExtResource("z4")]
 position = Vector2(1760, 720)
 
 [node name="Soldiers" type="Node2D" parent="."]

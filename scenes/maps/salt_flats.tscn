@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneDesertOutpost.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneBunkerComplex.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneCanyon.tscn" id="z3"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneRailYard.tscn" id="z4"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneSalineFlats.tscn" id="z4"]
 [ext_resource type="Resource" path="res://data/missions/salt_flats.tres" id="mission"]
 
 [node name="Main" type="Node2D"]
@@ -63,7 +63,7 @@ position = Vector2(2400, 2640)
 [node name="CanyonArea" parent="Map/Obstacles" instance=ExtResource("z3")]
 position = Vector2(1120, 1680)
 
-[node name="RailYardArea" parent="Map/Obstacles" instance=ExtResource("z4")]
+[node name="SalineFlatsArea" parent="Map/Obstacles" instance=ExtResource("z4")]
 position = Vector2(2400, 720)
 
 [node name="Soldiers" type="Node2D" parent="."]

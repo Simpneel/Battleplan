@@ -9,7 +9,7 @@
 [ext_resource type="Script" uid="uid://cb7r08wqnfjks" path="res://scripts/Objective.cs" id="14"]
 [ext_resource type="Script" uid="uid://dopqsk0xtylk1" path="res://scripts/Bullets.cs" id="15"]
 [ext_resource type="Script" uid="uid://bajaqxxfnv80" path="res://scripts/Fog.cs" id="16"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneAirfield.tscn" id="z1"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneHighwayOverpass.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneMine.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneShipwreck.tscn" id="z3"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneLighthouse.tscn" id="z4"]
@@ -54,7 +54,7 @@ SizeCells = Vector2i(160, 320)
 
 [node name="Obstacles" type="Node2D" parent="Map"]
 
-[node name="AirfieldArea" parent="Map/Obstacles" instance=ExtResource("z1")]
+[node name="HighwayOverpassArea" parent="Map/Obstacles" instance=ExtResource("z1")]
 position = Vector2(1280, 3920)
 
 [node name="MineArea" parent="Map/Obstacles" instance=ExtResource("z2")]

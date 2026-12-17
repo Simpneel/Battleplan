@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneTrenchLines.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneSandbagLanes.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneDesertOutpost.tscn" id="z3"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneSnowFort.tscn" id="z4"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneCampsite.tscn" id="z4"]
 [ext_resource type="Resource" path="res://data/missions/cinder_valley.tres" id="mission"]
 
 [node name="Main" type="Node2D"]
@@ -63,7 +63,7 @@ position = Vector2(800, 2080)
 [node name="DesertOutpostArea" parent="Map/Obstacles" instance=ExtResource("z3")]
 position = Vector2(2240, 1600)
 
-[node name="SnowFortArea" parent="Map/Obstacles" instance=ExtResource("z4")]
+[node name="CampsiteArea" parent="Map/Obstacles" instance=ExtResource("z4")]
 position = Vector2(1440, 560)
 
 [node name="Soldiers" type="Node2D" parent="."]

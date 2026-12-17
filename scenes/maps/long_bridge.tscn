@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneBridgeCrossing.tscn" id="z1"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneDam.tscn" id="z2"]
 [ext_resource type="PackedScene" path="res://scenes/zones/ZoneQuarry.tscn" id="z3"]
-[ext_resource type="PackedScene" path="res://scenes/zones/ZoneOilField.tscn" id="z4"]
+[ext_resource type="PackedScene" path="res://scenes/zones/ZoneCoastalBattery.tscn" id="z4"]
 [ext_resource type="Resource" path="res://data/missions/long_bridge.tres" id="mission"]
 
 [node name="Main" type="Node2D"]
@@ -63,7 +63,7 @@ position = Vector2(2960, 880)
 [node name="QuarryArea" parent="Map/Obstacles" instance=ExtResource("z3")]
 position = Vector2(720, 992)
 
-[node name="OilFieldArea" parent="Map/Obstacles" instance=ExtResource("z4")]
+[node name="CoastalBatteryArea" parent="Map/Obstacles" instance=ExtResource("z4")]
 position = Vector2(1760, 560)
 
 [node name="Soldiers" type="Node2D" parent="."]
