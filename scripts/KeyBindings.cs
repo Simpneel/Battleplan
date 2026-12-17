@@ -162,15 +162,22 @@ public static class KeyBindings
                "Right drag / Arrow keys  -  pan camera\n" +
                "Mouse wheel  -  zoom\n" +
                "\n" +
-               q + " riflemen  " + w + " machine guns  " + e + " medics  -  select all\n" +
+               "Select all of a class:\n" +
+               q + "  riflemen\n" +
+               w + "  machine gunners\n" +
+               e + "  medics\n" +
                "\n" +
                "Stance for selected soldiers:\n" +
-               s1 + "  Defend (cover, dug in)   " + s2 + "  Advance (bounds)\n" +
-               s3 + "  Rush (fast, exposed)      " + s4 + "  Capture zone\n" +
+               s1 + "  Defend (cover, dug in)\n" +
+               s2 + "  Advance (bounds)\n" +
+               s3 + "  Rush (fast, exposed)\n" +
+               s4 + "  Capture zone\n" +
                s5 + "  Fire at will (stop)\n" +
                "\n" +
                "Point orders (then left click the point):\n" +
-               a + "  attack-move   " + r + "  fall back   " + f + "  flank (Alt = other side)\n" +
+               a + "  attack-move\n" +
+               r + "  fall back\n" +
+               f + "  flank (Alt = other side)\n" +
                "\n" +
                KeyName(Get(KeyAction.DebugView)) + "  -  debug view (behaviour, target lines)";
     }
