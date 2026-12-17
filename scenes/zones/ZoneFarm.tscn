@@ -200,5 +200,5 @@ position = Vector2(32, 48)
 texture = ExtResource("3")
 
 [node name="Boulder2" type="Sprite2D" parent="." groups=["blocks_bullets"]]
-position = Vector2(352, 320)
+position = Vector2(432, 384)
 texture = ExtResource("3")
