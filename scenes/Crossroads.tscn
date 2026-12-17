@@ -358,8 +358,8 @@ Select soldiers (or press Q / W / E for all riflemen / machine guns / medics),
 press 1-4 to set a stance, or right-click to give move orders -
 they start moving when the battle starts.
 
-Capture all four zones (Camp, Fort, Moat, Keep) to win, or wipe out the enemy.
-Capturing Camp or Fort brings 8 reinforcements (2 of them medics)."
+Capture all four zones (Farm, Roadblock, Quarry, Ruins) to win, or wipe out the enemy.
+Capturing Farm or Roadblock brings 8 reinforcements (2 of them medics)."
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="HUD/StartPanel/Box" unique_id=39112408]

@@ -8,7 +8,7 @@ public partial class SettingsPanel : PanelContainer
 {
     public event System.Action Closed;
 
-    private CheckButton _fullscreenToggle;
+    private Button _fullscreenButton;
     private HSlider _cameraSlider;
     private Label _cameraLabel;
     private Button _backButton;
@@ -21,11 +21,10 @@ public partial class SettingsPanel : PanelContainer
 
         box.AddChild(PixelTheme.MakeLabel("== SETTINGS ==", 24, PixelTheme.Green));
 
-        _fullscreenToggle = new CheckButton();
-        _fullscreenToggle.Text = "FULLSCREEN";
-        _fullscreenToggle.ButtonPressed = GameSettings.Fullscreen;
-        _fullscreenToggle.Toggled += OnFullscreenToggled;
-        box.AddChild(_fullscreenToggle);
+        _fullscreenButton = PixelTheme.MakeButton("");
+        _fullscreenButton.Pressed += OnFullscreenPressed;
+        box.AddChild(_fullscreenButton);
+        ShowFullscreen();
 
         _cameraLabel = PixelTheme.MakeLabel("", 20, PixelTheme.Text);
         box.AddChild(_cameraLabel);
@@ -52,9 +51,16 @@ public partial class SettingsPanel : PanelContainer
         _backButton.GrabFocus();
     }
 
-    private void OnFullscreenToggled(bool on)
+    private void OnFullscreenPressed()
     {
-        GameSettings.SetFullscreen(on);
+        GameSettings.SetFullscreen(!GameSettings.Fullscreen);
+        ShowFullscreen();
+    }
+
+    private void ShowFullscreen()
+    {
+        if (GameSettings.Fullscreen) _fullscreenButton.Text = "FULLSCREEN: [X] ON";
+        else _fullscreenButton.Text = "FULLSCREEN: [ ] OFF";
     }
 
     private void OnCameraSpeedChanged(double value)
