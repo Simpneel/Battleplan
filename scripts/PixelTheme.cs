@@ -19,10 +19,8 @@ public static class PixelTheme
     {
         Theme theme = new Theme();
 
-        // No pixel font file in the project yet: use a monospace system font without smoothing.
-        // To use a real pixel font later, load it here instead (theme.DefaultFont = GD.Load<Font>(...)).
-        SystemFont font = new SystemFont();
-        font.FontNames = new string[] { "Consolas", "Courier New", "monospace" };
+        // Keypunch029 (SIL OFL, licence in assets/fonts/), a 5x7 dot-matrix font, without smoothing.
+        FontFile font = GD.Load<FontFile>("res://assets/fonts/Keypunch029.otf");
         font.Antialiasing = TextServer.FontAntialiasing.None;
         theme.DefaultFont = font;
         theme.DefaultFontSize = 20;
