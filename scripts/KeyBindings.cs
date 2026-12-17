@@ -50,27 +50,34 @@ public static class KeyBindings
     }
 
     // Binds a key to an action. If another action already uses that key, the two swap keys.
-    // Returns "" on a plain change, a short message on a swap, or a message and no change if the key is fixed.
-    public static string Set(KeyAction action, Key key)
+    // Returns false (with the reason in note) if the key cannot be used and nothing changes.
+    // On success note is "" or, after a swap, "Swapped with <other command>".
+    public static bool Set(KeyAction action, Key key, out string note)
     {
         EnsureLoaded();
-        if (action == KeyAction.None) return "";
-        if (key == Key.None || IsReserved(key))
+        note = "";
+        if (action == KeyAction.None) return false;
+        if (key == Key.None)
         {
-            return KeyName(key) + " is fixed to another control";
+            note = "No key pressed";
+            return false;
+        }
+        if (IsReserved(key))
+        {
+            note = KeyName(key) + " is fixed to another control";
+            return false;
         }
 
-        string message = "";
         KeyAction other = ActionFor(key);
         if (other != KeyAction.None && other != action)
         {
             _keys[(int)other] = _keys[(int)action];
-            message = "Swapped with " + DisplayName(other);
+            note = "Swapped with " + DisplayName(other);
         }
         _keys[(int)action] = key;
         Save();
         if (Changed != null) Changed();
-        return message;
+        return true;
     }
 
     // Puts every action back to its default key.
@@ -194,11 +201,8 @@ public static class KeyBindings
     {
         if (_loaded) return;
         _loaded = true;
-        _keys = new Key[System.Enum.GetValues(typeof(KeyAction)).Length];
-        for (int i = 1; i < _keys.Length; i++)
-        {
-            _keys[i] = DefaultKey((KeyAction)i);
-        }
+        _keys = new Key[ActionCount + 1];
+        ResetKeysArray();
 
         ConfigFile file = new ConfigFile();
         if (file.Load(FilePath) != Error.Ok) return;
@@ -207,10 +211,41 @@ public static class KeyBindings
             KeyAction action = (KeyAction)i;
             if (!file.HasSectionKey(Section, action.ToString())) continue;
             Key saved = (Key)file.GetValue(Section, action.ToString(), 0).AsInt64();
-            if (saved == Key.None || IsReserved(saved)) continue;
-            _keys[i] = saved;
+            if (IsUsableSavedKey(saved)) _keys[i] = saved;
         }
-        if (HasDuplicates()) ResetKeysArray(); // a clashing save would make two commands fire together
+        if (RepairClashes()) Save(); // write the repaired keys back so the file matches what the game uses
+    }
+
+    // A saved number is usable only if it is a real key that is not fixed. Godot stores Shift/Ctrl/Alt/Meta
+    // and keypad flags in the high bits, so a bound key must have none of them set (0x7E000000 covers them).
+    private static bool IsUsableSavedKey(Key key)
+    {
+        if (key == Key.None || IsReserved(key)) return false;
+        if (((long)key & 0x7E000000L) != 0) return false;
+        return OS.GetKeycodeString(key) != "";
+    }
+
+    // A later action that uses a key an earlier action already has goes back to its default key.
+    // Returns true if anything changed. If a default itself clashes, every key is reset (rare).
+    private static bool RepairClashes()
+    {
+        bool changed = false;
+        for (int i = 1; i < _keys.Length; i++)
+        {
+            for (int j = 1; j < i; j++)
+            {
+                if (_keys[j] != _keys[i]) continue;
+                _keys[i] = DefaultKey((KeyAction)i);
+                changed = true;
+                break;
+            }
+        }
+        if (HasDuplicates())
+        {
+            ResetKeysArray();
+            changed = true;
+        }
+        return changed;
     }
 
     private static bool HasDuplicates()
@@ -235,8 +270,7 @@ public static class KeyBindings
     // Writes the [keys] section, keeping the display and camera settings already in the file.
     private static void Save()
     {
-        ConfigFile file = new ConfigFile();
-        file.Load(FilePath); // ignore the error if the file does not exist yet
+        ConfigFile file = GameSettings.LoadForWrite(); // keeps the display and camera sections
         for (int i = 1; i < _keys.Length; i++)
         {
             file.SetValue(Section, ((KeyAction)i).ToString(), (long)_keys[i]);

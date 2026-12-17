@@ -36,6 +36,7 @@ public partial class SettingsPanel : PanelContainer
         box.AddThemeConstantOverride("separation", 14);
         AddChild(box);
 
+        VisibilityChanged += OnVisibilityChanged;
         box.AddChild(PixelTheme.MakeLabel("== SETTINGS ==", 24, PixelTheme.Green));
 
         _fullscreenButton = PixelTheme.MakeButton("");
@@ -132,16 +133,30 @@ public partial class SettingsPanel : PanelContainer
             StopListening("Cancelled");
             return;
         }
-        if (KeyBindings.IsReserved(key.PhysicalKeycode))
+        string note;
+        if (!KeyBindings.Set(_listening, key.PhysicalKeycode, out note))
         {
-            _keyMessage.Text = KeyBindings.KeyName(key.PhysicalKeycode) + " is fixed. Press another key (Esc cancels).";
-            return;
+            _keyMessage.Text = note + ". Press another key (Esc cancels).";
+            return; // stay in listening mode so the player can try another key
         }
-
-        string swapNote = KeyBindings.Set(_listening, key.PhysicalKeycode);
         string text = KeyBindings.DisplayName(_listening) + " is now " + KeyBindings.KeyName(key.PhysicalKeycode);
-        if (swapNote != "") text += " (" + swapNote + ")";
+        if (note != "") text += " (" + note + ")";
         StopListening(text);
+    }
+
+    // True while a key change is waiting for a press. PauseMenu checks this so Esc cancels the change
+    // instead of closing the menu.
+    public bool IsListening
+    {
+        get { return _listening != KeyAction.None; }
+    }
+
+    // Shown or hidden (the pause menu switches between its panels): drop a half-finished key change.
+    private void OnVisibilityChanged()
+    {
+        _listening = KeyAction.None;
+        if (_keyMessage != null) _keyMessage.Text = "";
+        RefreshKeyButtons();
     }
 
     private void StartListening(KeyAction action)

@@ -76,6 +76,7 @@ public partial class PauseMenu : CanvasLayer
     public override void _Input(InputEvent inputEvent)
     {
         if (!IsOpen) return;
+        if (_settings.IsListening) return; // the settings panel is waiting for a key: Esc cancels that, not the menu
         InputEventKey key = inputEvent as InputEventKey;
         if (key == null || !key.Pressed || key.Echo || key.Keycode != Key.Escape) return;
         GetViewport().SetInputAsHandled();

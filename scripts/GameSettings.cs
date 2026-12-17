@@ -47,10 +47,23 @@ public static class GameSettings
         else DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
     }
 
-    private static void Save()
+    // Reads the cfg file so a save keeps the sections it does not change. A file that exists but cannot
+    // be read is copied to settings.cfg.bak first, so a corrupt file is not silently lost.
+    public static ConfigFile LoadForWrite()
     {
         ConfigFile file = new ConfigFile();
-        file.Load(FilePath); // keep the other sections (the [keys] section belongs to KeyBindings)
+        if (file.Load(FilePath) == Error.Ok) return file;
+        if (FileAccess.FileExists(FilePath))
+        {
+            DirAccess.CopyAbsolute(ProjectSettings.GlobalizePath(FilePath), ProjectSettings.GlobalizePath(FilePath + ".bak"));
+            GD.PushWarning("settings.cfg could not be read; the old file was copied to settings.cfg.bak");
+        }
+        return new ConfigFile();
+    }
+
+    private static void Save()
+    {
+        ConfigFile file = LoadForWrite(); // keeps the other sections (the [keys] section belongs to KeyBindings)
         file.SetValue("display", "fullscreen", Fullscreen);
         file.SetValue("camera", "speed_percent", CameraSpeedPercent);
         file.Save(FilePath);
